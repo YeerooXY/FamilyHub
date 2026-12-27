@@ -4890,8 +4890,6 @@
   <data name="Could not save the place. Check your connection and try again." xml:space="preserve"><value>Nem sikerült menteni a helyet. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
   <data name="This place changed on another device. Save again to keep your choices." xml:space="preserve"><value>Ezt a helyet egy másik eszközön módosították. Mentsd újra, hogy a te beállításaid maradjanak.</value></data>
   <data name="Family place" xml:space="preserve"><value>Családi hely</value></data>
-  <data name="Your own equipment" xml:space="preserve"><value>Saját felszerelés</value></data>
-  <data name="Edit {0}" xml:space="preserve"><value>{0} szerkesztése</value></data>
   <data name="New family place" xml:space="preserve"><value>Új családi hely</value></data>
   <data name="Everyone who picks this place gets its equipment. Changes here change it for them too." xml:space="preserve"><value>Aki ezt a helyet választja, ennek a felszerelését kapja. Az itteni változtatás nála is megjelenik.</value></data>
   <data name="Family places are unavailable. Reopen Fitness to retry." xml:space="preserve"><value>A családi helyek nem érhetők el. Nyisd meg újra a Fitnesst.</value></data>
@@ -5265,4 +5263,8 @@
   <data name="The plus covers four squares of one colour and one of the other. Count both colours to see where its middle goes." xml:space="preserve"><value>A plusz négy mezőt takar az egyik színből és egyet a másikból. Számold meg a két színt, és kiderül, hová kerül a közepe.</value></data>
   <data name="Play (games)" xml:space="preserve"><value>Játék</value></data>
   <data name="Game sounds" xml:space="preserve"><value>Játékhangok</value></data>
+  <data name="Edit places" xml:space="preserve"><value>Helyek szerkesztése</value></data>
+  <data name="What equipment is there?" xml:space="preserve"><value>Milyen felszerelés van itt?</value></data>
+  <data name="Edit {0}" xml:space="preserve"><value>{0} szerkesztése</value></data>
+  <data name="Home (place)" xml:space="preserve"><value>Otthon</value></data>
 </root>

@@ -1,5 +1,5 @@
-@* Where the lifter trains: one big card per family place (shared equipment, edited once for everyone, owner 21 Dec 2026) and the
-   three cards for one's own equipment (gym, home, bodyweight), which set it in one tap. The selected card glows. *@
+@* Where the lifter trains: one big card per family place and the three own ones (gym, home, body weight). Choosing never changes
+   what a place has; that is done under Edit places (owner, 27 Dec 2026). The selected card glows. *@
 
 <div class="fit-rows fit-places" data-many="@(Shared.Count > 0 ? "true" : null)" role="group" aria-labelledby="fit-step-title" style="--n:@(Shared.Count + 3)">
     @foreach (var place in Shared)
@@ -10,23 +10,21 @@
             <img class="fit-place-art" src="fitness-icons/place-home.webp" alt="" draggable="false" />
         </button>
     }
-    @foreach (var (id, label) in Presets)
+    @foreach (var (id, label) in Own)
     {
-        var preset = EquipmentCatalog.Presets.First(item => item.Id == id).Items;
         <button type="button" id="@("fit-preset-" + id)" class="fit-row fit-row-big fit-row-place" data-kind="@id"
-                aria-pressed="@(Selected is null && Owned.Count == preset.Length && preset.All(Owned.Contains) ? "true" : "false")" @onclick="() => Preset.InvokeAsync(preset)">
-            <span>@L[label]@if (Shared.Count > 0) { <small>@L["Your own equipment"]</small> }</span>
+                aria-pressed="@(Selected == id ? "true" : "false")" @onclick="() => Chosen.InvokeAsync(id)">
+            <span>@L[label]</span>
             <img class="fit-place-art" src="@("fitness-icons/place-" + id + ".webp")" alt="" draggable="false" />
         </button>
     }
 </div>
 
 @code {
-    static readonly (string, string)[] Presets = [("gym", "Gym"), ("home", "Home"), ("none", "Bodyweight only")];
+    static readonly (string, string)[] Own = [(OwnPlaces.Gym, "Gym"), (OwnPlaces.Home, "Home (place)"), (OwnPlaces.None, "Bodyweight only")];
 
-    [Parameter, EditorRequired] public IReadOnlySet<string> Owned { get; set; } = null!;
     [Parameter] public IReadOnlyList<FitnessPlace> Shared { get; set; } = [];
+    /// <summary>A family place's id or one of the own places.</summary>
     [Parameter] public string? Selected { get; set; }
-    [Parameter] public EventCallback<string[]> Preset { get; set; }
     [Parameter] public EventCallback<string> Chosen { get; set; }
 }

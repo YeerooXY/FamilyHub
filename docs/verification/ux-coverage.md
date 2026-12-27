@@ -1,5 +1,14 @@
 # Interface verification
 
+## 27 December 2026 Fitness: choosing where to train, and Edit places
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Where do you train?: family place, Gym, Home, body weight, a place without equipment yet | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 (emulated), 360 x 640, 750 x 342 and 844 x 390, English and Hungarian. Dark only. | Not reviewed. | Title on opening, the tile after Save, the card after Back. | The pressed state of the card. |
+| Edit places, a place's name (empty too) and its equipment | Same profiles. On a phone on its side the page scrolls above the buttons. | Not reviewed. | The row after Save and Back, Edit places after Android Back. | The error takes the focus. |
+
+[Record](fitness-places-2026-12-27/README.md). Real phones and a real Mac remain.
+
 ## 25 December 2026 iPhone lock screen, Wordle's finished board, Who can edit
 
 | Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |

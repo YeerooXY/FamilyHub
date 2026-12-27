@@ -43,6 +43,33 @@ internal static class FitnessFamilyChecks
         mine.ApplyFamily([edited.ToEntry()], true);
         Check(mine.Choices!.Equipment!.SequenceEqual(["mat"]), "A member with their own list is not moved to a place");
 
+        // Own places (owner, 27 Dec 2026): each keeps its equipment while the lifter trains somewhere else.
+        var allGym = EquipmentCatalog.Presets.First(preset => preset.Id == "gym").Items;
+        IReadOnlyDictionary<string, IReadOnlyList<string>> All(string[] items) => MuscleGroups.All.ToDictionary(group => group, group => (IReadOnlyList<string>)ExerciseCatalog.Available(group, [.. items]).Select(exercise => exercise.Id).ToList());
+        var kit = new KitInventory(20, new Dictionary<double, int> { [1.25] = 4, [2.5] = 4, [5] = 4, [10] = 4, [20] = 6 }, Enumerable.Range(1, 20).ToDictionary(n => n * 2.0, _ => 2));
+        FitnessSetupChoices Reload(FitnessSetupChoices choices, out int size)
+        {
+            var written = FitnessSetupEntries.Setup(choices, now); size = System.Text.Encoding.UTF8.GetByteCount(written.DataJson);
+            return FitnessState.From([written.ToEntry()]).PersonalChoices!;
+        }
+        var before = new FitnessSetupChoices([0, 2], All(allGym), ["watch"], allGym, Kit: kit);
+        Check(OwnPlaces.Current(before) == "gym" && OwnPlaces.Gear(before, "home") is null, "An older setup with machines is the lifter's gym, and home was never entered");
+        Check(OwnPlaces.Current(before with { Equipment = ["mat"] }) == "home" && OwnPlaces.Current(before with { Equipment = [] }) == "none", "An older setup without machines is home, an empty one body weight");
+        string[] homeItems = ["dumbbell", "bench", "mat"];
+        var twoPlaces = Reload(OwnPlaces.Keep(before, "home", new(homeItems, All(homeItems), Kit: kit)), out var bytes);
+        Check(twoPlaces.Equipment!.SequenceEqual(allGym) && OwnPlaces.Gear(twoPlaces, "home")!.Equipment.SequenceEqual(homeItems), "Entering home leaves the gym and the plan alone");
+        Check(bytes < 7000, $"A full gym and a home fit the server's 8 KB, got {bytes}");
+        var atHome = Reload(OwnPlaces.Choose(twoPlaces, "home"), out _);
+        Check(atHome.Equipment!.SequenceEqual(homeItems) && atHome.Days.SequenceEqual([0, 2]) && atHome.Kit!.Dumbbells.Count == 20, "Choosing home trains with its equipment and keeps the days");
+        var bodyweight = Reload(OwnPlaces.Choose(atHome, "none"), out _);
+        Check(bodyweight.Equipment!.Count == 0 && bodyweight.Exercises.Values.Any(ids => ids.Count > 0), "Body weight has exercises without equipment");
+        var again = Reload(OwnPlaces.Choose(bodyweight, "gym"), out _);
+        Check(again.Equipment!.SequenceEqual(allGym) && again.Kit!.Plates[20] == 6 && OwnPlaces.Gear(again, "home")!.Equipment.SequenceEqual(homeItems), "Back at the gym everything entered is still there");
+        var atFamily = Reload(again with { PlaceId = id }, out _);
+        Check(OwnPlaces.Current(atFamily) == id && OwnPlaces.Gear(atFamily, "gym")!.Equipment.Count == allGym.Length, "Training at a family place keeps the own places");
+        Check(OwnPlaces.Current(OwnPlaces.Choose(atFamily, "home")) == "home", "An own place leaves the family place");
+        Check(OwnPlaces.Keep(atHome, "home", new(["mat"], All(["mat"]))).Equipment!.SequenceEqual(["mat"]), "Changing the place trained at changes the plan's equipment");
+
         // Another member's day: their exercises, the lifter's weights, and a swap for what the lifter's place cannot do.
         var shared = new FitnessEntry("b", "family-days", 1, JsonSerializer.SerializeToElement(new { days = new[] { new { day = 3, type = "max", exercises = new[] { "bench-press", "pec-deck", "push-up" } } } }), "anna");
         var days = FamilyWorkoutDay.Read([shared, entry.ToEntry()]);

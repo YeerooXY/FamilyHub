@@ -1,0 +1,109 @@
+@inject IJSRuntime JS
+@inject MusicSession Session
+@* Equipment, in two parts (owner, 27 Dec 2026): choosing where to train, and Edit places, where the equipment of each place is changed.
+   A place whose equipment was never entered asks for it once, right after it is chosen. *@
+
+@if (editing is { } place)
+{
+    <FitnessSetup @key="place" State="State" Entries="Entries" Section="place" Place="@place" TrainHere="!listing" Save="Save" Finished="Edited" Exit="CloseEditor" />
+}
+else
+{
+    <div class="fit-setup" data-step="@(listing ? "places" : "equipment")">
+        <div class="fit-step-body" @key="listing">
+            @if (listing)
+            {
+                <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Edit places"]</h2>
+                <ul class="fit-place-list">
+                    @foreach (var item in State.Places)
+                    {
+                        <li><button type="button" id="@("fit-edit-" + item.Id)" aria-disabled="@Unavailable" @onclick="() => Edit(item.Id, true)"><span>@item.Name<small>@L["Family place"]</small></span><MusicIcon Name="chevron-down" /></button></li>
+                    }
+                    <li><button type="button" id="fit-edit-gym" @onclick="() => Edit(OwnPlaces.Gym)"><span>@L["Gym"]</span><MusicIcon Name="chevron-down" /></button></li>
+                    <li><button type="button" id="fit-edit-home" @onclick="() => Edit(OwnPlaces.Home)"><span>@L["Home (place)"]</span><MusicIcon Name="chevron-down" /></button></li>
+                </ul>
+                <div class="fit-place-actions"><button type="button" id="fit-place-new" class="fit-choice" aria-disabled="@Unavailable" @onclick="() => Edit(FitnessSetup.NewPlace, true)">@L["New family place"]</button></div>
+                @if (!State.FamilyAvailable) { <p class="fit-note" role="status">@L["Family places are unavailable. Reopen Fitness to retry."]</p> }
+            }
+            else
+            {
+                <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Where do you train?"]</h2>
+                <FitnessPlaceStep Shared="State.Places" Selected="@Selected" Chosen="id => { chosen = id; error = null; }" />
+                <div class="fit-place-actions"><button type="button" id="fit-places-edit" class="fit-choice" @onclick="List">@L["Edit places"]</button></div>
+            }
+        </div>
+        <p class="fit-error" id="fit-setup-error" tabindex="-1" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+        <div class="fit-nav">
+            <button type="button" id="fit-setup-back" class="fit-pill fit-pill-back" aria-disabled="@(saving ? "true" : null)" @onclick="Back">@L["Back"]</button>
+            @if (!listing)
+            {
+                <button type="button" id="fit-setup-next" class="fit-pill" aria-disabled="@(saving ? "true" : null)" @onclick="Choose">@L[NeedsGear ? "Continue" : "Save"]</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public FitnessState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
+    [Parameter] public Func<PendingFitness, Task<bool>> Save { get; set; } = _ => Task.FromResult(true);
+    /// <summary>Loads the saved places again after one was edited.</summary>
+    [Parameter] public EventCallback Reload { get; set; }
+    [Parameter] public EventCallback Finished { get; set; }
+    [Parameter] public EventCallback Exit { get; set; }
+
+    string? chosen, editing, error, pending;
+    bool listing, saving;
+
+    FitnessSetupChoices Mine => State.PersonalChoices ?? State.Choices!;
+    string? Selected => chosen ?? OwnPlaces.Current(Mine);
+    FitnessPlace? Shared => State.Places.FirstOrDefault(place => place.Id == Selected);
+    bool NeedsGear => Selected is { } id && Shared is null && OwnPlaces.Gear(Mine, id) is null;
+    string? Unavailable => State.FamilyAvailable ? null : "true";
+
+    void List() { listing = true; error = null; pending = "fit-step-title"; }
+    void Edit(string id, bool family = false) { if (family && !State.FamilyAvailable) return; editing = id; error = null; pending = "fit-step-title"; }
+    void CloseEditor() { pending = listing ? "fit-edit-" + editing : "fit-preset-" + editing; if (editing == FitnessSetup.NewPlace) pending = "fit-place-new"; editing = null; }
+
+    async Task Back()
+    {
+        if (saving) return;
+        if (!listing) { await Exit.InvokeAsync(); return; }
+        listing = false; error = null; pending = "fit-places-edit";
+    }
+
+    async Task Edited()
+    {
+        if (!listing) { await Finished.InvokeAsync(); return; }
+        CloseEditor();
+        await Reload.InvokeAsync();
+    }
+
+    async Task Choose()
+    {
+        if (saving) return;
+        if (Selected is not { } id || id == OwnPlaces.Current(Mine)) { await Finished.InvokeAsync(); return; }
+        if (NeedsGear) { Edit(id); return; }
+        saving = true;
+        var now = DateTimeOffset.UtcNow;
+        var mine = Shared is { } place ? OwnPlaces.Read(Mine) with { PlaceId = place.Id } : OwnPlaces.Choose(Mine, id);
+        var saved = await Save(FitnessSetupEntries.Setup(mine, now, State.Ids.GetValueOrDefault(FitnessState.SetupKind)))
+            && await Save(FitnessSetup.PlanFor(State, Entries, Shared?.Apply(mine) ?? mine, State.Target?.Type ?? "strength", now));
+        saving = false;
+        if (!saved) { error = "Could not save your changes. Check your connection and try again."; pending = "fit-setup-error"; return; }
+        await Finished.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pending is not { } id) return;
+        pending = null;
+        try
+        {
+            await JS.InvokeVoidAsync("familyhub.focus", id);
+            await Task.Delay(80);
+            await JS.InvokeVoidAsync("familyhub.focusUnlessMoved", id);
+        }
+        catch (Exception unexpected) { Session.Report("fitness", "fitness_places_focus_failed", unexpected); }
+    }
+}

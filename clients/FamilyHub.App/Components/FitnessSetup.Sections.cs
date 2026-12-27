@@ -4,13 +4,13 @@ using Microsoft.AspNetCore.Components;
 namespace FamilyHub.App.Components;
 
 /// <summary>
-/// Changing one part of the setup later, from a Settings tile or the Home equipment shortcut: only that part's steps, filled
+/// Changing one part of the setup later, from a Settings tile or Edit places: only that part's steps, filled
 /// from what is saved. Saving stores the changed part; a change that affects the exercises (schedule, strength, equipment,
 /// goal) also rebuilds this week's plan from it and the lifts logged so far, so it shows in the next workout.
 /// </summary>
 public partial class FitnessSetup
 {
-    /// <summary>The part to change: you, goal, schedule, equipment, strength or devices; null runs the whole setup.</summary>
+    /// <summary>The part to change: you, goal, schedule, place, strength or devices; null runs the whole setup.</summary>
     [Parameter] public string? Section { get; set; }
     [Parameter] public IReadOnlyList<FitnessEntry> Entries { get; set; } = [];
 
@@ -26,7 +26,7 @@ public partial class FitnessSetup
         "strength" => [.. StrengthSteps, "done"],
         "devices" => ["devices", "done"],
         "goal" => ["goal", .. (goalType is not null ? new[] { "target" } : []), "time", "done"],
-        _ => ["equipment", .. EquipmentSteps, "done"]
+        _ => [.. (FamilyPlace ? new[] { "place-name" } : []), .. GearSteps, "done"]
     };
 
     void LoadSaved()
@@ -75,6 +75,7 @@ public partial class FitnessSetup
             "you" => await Save(FitnessSetupEntries.Profile(new(birth!.Value, sex!, height), now))
                 && (State.LastKg is { } last && Math.Abs(last - weight) < 0.05 || await Save(PendingFitness.WeighIn(weight, now))),
             "goal" => await SaveGoalAndPlan(now),
+            "place" => await SavePlace(now),
             _ => await SaveChoicesAndPlan(now)
         };
         saving = false;
@@ -84,7 +85,6 @@ public partial class FitnessSetup
 
     async Task<bool> SaveChoicesAndPlan(DateTimeOffset now)
     {
-        if (!await SavePlace(now)) return false;
         var choices = ChoicesForProfile(Days);
         return await Save(FitnessSetupEntries.Setup(choices, now, State.Ids.GetValueOrDefault(FitnessState.SetupKind))) && (Section == "devices" || await SavePlan(EffectiveChoices(choices), State.Target?.Type ?? "strength", now));
     }
@@ -95,10 +95,14 @@ public partial class FitnessSetup
         return await Save(FitnessSetupEntries.Goal(goal, now)) && (State.Choices is not { } choices || await SavePlan(choices, goal.Type, now));
     }
 
-    Task<bool> SavePlan(FitnessSetupChoices choices, string goalType, DateTimeOffset now)
+    Task<bool> SavePlan(FitnessSetupChoices choices, string goalType, DateTimeOffset now) => Save(PlanFor(State, Entries, choices, goalType, now));
+
+    /// <summary>This week's plan made from these choices and the lifts logged so far.</summary>
+    public static PendingFitness PlanFor(FitnessState State, IReadOnlyList<FitnessEntry> Entries, FitnessSetupChoices choices, string goalType, DateTimeOffset now)
     {
+        var Today = DateOnly.FromDateTime(DateTime.Now);
         var week = PlanEngine.Build(PlanEngine.MondayOf(Today), choices.Days, choices.Exercises, goalType, LiftEstimates.Maxes(Entries, State), context: choices.Context.WithProgress(Entries, State.AthleteOn(Today).Age),
             maxChecks: State.AthleteOn(Today).MaxChecks);
-        return Save(FitnessSetupEntries.Plan(week, now, State.Ids.GetValueOrDefault(FitnessState.PlanKind)));
+        return FitnessSetupEntries.Plan(week, now, State.Ids.GetValueOrDefault(FitnessState.PlanKind));
     }
 }

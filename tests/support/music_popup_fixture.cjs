@@ -183,8 +183,11 @@ async function runWithFixture(run) {
                 fs.copyFileSync(source, target);
         }
     }
+    // Hosts side by side share the app data folder otherwise, and one test sends the changes another keeps waiting.
+    const ownData = process.env.POPUP_START && !process.env.FAMILYHUB_FIXTURE_DATA
+        ? {FAMILYHUB_FIXTURE_DATA: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'familyhub-fixture-'))} : {};
     const host = spawn(executable, {
-        cwd: root, windowsHide: true, stdio: 'inherit', env: {...process.env, POPUP_URL: origin}
+        cwd: root, windowsHide: true, stdio: 'inherit', env: {...process.env, POPUP_URL: origin, ...ownData}
     });
     let startupError;
     host.on('error', error => { startupError = error; });
@@ -199,6 +202,7 @@ async function runWithFixture(run) {
         await run();
     } finally {
         host.kill();
+        if (ownData.FAMILYHUB_FIXTURE_DATA) await fs.promises.rm(ownData.FAMILYHUB_FIXTURE_DATA, {recursive: true, force: true, maxRetries: 10}).catch(() => {});
     }
 }
 

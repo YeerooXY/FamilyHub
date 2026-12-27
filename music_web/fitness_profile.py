@@ -13,6 +13,7 @@ EQUIPMENT = ("barbell", "rack", "bench", "dumbbell", "kettlebell", "ez-bar", "tr
              "pullup-bar", "dip-bars", "rings", "bands", "box", "ab-wheel", "medball", "rope", "mat", "wallbars", "swissball", "roller", "suspension", "battle-rope")
 CUSTOM_EQUIPMENT = re.compile(r"custom-[a-z0-9]{1,20}")
 STRENGTH_ANSWERS = {"push": 6, "pull": 5, "squat": 5, "plank": 5}
+OWN_PLACES = ("gym", "home")
 EXERCISE = re.compile(r"[a-z][a-z-]{1,29}")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -39,7 +40,7 @@ def clean_profile(data):
 
 def clean_setup(data):
     """Lift days (0 Monday to 6 Sunday), the exercises available per muscle group and the devices the lifter can connect."""
-    if not _keys(data, ("days", "exercises", "devices"), ("equipment", "ladders", "strength", "kit", "favourites", "place")):
+    if not _keys(data, ("days", "exercises", "devices"), ("equipment", "ladders", "strength", "kit", "favourites", "place", "own", "own_id")):
         return None
     days, devices, exercises = data["days"], data["devices"], data["exercises"]
     if not isinstance(days, list) or not 1 <= len(days) <= 7 or not all(_int(day, 0, 6) for day in days) or len(set(days)) != len(days):
@@ -60,6 +61,18 @@ def clean_setup(data):
         if not isinstance(data["place"], str) or not re.fullmatch(r"[a-f0-9]{32}", data["place"]):
             return None
         result["place"] = data["place"]
+    if "own_id" in data:
+        if data["own_id"] not in OWN_PLACES + ("none",):
+            return None
+        result["own_id"] = data["own_id"]
+    if "own" in data:
+        # The equipment of the lifter's own gym and home, each kept while they train somewhere else.
+        own = data["own"]
+        if not isinstance(own, dict) or set(own) - set(OWN_PLACES):
+            return None
+        result["own"] = {place: _clean_gear(gear) for place, gear in own.items()}
+        if None in result["own"].values():
+            return None
     if "equipment" in data:
         owned = data["equipment"]
         # An empty list is valid: no equipment, bodyweight only.
@@ -107,12 +120,16 @@ def clean_place(data):
     if not _keys(data, ("name", "equipment", "exercises"), ("ladders", "kit")):
         return None
     name = _text(data["name"], 1, 60)
-    if name is None:
+    gear = _clean_gear({key: value for key, value in data.items() if key != "name"})
+    return None if name is None or gear is None else {"name": name, **gear}
+
+
+def _clean_gear(data):
+    """What one place has: its equipment, the exercises it allows and the weights that can be loaded."""
+    if not _keys(data, ("equipment", "exercises"), ("ladders", "kit")):
         return None
-    setup = clean_setup({"days": [0], "devices": [], **{key: value for key, value in data.items() if key != "name"}})
-    if setup is None:
-        return None
-    return {"name": name, **{key: value for key, value in setup.items() if key not in ("days", "devices")}}
+    setup = clean_setup({"days": [0], "devices": [], **data})
+    return setup and {key: value for key, value in setup.items() if key not in ("days", "devices")}
 
 
 BARS = ("barbell", "ez-bar", "trap-bar", "swiss-bar", "safety-bar")

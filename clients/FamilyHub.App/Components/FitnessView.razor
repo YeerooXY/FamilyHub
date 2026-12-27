@@ -42,7 +42,8 @@
             case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
             case "results": <FitnessResults State="state" Entries="entries" /> break;
             case "records": <FitnessRecordList Entries="entries" Back="Back" /> break;
-            case "equipment": <FitnessSetup State="state" Entries="entries" Section="equipment" Save="SaveAsync" Finished="EquipmentSaved" Exit="Back" /> break;
+            case "equipment": <FitnessPlaces State="state" Entries="entries" Save="SaveAsync" Reload="Load" Finished="EquipmentSaved" Exit="Back" /> break;
+            case "edit-equipment": <FitnessPlaces State="state" Entries="entries" Save="SaveAsync" Reload="Load" Finished="SectionSaved" Exit="BackToSettings" /> break;
             case var edit when edit.StartsWith("edit-"):
                 <FitnessSetup State="state" Entries="entries" Section="@edit[5..]" Save="SaveAsync" Finished="SectionSaved" Exit="BackToSettings" />
                 break;

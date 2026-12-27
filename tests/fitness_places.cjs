@@ -65,7 +65,6 @@ async function run(name, engine, options) {
         await focused('fit-step-title', 'the equipment step takes focus at its title');
         assert.match(await text('#fit-place-' + PLACE), /^Home gym Family place$/, `${name} the family place is a card`);
         assert.equal(await page.locator('.fit-places > button').count(), 4, `${name} the place and the three own-equipment cards`);
-        assert.equal(await page.locator('#fit-place-edit').count(), 0, `${name} own equipment has nothing to edit as a place`);
         // No card overlaps the next, and none is squashed below a readable height.
         const cards = await page.locator('.fit-places > button').evaluateAll(items => items.map(item => item.getBoundingClientRect()).map(box => [box.top, box.bottom, box.height]));
         for (let at = 1; at < cards.length; at++) assert.ok(cards[at][0] >= cards[at - 1][1] - 0.5, `${name} card ${at} overlaps the one above`);
@@ -73,13 +72,24 @@ async function run(name, engine, options) {
         await still('the equipment step');
         await shoot('1-equipment');
 
-        // Choosing the place selects its card; Edit opens its name, then its equipment.
-        await page.locator('#fit-place-' + PLACE).click();
-        await page.locator('#fit-place-edit').waitFor();
-        assert.equal(await page.locator('#fit-place-' + PLACE).getAttribute('aria-pressed'), 'true', `${name} the chosen place is selected`);
-        assert.equal(await text('#fit-place-edit'), 'Edit Home gym', `${name} Edit names the place`);
-        await page.locator('#fit-place-edit').click();
-        await focused('fit-place-name', 'Edit place focuses the name');
+        // Choosing and editing are apart (owner, 27 Dec 2026): Edit places lists the places and opens one place's equipment.
+        const place = async () => (await get('list/setup'))[0].data;
+        const leaveEditor = async label => {
+            for (let step = 0; step < 12 && await page.locator('.fit-setup[data-step="gear"], .fit-setup[data-step^="ladder"], .fit-setup[data-step="machines"], .fit-setup[data-step="place-name"]').count(); step++) {
+                await page.locator('#fit-setup-next').click().catch(() => {});
+                await page.waitForTimeout(300);
+                await notOnBody(label);
+            }
+        };
+        await page.locator('#fit-places-edit').click();
+        await page.locator('.fit-place-list').waitFor();
+        await focused('fit-step-title', 'Edit places takes focus at its title');
+        assert.equal(await page.locator('.fit-place-list button').count(), 3, `${name} the family place, the gym and home can be edited`);
+        await still('Edit places');
+        await shoot('2-edit-places');
+        await page.locator('#fit-edit-' + PLACE).click();
+        await page.locator('#fit-place-name').waitFor();
+        await focused('fit-step-title', 'the place opens at its title');
         assert.equal(await page.locator('#fit-place-name').inputValue(), 'Home gym', `${name} the name is filled in`);
         await page.locator('#fit-place-name').fill('');
         await page.locator('#fit-setup-next').click();
@@ -87,21 +97,78 @@ async function run(name, engine, options) {
         assert.equal(await text('#fit-setup-error'), 'Enter a place name.', `${name} the error says what to do`);
         await page.locator('#fit-place-name').fill('Home gym 2');
         await still('editing a place');
-        await shoot('2-edit-place');
-
-        // Save goes through the place's own equipment steps and saves the place once, for everyone, then this profile's choice.
-        for (let step = 0; step < 12 && !(await page.locator('#fit-set-equipment').count()); step++) {
-            await page.locator('#fit-setup-next').click().catch(() => {});
-            await page.waitForTimeout(260);
-            await notOnBody('a setup step');
-        }
-        await focused('fit-set-equipment', 'saving returns focus to the Equipment tile');
+        await shoot('3-place-name');
+        const before = await place();
+        await page.locator('#fit-setup-next').click();
+        await page.locator('#fit-gear').waitFor();
+        assert.equal(await text('#fit-section'), 'Home gym 2', `${name} the steps say whose equipment it is`);
+        await shoot('4-gear');
+        await leaveEditor('a family place step');
+        await focused('fit-edit-' + PLACE, 'saving a place returns to it in the list');
         const [saved] = await get('places');
         assert.equal(saved.data.name, 'Home gym 2', `${name} the place keeps its new name`);
         assert.ok(saved.at > 1700000000, `${name} the place has a new revision`);
         assert.deepEqual([...saved.data.equipment].sort(), [...HOME_GYM.equipment].sort(), `${name} the place keeps its equipment`);
-        const setup = (await get('list/setup'))[0];
-        assert.equal(setup.data.place, PLACE, `${name} the profile chose the place`);
+        await page.waitForFunction(id => document.getElementById(id)?.textContent.includes('Home gym 2'), 'fit-edit-' + PLACE);
+        assert.deepEqual(await place(), before, `${name} editing a place does not choose it`);
+
+        // Home gets its equipment once; the place trained at stays the same until another is chosen.
+        await page.locator('#fit-edit-home').click();
+        await page.locator('#fit-gear').waitFor();
+        await page.locator('#fit-setup-back').click();
+        await focused('fit-edit-home', 'Back leaves the editor to its row');
+        await page.locator('#fit-edit-home').press('Enter');
+        await page.locator('#fit-gear').waitFor();
+        await page.locator('#fit-equip-dumbbell[aria-pressed="true"]').click();
+        await page.locator('#fit-equip-dumbbell[aria-pressed="false"]').waitFor();
+        await leaveEditor('a home step');
+        await focused('fit-edit-home', 'saving home returns to it in the list');
+        let mine = await place();
+        assert.deepEqual([mine.equipment, mine.place], [before.equipment, before.place], `${name} entering home changes nothing else`);
+        assert.ok(mine.own.home.equipment.includes('bands') && !mine.own.home.equipment.includes('dumbbell'), `${name} home is saved on its own`);
+        await page.evaluate(() => window.fitnessBack());
+        await focused('fit-places-edit', 'Android Back returns to the choice');
+
+        // Choosing home, then body weight, then home again: one press and Save, and home still has what was entered.
+        const choose = async card => {
+            await page.locator(card).click();
+            await page.locator(card + '[aria-pressed="true"]').waitFor();
+            assert.equal(await page.locator('.fit-places [aria-pressed="true"]').count(), 1, `${name} one place is selected`);
+            assert.equal(await text('#fit-setup-next'), 'Save', `${name} a place with equipment is saved at once`);
+            await page.locator('#fit-setup-next').click();
+            await focused('fit-set-equipment', 'saving returns focus to the Equipment tile');
+            return place();
+        };
+        const reopen = async () => { await page.locator('#fit-set-equipment').click(); await page.locator('.fit-places').waitFor(); };
+        const home = mine.own.home.equipment;
+        await shoot('5-choice');
+        mine = await choose('#fit-preset-home');
+        assert.deepEqual([mine.own_id, mine.equipment], ['home', home], `${name} home is trained at`);
+        await reopen();
+        mine = await choose('#fit-preset-none');
+        assert.deepEqual([mine.own_id, mine.equipment, mine.own.home.equipment], ['none', [], home], `${name} body weight keeps home as it was`);
+        await reopen();
+        assert.equal(await page.locator('#fit-preset-none').getAttribute('aria-pressed'), 'true', `${name} the saved choice is selected`);
+        await page.locator('#fit-preset-home').click(); await page.locator('#fit-preset-home[aria-pressed="true"]').waitFor();
+        await shoot('6-home-selected');
+        mine = await choose('#fit-preset-home');
+        assert.deepEqual(mine.equipment, home, `${name} home comes back whole`);
+        // A place never entered asks for its equipment once.
+        if (!mine.own?.gym) {
+            await reopen();
+            await page.locator('#fit-preset-gym').click(); await page.locator('#fit-preset-gym[aria-pressed="true"]').waitFor();
+            assert.equal(await text('#fit-setup-next'), 'Continue', `${name} the gym has no equipment yet`);
+            await page.locator('#fit-setup-next').click();
+            await page.locator('#fit-gear').waitFor();
+            await page.locator('#fit-setup-back').click();
+            await focused('fit-preset-gym', 'Back returns to the card');
+            await page.locator('#fit-setup-back').click();
+            await focused('fit-set-equipment', 'Back leaves for Settings');
+            assert.deepEqual((await place()).equipment, home, `${name} leaving changes nothing`);
+        }
+        await reopen();
+        mine = await choose('#fit-place-' + PLACE);
+        assert.equal(mine.place, PLACE, `${name} the profile chose the place`);
 
         // Today's workout keeps the recommended day as its main action and offers other days, June's among them.
         await page.locator('#fit-back').click();

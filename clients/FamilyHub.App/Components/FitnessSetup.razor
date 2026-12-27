@@ -4,7 +4,7 @@
 
 <div class="fit-setup" data-step="@Step">
     <header class="fit-top" hidden="@(Step == "done")">
-        <div class="fit-back-row"><span class="fit-section" id="fit-section">@L[Phases[PhaseOf(Step)]]</span></div>
+        <div class="fit-back-row"><span class="fit-section" id="fit-section">@Heading</span></div>
         <div class="fit-progress" role="progressbar" aria-label="@L["Setup progress"].Value" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent"><i style="width:@(Percent)%"></i></div>
     </header>
     <div class="fit-step-body" @key="Step" data-leaving="@(leaving ? "true" : null)">
@@ -71,30 +71,17 @@
                 break;
             case "equipment":
                 <h2 id="fit-step-title" class="fit-one" tabindex="-1">@L["Where do you train?"]</h2>
-                @if (placeEditing)
-                {
-                    @* Naming a new or edited family place; its equipment follows in the next steps. *@
-                    <div class="fit-place-name">
-                        <label for="fit-place-name">@L["Place name"]</label>
-                        <input id="fit-place-name" maxlength="60" autocomplete="off" @bind="placeName" @bind:event="oninput" @bind:after="() => error = null" />
-                        <p class="fit-note">@L["Everyone who picks this place gets its equipment. Changes here change it for them too."]</p>
-                    </div>
-                }
-                else
-                {
-                    <FitnessPlaceStep Owned="owned" Shared="State.Places" Selected="@placeId" Preset="UsePersonal" Chosen="ChoosePlace" />
-                    <div class="fit-place-actions">
-                        @if (State.Places.FirstOrDefault(place => place.Id == placeId) is { } chosen)
-                        {
-                            <button type="button" id="fit-place-edit" class="fit-choice" aria-disabled="@(State.FamilyAvailable ? null : "true")" @onclick="EditPlace">@L["Edit {0}", chosen.Name]</button>
-                        }
-                        <button type="button" id="fit-place-new" class="fit-choice" aria-disabled="@(State.FamilyAvailable ? null : "true")" @onclick="NewPlace">@L["New family place"]</button>
-                    </div>
-                    @if (!State.FamilyAvailable) { <p class="fit-note" role="status">@L["Family places are unavailable. Reopen Fitness to retry."]</p> }
-                }
+                <FitnessPlaceStep Shared="State.Places" Selected="@(placeId ?? ownId)" Chosen="ChoosePlace" />
+                break;
+            case "place-name":
+                <h2 id="fit-step-title" tabindex="-1">@L["Place name"]</h2>
+                <div class="fit-place-name">
+                    <input id="fit-place-name" aria-labelledby="fit-step-title" maxlength="60" autocomplete="off" @bind="placeName" @bind:event="oninput" @bind:after="() => error = null" />
+                    <p class="fit-note">@L["Everyone who picks this place gets its equipment. Changes here change it for them too."]</p>
+                </div>
                 break;
             case "gear":
-                <h2 id="fit-step-title" tabindex="-1">@L["What equipment do you have?"]</h2>
+                <h2 id="fit-step-title" tabindex="-1">@L[Section == "place" ? "What equipment is there?" : "What equipment do you have?"]</h2>
                 <FitnessGearStep Owned="owned" Toggle="ToggleEquipment" />
                 break;
             case "ladder-bars":
@@ -208,7 +195,7 @@
     readonly HashSet<string> devices = [];
     static readonly string[] Phases = ["About you", "Training", "Goal", "Equipment"];
     static readonly List<string> DayCounts = ["1", "2", "3", "4", "5", "6", "7"];
-    static int PhaseOf(string step) => step is "equipment" or "gear" or "machines" || step.StartsWith("ladder-") ? 3 : step is "birth" or "sex" or "weight" or "height" ? 0 : step is "goal" or "target" or "time" or "done" ? 2 : 1;
+    static int PhaseOf(string step) => step is "equipment" or "place-name" or "gear" or "machines" || step.StartsWith("ladder-") ? 3 : step is "birth" or "sex" or "weight" or "height" ? 0 : step is "goal" or "target" or "time" or "done" ? 2 : 1;
     int perWeek = 3;
     // The lift days follow from the count, spread over the week with rest days between them, until the user taps a day.
     List<int>? picked;
@@ -247,7 +234,7 @@
     int Percent => progress.At == index ? progress.Value
         : (progress = (index, index > progress.At ? Math.Max(progress.Value, Progress()) : Progress())).Value;
     static int Part(string step) => step is "birth" or "sex" or "weight" or "height" ? 0 : step == "days" ? 1
-        : step is "equipment" or "gear" or "machines" || step.StartsWith("ladder-") ? 2 : step.StartsWith("strength-") ? 3 : step == "done" ? 5 : 4;
+        : step is "equipment" or "place-name" or "gear" or "machines" || step.StartsWith("ladder-") ? 2 : step.StartsWith("strength-") ? 3 : step == "done" ? 5 : 4;
     int Progress()
     {
         if (Editing) return Steps.Count < 2 ? 0 : Math.Min(100, (int)Math.Round(100.0 * (index + 1) / (Steps.Count - 1)));
@@ -271,7 +258,7 @@
     KitInventory Kit => new(barKg, plates, dumbbells, bars);
     double Heaviest => bars.Select(bar => Kit.LoadsFor(bar.Id)![^1]).DefaultIfEmpty(Kit.Heaviest).Max();
 
-    protected override void OnInitialized() { if (Editing) LoadSaved(); placeId = State.Choices?.PlaceId; RebuildKit(); }
+    protected override void OnInitialized() { if (Editing) LoadSaved(); if (Section == "place") LoadPlace(); RebuildKit(); }
 
     // Setting how many bars of one kind and weight are owned. The kind stays in the equipment while any bar of it is left, so the exercises follow.
     void SetBar(FitnessBarsStep.BarChange change)
@@ -406,7 +393,7 @@
 
     string? Problem() => Step switch
     {
-        "equipment" when placeEditing && string.IsNullOrWhiteSpace(placeName) => "Enter a place name.",
+        "place-name" when string.IsNullOrWhiteSpace(placeName) => "Enter a place name.",
         "birth" when birth is not { } b || b > Today.AddYears(-10) || b < new DateOnly(1920, 1, 1) => "Enter your birth date.",
         "sex" when sex is null => "Choose one.",
         "goal" when goalType is null || !GoalAdvice.Offered(goalType, BmiNow, AgeNow) => "Choose your goal.",
@@ -445,7 +432,6 @@
         saving = true;
         var now = DateTimeOffset.UtcNow;
         var today = Today;
-        if (!await SavePlace(now)) { saving = false; await Focus("fit-setup-error"); return; }
         var choices = ChoicesForProfile(Days);
         var effective = EffectiveChoices(choices);
         var goal = new FitnessGoal(goalType!, today, today.AddDays(weeks * 7), weight, target);

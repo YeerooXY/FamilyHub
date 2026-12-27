@@ -87,6 +87,17 @@ class FitnessProfileTests(test_fitness.FitnessTests):
         self.assertEqual(self.save("setup", {**SETUP, "favourites": ["bench-press", "bench-press"]}, "b" * 32).status_code, 400)
         self.assertEqual(self.save("setup", {**SETUP, "favourites": "bench-press"}, "c" * 32).status_code, 400)
 
+    def test_setup_keeps_the_equipment_of_each_own_place(self):
+        home = {"equipment": ["dumbbell"], "exercises": {"arms": ["bicep-curl"]}, "kit": {"bar": 20, "plates": {}, "dumbbells": {"10": 2}}}
+        sent = {**SETUP, "equipment": ["box"], "own_id": "gym", "own": {"home": home}}
+        self.assertEqual(self.save("setup", sent).status_code, 201)
+        owner, _ = self.selected("sample-a")
+        saved = self.go(owner, "GET", f"{API}?kind=setup").json["entries"][0]["data"]
+        self.assertEqual((saved["own_id"], saved["own"]), ("gym", {"home": home}))
+        for bad in ({"own_id": "office"}, {"own_id": ["gym"]}, {"own": []}, {"own": {"office": home}}, {"own": {"home": {"equipment": ["dumbbell"]}}},
+                    {"own": {"home": {**home, "own_id": "gym"}}}, {"own": {"home": {**home, "equipment": ["sofa"]}}}):
+            self.assertEqual(self.save("setup", {**sent, **bad}, "b" * 32).status_code, 400, bad)
+
     def test_setup_keeps_its_place_and_own_equipment(self):
         # A profile at a shared place keeps its own list too, for when it switches back.
         self.assertEqual(self.save("setup", {**SETUP, "equipment": ["box"], "place": "d" * 32}).status_code, 201)

@@ -10,7 +10,8 @@ public sealed record FitnessProfile(DateOnly Birth, string Sex, double HeightCm)
 /// </summary>
 public sealed record FitnessSetupChoices(IReadOnlyList<int> Days, IReadOnlyDictionary<string, IReadOnlyList<string>> Exercises, IReadOnlyList<string> Devices,
     IReadOnlyList<string>? Equipment = null, IReadOnlyDictionary<string, WeightLadder>? Ladders = null, IReadOnlyDictionary<string, int>? Strength = null, KitInventory? Kit = null,
-    IReadOnlyList<string>? Favourites = null, string? PlaceId = null)
+    IReadOnlyList<string>? Favourites = null, string? PlaceId = null,
+    IReadOnlyDictionary<string, PlaceGear>? Own = null, string? OwnId = null)
 {
     /// <summary>The plan context; setups saved before equipment existed have none and keep the old behaviour.</summary>
     public PlanContext? Context => Equipment is null ? null : new(Equipment, Ladders, Strength, Kit, Favourites);
@@ -112,7 +113,9 @@ public sealed class FitnessState
                             entry.Data.TryGetProperty("strength", out var strength) ? strength.EnumerateObject().ToDictionary(item => item.Name, item => item.Value.GetInt32()) : null,
                             entry.Data.TryGetProperty("kit", out var kit) ? ReadKit(kit) : null,
                             entry.Data.TryGetProperty("favourites", out var favourites) ? favourites.EnumerateArray().Select(name => name.GetString()!).ToList() : null,
-                            entry.Data.TryGetProperty("place", out var place) ? place.GetString() : null);
+                            entry.Data.TryGetProperty("place", out var place) ? place.GetString() : null,
+                            entry.Data.TryGetProperty("own", out var own) ? OwnPlaces.ReadAll(own) : null,
+                            entry.Data.TryGetProperty("own_id", out var ownId) ? ownId.GetString() : null);
                         state.Ids[SetupKind] = entry.Id; break;
                     case "goal" when state.Target is null:
                         state.Target = new(entry.Data.GetProperty("type").GetString()!, DateOnly.Parse(entry.Data.GetProperty("start").GetString()!),
@@ -171,11 +174,25 @@ public static class FitnessSetupEntries
         var data = new Dictionary<string, object> { ["days"] = choices.Days.OrderBy(day => day).ToList(),
             ["exercises"] = choices.Exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => group.Value), ["devices"] = choices.Devices };
         if (choices.Equipment is not null) data["equipment"] = choices.Equipment;
+        AddWeights(data, choices.Ladders, choices.Kit);
+        if (choices.OwnId is not null) data["own_id"] = choices.OwnId;
+        // The place trained at is the equipment above; the server allows 8 KB, so it is not written twice.
+        if (choices.Own?.Where(item => item.Key != choices.OwnId).ToList() is { Count: > 0 } own) data["own"] = own.ToDictionary(item => item.Key, item =>
+        {
+            var gear = new Dictionary<string, object> { ["equipment"] = item.Value.Equipment, ["exercises"] = item.Value.Exercises.Where(group => group.Value.Count > 0).ToDictionary(group => group.Key, group => group.Value) };
+            AddWeights(gear, item.Value.Ladders, item.Value.Kit);
+            return gear;
+        });
         if (choices.PlaceId is not null) data["place"] = choices.PlaceId;
-        if (choices.Ladders is { Count: > 0 } ladders) data["ladders"] = ladders.ToDictionary(item => item.Key, item => item.Value.Steps.Select(step => new[] { step.From, step.Step, step.To }).ToList());
         if (choices.Strength is { Count: > 0 } strength) data["strength"] = strength;
         if (choices.Favourites is { Count: > 0 } favourites) data["favourites"] = favourites.Distinct().Order().ToList();
-        if (choices.Kit is { } kit)
+        return new(id ?? PendingFitness.NewId(), "setup", when.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
+    }
+
+    static void AddWeights(Dictionary<string, object> data, IReadOnlyDictionary<string, WeightLadder>? weights, KitInventory? inventory)
+    {
+        if (weights is { Count: > 0 } ladders) data["ladders"] = ladders.ToDictionary(item => item.Key, item => item.Value.Steps.Select(step => new[] { step.From, step.Step, step.To }).ToList());
+        if (inventory is { } kit)
         {
             static Dictionary<string, int> Counts(IReadOnlyDictionary<double, int> items) => items.Where(item => item.Value > 0)
                 .ToDictionary(item => item.Key.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), item => item.Value);
@@ -183,7 +200,6 @@ public static class FitnessSetupEntries
             if (kit.Bars is { Count: > 0 } bars) saved["bars"] = bars.GroupBy(bar => bar.Id).ToDictionary(kind => kind.Key, kind => kind.Select(bar => bar.Kg).Order().ToList());
             data["kit"] = saved;
         }
-        return new(id ?? PendingFitness.NewId(), "setup", when.ToUnixTimeSeconds(), JsonSerializer.Serialize(data));
     }
 
     public static PendingFitness Goal(FitnessGoal goal, DateTimeOffset when, string? id = null)
