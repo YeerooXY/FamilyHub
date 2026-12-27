@@ -138,6 +138,17 @@ async function check(name, engine, options) {
         if (/iphone|android/.test(name)) assert(gap >= 4 && gap <= 24, `${name} the bar stands ${gap} px above the lower edge`);
         await at('gro-back').click();
         await active('gro-to-care');
+        // Someone who goes to the search at once keeps it when the page has settled.
+        await at('gro-to-care').click();
+        await page.locator('.gro-grid .gro-good').waitFor();
+        await active('gro-shelf-title');
+        await page.evaluate(() => {
+            new MutationObserver((_, watch) => { const field = document.getElementById('gro-goods-find'); if (field) { watch.disconnect(); field.focus(); } }).observe(document.body, {childList: true, subtree: true});
+            document.getElementById('gro-back').click();
+        });
+        await at('gro-to-care').waitFor();
+        await page.waitForTimeout(500);
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'gro-goods-find', name + ' the search keeps the focus');
 
         // A product: how many, prices at every shop, what is in 100 ml and in the pack.
         await at('gro-dairy-p-milk').click();

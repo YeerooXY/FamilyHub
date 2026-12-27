@@ -99,6 +99,7 @@
 | Shelves, shops, search | Same sizes. The bar stays on top at the lower edge and leaves the last product clear. | Photos grow on focus; none with reduced motion. | The focus stays on + when - leaves; the clear button returns to the field. | + and - name the product; the amount is announced. | A shop read for the first time, no prices today, nothing found, a product without a photo. |
 | Aisle and product | Same sizes; two columns from 721 px. | Pages fade in as before. | Back returns to the card or the aisle that opened it. | Nutrition is a table with row headers. | Label values, typical values, none, household goods. |
 | Photos in the list and while shopping | Same sizes. | None. | Unchanged. | Decorative. | A photo of the offer whose price is shown. |
+| All of Groceries in white | Four profiles, 13 pages and windows; real products at 360 px, 390 px, 750 x 342 and 1280 px. | Unchanged. | Every button is marked with reduced motion as well; a field in use keeps the focus after Back. | Dark text on white 17:1. | English and Hungarian. |
 
 [Record](groceries-shop-2026-12-27/README.md). Real phones, a real Mac and the location question of each system remain.
 

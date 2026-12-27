@@ -51,7 +51,7 @@ body:has(.gro-shop-end > .gro-hint) .fh-toast-stack { margin-bottom:calc(var(--f
 .gro-bill-shops { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:var(--fh-space-2); min-width:0; margin:0; padding:0; border:0; }
 .gro-bill-shops legend, .gro-page .gro-bill .gro-bill-day { margin:0 0 var(--fh-space-2); padding:0; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-bill-shops .gro-back { justify-self:stretch; justify-content:center; padding-inline:var(--fh-space-2); }
-.gro-page .gro-bill-shops .gro-back[aria-pressed="true"] { background:color-mix(in srgb, var(--fh-accent) 24%, var(--fh-raised)); color:var(--fh-ink); }
+.gro-page .gro-bill-shops .gro-back[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
 .gro-bill-day { display:grid; gap:var(--fh-space-2); }
 .gro-page .gro-bill .gro-bill-day input { box-sizing:border-box; width:100%; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-3); border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
 .gro-spending { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-4); max-width:700px; }

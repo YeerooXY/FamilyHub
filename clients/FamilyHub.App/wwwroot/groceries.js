@@ -28,6 +28,8 @@ export function leave(place) {
 }
 
 export function arrive(focusId, place, back) {
+    // Someone who is already typing on the new page keeps the field: taking the focus away loses the letters.
+    if (document.activeElement?.matches('.gro-part :is(input, textarea)')) return;
     const main = scroller(), target = document.getElementById(focusId);
     if (main) main.scrollTop = back ? places.get(place) ?? 0 : 0;
     target?.focus({preventScroll: true});

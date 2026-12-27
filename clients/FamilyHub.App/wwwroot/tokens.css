@@ -27,6 +27,9 @@
   /* Product photos have a white ground, so their tile and the + on it are white in every theme (27 Dec 2026). */
   --fh-photo: #fff;
   --fh-photo-ink: #000;
+  /* Groceries (owner, 27 Dec 2026): white buttons and black text there, whatever the theme; the photos bring the colour. */
+  --fh-groceries: #f4f4f4;
+  --fh-on-groceries: #111;
   --fh-danger: #ff6b6b;
   --fh-warning: #ffc861;
   --fh-success: #4fd18b;

@@ -23,16 +23,17 @@
 .gro-goods-find button { flex:none; display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-muted); }
 
 /* The shops: three beside each other on a phone, the rest a swipe away. */
-.gro-stores { display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 2 * var(--fh-space-2)) / 3); gap:var(--fh-space-2); overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
+.gro-stores { display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 2 * var(--fh-space-2)) / 3); gap:var(--fh-space-2); margin-block:calc(-1 * var(--fh-space-3)); padding-block:var(--fh-space-3); overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; }
 .gro-stores::-webkit-scrollbar, .gro-row::-webkit-scrollbar, .gro-kinds::-webkit-scrollbar { display:none; }
 .gro-store { display:grid; align-content:start; gap:1px; min-width:0; min-height:var(--fh-target); padding:var(--fh-space-2) var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); background:var(--gro-card); color:var(--fh-ink); font:inherit; text-align:left; scroll-snap-align:start; }
 .gro-store b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); }
 .gro-store span { overflow:hidden; color:var(--fh-muted); font-size:var(--fh-text-sm); text-overflow:ellipsis; white-space:nowrap; }
 .gro-store strong { margin-top:2px; font-size:var(--fh-text-md); font-weight:var(--fh-weight-bold); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .gro-page .gro-store:hover { background:var(--fh-raised-2); }
-.gro-page .gro-store[aria-pressed="true"] { background:color-mix(in srgb, var(--fh-accent) 24%, var(--fh-surface)); }
-.gro-store[aria-pressed="true"] b { color:var(--fh-accent); }
-.gro-page .gro-store:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 34%, var(--fh-surface)); }
+.gro-page :is(.gro-store, .gro-kinds button):focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 30%, var(--fh-surface)); }
+.gro-page :is(.gro-store, .gro-kinds button)[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
+.gro-page :is(.gro-store, .gro-kinds button)[aria-pressed="true"]:focus-visible { box-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 75%, transparent); }
+.gro-store[aria-pressed="true"] span { color:color-mix(in srgb, var(--fh-on-accent) 72%, transparent); }
 
 /* Rows that scroll sideways end at the page's own edges, so a card is cut by the window and not by a margin. */
 .gro-row { display:flex; gap:var(--fh-space-3); margin:0; padding:var(--fh-space-1) 0 var(--fh-space-2); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; list-style:none; scroll-snap-type:x proximity; }
@@ -45,7 +46,7 @@
 .gro-shelf { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-1); min-width:0; margin-top:var(--fh-space-1); }
 .gro-shelf-head { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:var(--fh-target); }
 .gro-shelf-head h3 { margin:0; font-size:var(--fh-text-lg); font-weight:var(--fh-weight-bold); }
-.gro-page .gro-shelf-head .gro-quiet { flex:none; margin-right:calc(-1 * var(--fh-space-3)); color:var(--fh-accent); font-size:var(--fh-text-md); }
+.gro-page .gro-shelf-head .gro-quiet { flex:none; margin-right:calc(-1 * var(--fh-space-3)); font-size:var(--fh-text-md); }
 .gro-shelf-source { margin-top:var(--fh-space-4); }
 .gro-shelf .shelf-arrow { top:60px; }
 .gro-aisles .shelf-arrow { top:22px; }
@@ -61,7 +62,6 @@
 .gro-good-size { margin-top:1px; color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
 .gro-page :is(.gro-good-open, .gro-to):focus-visible { scale:none; box-shadow:none; }
 :is(.gro-good-open, .gro-to):focus-visible .gro-pic { scale:1.03; box-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
-:is(.gro-good-open, .gro-to):focus-visible :is(.gro-good-name, .gro-pic + span) { color:var(--fh-accent); }
 .gro-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:var(--fh-space-5) var(--fh-space-3); margin:var(--fh-space-1) 0 0; padding:0; list-style:none; }
 
 /* + and how many. On a card it stands on the photo's corner: the photo is a square as wide as the card. */
@@ -74,21 +74,22 @@
 .gro-good > .gro-count button:hover svg { scale:1.15; }
 .gro-count svg { stroke-width:2.5; transition:scale var(--fh-fast) var(--fh-ease); }
 .gro-count-value { position:relative; min-width:14px; margin:0 calc(-1 * var(--fh-space-1)); color:var(--fh-photo-ink); font-size:var(--fh-text-md); font-weight:var(--fh-weight-bold); font-variant-numeric:tabular-nums; text-align:center; white-space:nowrap; }
-.gro-page .gro-good > .gro-count button:focus-visible { scale:none; box-shadow:none; }
-.gro-good > .gro-count:has(button:focus-visible)::before { box-shadow:0 0 16px var(--fh-accent); }
-.gro-good > .gro-count button:focus-visible svg { scale:1.3; }
+/* A glow is lost on a white photo: the button that has the focus is white on black instead. */
+.gro-page .gro-good > .gro-count button:focus-visible { scale:none; box-shadow:none; padding:var(--fh-space-1); border-radius:calc(var(--fh-radius-md) + var(--fh-space-1)); background:var(--fh-photo-ink) content-box; color:var(--fh-photo); }
 
 /* On a product's page the same control is the main button. */
 .gro-count-wide { position:static; justify-content:space-between; width:100%; max-width:420px; margin:0; border-radius:var(--fh-radius-md); background:var(--fh-accent); color:var(--fh-on-accent); }
 .gro-count-wide button { width:var(--fh-control-lg); height:52px; color:inherit; }
 .gro-count-wide:not([data-on]) button { display:flex; justify-content:center; gap:var(--fh-space-2); width:100%; font-size:var(--fh-text-md); font-weight:var(--fh-weight-bold); }
 .gro-count-wide .gro-count-value { margin:0; color:inherit; font-size:var(--fh-text-lead); }
-.gro-page .gro-count-wide button:hover { background:color-mix(in srgb, var(--fh-photo) 14%, transparent); }
+.gro-page .gro-count-wide button:hover { background:color-mix(in srgb, var(--fh-on-accent) 8%, transparent); }
+.gro-page .gro-count-wide[data-on] button:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-on-accent) 20%, transparent); }
 
 .gro-good-page { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); }
 .gro-good-photo { position:relative; }
 .gro-good-photo .gro-pic { height:300px; aspect-ratio:auto; }
 .gro-good-photo .gro-back { position:absolute; z-index:1; left:var(--fh-space-3); top:var(--fh-space-3); max-width:calc(100% - 2 * var(--fh-space-3)); }
+.gro-page .gro-good-photo .gro-back:focus-visible { background:var(--fh-raised-2); box-shadow:0 0 20px color-mix(in srgb, var(--fh-photo-ink) 80%, transparent); }
 .gro-good-main { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-2); min-width:0; }
 .gro-good-main .gro-page-title { font-size:var(--fh-text-xl); line-height:1.25; }
 .gro-good-cost { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--fh-space-3); margin:0 0 var(--fh-space-2); color:var(--fh-muted); font-size:var(--fh-text-md); font-variant-numeric:tabular-nums; }
@@ -105,16 +106,14 @@
 .gro-table s { margin-right:var(--fh-space-2); }
 
 /* An aisle's kinds of products. */
-.gro-kinds { display:flex; gap:var(--fh-space-2); padding-block:var(--fh-space-1); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+.gro-kinds { display:flex; gap:var(--fh-space-2); margin-block:calc(-1 * var(--fh-space-2)); padding-block:var(--fh-space-3); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
 .gro-kinds button { flex:none; min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); background:var(--gro-card); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); white-space:nowrap; }
 .gro-page .gro-kinds button:hover { background:var(--fh-raised-2); }
-.gro-page .gro-kinds button[aria-pressed="true"] { background:color-mix(in srgb, var(--fh-accent) 24%, var(--fh-surface)); color:var(--fh-accent); }
-.gro-page .gro-kinds button:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 34%, var(--fh-surface)); }
 
 /* What the list costs here, at the lower edge of the window. */
 .gro-bar { position:sticky; bottom:var(--fh-space-3); z-index:3; display:grid; margin-top:var(--fh-space-3); }
 .gro-bar button { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); width:100%; max-width:520px; min-height:54px; margin-inline:auto; padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-lg);
-    background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:var(--fh-text-lead); font-weight:var(--fh-weight-bold); box-shadow:0 4px 20px var(--fh-scrim); }
+    background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-size:var(--fh-text-lead); font-weight:var(--fh-weight-bold); box-shadow:0 0 1px var(--fh-scrim), 0 4px 24px var(--fh-scrim); }
 .gro-page .gro-bar button:hover { background:var(--fh-accent); filter:brightness(1.08); }
 .gro-bar-total { font-variant-numeric:tabular-nums; white-space:nowrap; }
 body:has(.gro-bar) .fh-toast-stack { margin-bottom:calc(54px + var(--fh-space-5)); }
@@ -124,7 +123,7 @@ body:has(.gro-bar) .fh-toast-stack { margin-bottom:calc(54px + var(--fh-space-5)
 .gro-where { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); }
 .gro-place-sheet .gro-where { padding-top:var(--fh-space-2); }
 /* The main button of a window keeps its colour while it has the focus. */
-.popup-panel.gro-sheet[open] button.gro-primary:focus-visible { border-color:transparent; background:var(--fh-accent); color:var(--fh-on-accent); box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 65%, transparent); }
+.popup-panel:is(.gro-sheet, #gro-dinner-sheet)[open] button.gro-primary:focus-visible { border-color:transparent; background:var(--fh-accent); color:var(--fh-on-accent); box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 65%, transparent); }
 :is(.gro-page, .gro-sheet) form.gro-where-town:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
 .gro-sheet .gro-where-town input { background:var(--fh-raised-2); }
 :is(.gro-page, .gro-sheet) .gro-where-town .gro-where-go { flex:none; background:var(--fh-raised-2); color:var(--fh-ink); }

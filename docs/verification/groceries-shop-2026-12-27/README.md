@@ -11,6 +11,14 @@ The same screens were looked at with real products and photos, in English and Hu
 
 `groceries`, `grocery_prices`, `grocery_shopping` and `recipes` were rerun. `recipes` failed twice on Mac WebKit (no reason above the editor for a refused link) while the new search field had the same id and class as the recipe search; after renaming it, it passed three times.
 
+## White instead of blue
+
+The owner found the blue "too one-colored and off" and chose white from three rendered styles. Every page and window of Groceries now uses the tokens `--fh-groceries` and `--fh-on-groceries`; the profile pictures and the recipes' own colours stay.
+
+`tests/grocery_colours.cjs` opens 13 pages and windows on the four profiles and fails on any clearly blue text, fill, border or glow, and on any button that looks the same with and without the keyboard's focus (with reduced motion). It found two faults, both fixed: buttons on Groceries pages lost their fill and glow with the focus (since 25 December), and a row under the pointer hid its focus tint.
+
+`recipes` failed once more on Mac WebKit with many suites side by side. After Back, the app moved the focus about a moment later and took it from a field someone was already typing in. It now leaves such a field alone; `grocery_shop` tests it and fails without the change.
+
 Server: `tests/test_grocery_shop.py`, `test_grocery_prices.py`, `test_groceries.py`, `test_recipes.py` and the route inventory. Android compiles; the iOS project was not built.
 
 Open: a real phone's location question, a real Safari, and the wait for a shop nobody has opened before.
