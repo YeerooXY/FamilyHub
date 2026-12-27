@@ -8,7 +8,7 @@
    aria-disabled controls, and the mark lags the last keystrokes, so a quick Enter after typing was lost. *@
 
 <h2 class="gro-view-title">@L["Shopping list"]</h2>
-<div class="gro-columns" data-side="@(Loaded && Items.Count > 0 && Prices is not null ? "true" : null)">
+<div class="gro-columns" data-side="@(Loaded && Items.Count > 0 ? "true" : null)">
 <form class="gro-add" @onsubmit="Add" @onsubmit:preventDefault>
     <label class="sr" for="gro-add-field">@L["Add an item"]</label>
     <input id="gro-add-field" @bind="Host.Entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
@@ -25,20 +25,19 @@
 else if (Items.Count == 0)
 {
     <p class="gro-empty">@L["The list is empty. Add what the family needs, or add a recipe's ingredients from Recipes."]</p>
+    @Spending
 }
 else
 {
     @* The answer first: where the whole list is cheapest today. Wide windows keep it beside the rows. *@
-    @if (Prices is not null)
-    {
-        <div class="gro-side">
-            <GroceryTotal Id="gro-plan-open" Prices="Prices" Open="Host.OpenListPlan" />
-            @if (Sorted.Length > 0)
-            {
-                <button id="gro-sort-aisles" type="button" class="gro-back" @onclick="() => Host.SortByShops([])">@L["Sort by aisle"]</button>
-            }
-        </div>
-    }
+    <div class="gro-side">
+        @if (Prices is not null) { <GroceryTotal Id="gro-plan-open" Prices="Prices" Open="Host.OpenListPlan" /> }
+        @if (Sorted.Length > 0)
+        {
+            <button id="gro-sort-aisles" type="button" class="gro-back" @onclick="() => Host.SortByShops([])">@L["Sort by aisle"]</button>
+        }
+        <GroceryTrip Items="Items" />
+    </div>
     <div class="gro-rows">
     @foreach (var (id, label, group) in Groups())
     {
@@ -58,6 +57,7 @@ else
             @foreach (var item in basket) { @Row(item) }
         </ul>
     }
+    @Spending
     </div>
 }
 </div>
@@ -97,6 +97,12 @@ else
     [Parameter] public string[] SortShops { get; set; } = [];
 
     private GroceryProductPick? pick;
+
+    private RenderFragment Spending => @<button id="gro-spending-open" type="button" class="gro-plan-open" @onclick="Host.OpenSpending">
+        <span class="gro-lines"><b>@L["Spent this month"]</b></span>
+        @if (Host.Bills is not null) { <span class="gro-price">@Forints(Host.SpentIn(Host.Today))</span> }
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>;
 
     // The shops the list is sorted for, as long as the family still uses them.
     private string[] Sorted => SortShops.Where(id => Prices?.Shops.Any(shop => shop.Id == id) == true).ToArray();
@@ -187,13 +193,10 @@ else
         var group = Items.Where(other => other.Done == item.Done && (item.Done || GroupOf(other) == GroupOf(item))).ToList();
         var index = group.FindIndex(other => other.Id == item.Id);
         var successor = index + 1 < group.Count ? group[index + 1] : index > 0 ? group[index - 1] : null;
-        var changed = await Host.Send((api, token) => api.RequestJsonAsync<ItemResponse>(HttpMethod.Patch, $"/api/groceries/items/{item.Id}", new { done = !item.Done }, token), "The item could not be ticked. Try again.");
-        if (changed is null) return;
-        Host.Replace(changed.Item);
-        Host.Announce(changed.Item.Done ? L["{0} is in the basket", item.Name].Value : L["{0} is back on the list", item.Name].Value);
-        StateHasChanged();
+        var sent = Host.Tick(item); // counts at once, also without a connection
         await Task.Yield();
         await Host.FocusSuccessor($"gro-check-{item.Id}", successor is null ? "gro-add-field" : $"gro-check-{successor.Id}");
+        await sent;
     }
 
     private async Task Clear()

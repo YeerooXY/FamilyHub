@@ -1,0 +1,64 @@
+/* Shopping together (27 Dec 2026): who does the shopping, above the rows, and the page for the shop with rows for a thumb. */
+.gro-trip { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
+.gro-trip-line { display:flex; align-items:center; gap:var(--fh-space-3); min-height:var(--fh-target); }
+.gro-trip-line > :first-child { flex:none; }
+.gro-trip-line b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.35; overflow-wrap:anywhere; }
+.gro-trip-line .gro-lines { padding:0; }
+.gro-trip-line .gro-quiet { flex:none; }
+.gro-trip-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:var(--fh-space-2); }
+.gro-trip-actions .gro-back { justify-self:stretch; justify-content:center; padding-inline:var(--fh-space-3); }
+.gro-people { display:grid; }
+.gro-people .gro-pick { gap:var(--fh-space-3); }
+.gro-people .gro-pick[aria-disabled="true"] { opacity:.6; }
+
+.gro-part:has(> .gro-shop-end) { max-width:700px; }
+.gro-shop-head { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:var(--fh-space-2) var(--fh-space-3); }
+.gro-shop-count { color:var(--fh-muted); font-size:var(--fh-text-lead); font-variant-numeric:tabular-nums; }
+.gro-shop-line { grid-column:1 / -1; height:6px; overflow:hidden; border-radius:var(--fh-radius-sm); background:var(--fh-raised-2); }
+.gro-shop-line > span { display:block; height:100%; border-radius:inherit; background:var(--fh-accent); transform-origin:left; transition:scale var(--fh-medium) var(--fh-ease); }
+.gro-shop-aisle { display:grid; grid-template-columns:minmax(0, 1fr); transition:opacity var(--fh-medium) var(--fh-ease); }
+.gro-shop-aisle > h3 { position:sticky; top:0; z-index:1; margin:0; padding:var(--fh-space-3) 0 var(--fh-space-2); background:var(--gro-ground); font-size:var(--fh-text-lg); font-weight:var(--fh-weight-bold); }
+.gro-shop-aisle[data-done] > h3 { color:var(--fh-faint); }
+.gro-shop-aisle li { border-bottom:1px solid var(--fh-line); }
+.gro-take { display:flex; align-items:center; gap:var(--fh-space-2); width:100%; min-height:60px; padding:var(--fh-space-2) var(--fh-space-2) var(--fh-space-2) 0; border:0; border-radius:var(--fh-radius-md);
+    background:transparent; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); text-align:left; touch-action:manipulation; }
+.gro-take .gro-check { margin-left:calc(-1 * var(--fh-space-1)); }
+.gro-take .gro-check::before { width:26px; height:26px; }
+.gro-take .gro-name-text { flex:1; }
+.gro-take .gro-amount { font-size:var(--fh-text-lead); }
+.gro-shop-aisle li[data-done] :is(.gro-name-text, .gro-amount) { color:var(--fh-faint); text-decoration:line-through; }
+.gro-page .gro-take:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+.gro-page .gro-take:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 16%, transparent); }
+/* On wide windows .gro-save names a place in the recipe editor's grid; here it is the last row. */
+.gro-page .gro-shop-end { grid-area:auto; }
+.gro-shop-end .gro-hint { text-align:center; }
+body:has(.gro-shop-end > .gro-hint) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(--fh-space-7)); }
+.gro-rows > #gro-spending-open { margin-top:var(--fh-space-4); }
+
+@media (max-width:720px) {
+    .gro-page[data-page="shop"] { padding-bottom:0; }
+    .gro-page[data-page="shop"] > .gro-part { min-height:calc(100% - var(--fh-space-4)); }
+}
+@media (prefers-reduced-motion:reduce) { .gro-shop-aisle, .gro-shop-line > span { transition:none; } }
+
+/* Bills: one receipt, and what a month cost. */
+.gro-page form.gro-bill:not(#search-form) { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); max-width:520px; margin:0; }
+.gro-page .gro-bill .gro-bill-total { display:flex; align-items:center; gap:var(--fh-space-3); margin:0; padding:0 var(--fh-space-4); border-radius:var(--fh-radius-md); background:var(--fh-raised); font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); }
+.gro-page .gro-bill .gro-bill-total input { flex:1; min-width:0; max-width:none; height:72px; padding:0; border:0; background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-2xl); font-variant-numeric:tabular-nums; text-align:end; }
+.gro-page .gro-bill .gro-bill-total:focus-within { box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 40%, transparent); }
+.gro-page .gro-bill .gro-bill-total input:focus { scale:none; border:0; background:none; box-shadow:none; }
+.gro-bill-total > span:last-child { color:var(--fh-muted); }
+.gro-bill-shops { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:var(--fh-space-2); min-width:0; margin:0; padding:0; border:0; }
+.gro-bill-shops legend, .gro-page .gro-bill .gro-bill-day { margin:0 0 var(--fh-space-2); padding:0; color:var(--fh-muted); font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.gro-bill-shops .gro-back { justify-self:stretch; justify-content:center; padding-inline:var(--fh-space-2); }
+.gro-page .gro-bill-shops .gro-back[aria-pressed="true"] { background:color-mix(in srgb, var(--fh-accent) 24%, var(--fh-raised)); color:var(--fh-ink); }
+.gro-bill-day { display:grid; gap:var(--fh-space-2); }
+.gro-page .gro-bill .gro-bill-day input { box-sizing:border-box; width:100%; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-3); border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
+.gro-spending { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-4); max-width:700px; }
+.gro-month { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:var(--fh-space-2); text-align:center; }
+.gro-month > span { display:grid; gap:2px; color:var(--fh-muted); font-size:var(--fh-text-md); }
+.gro-month b { color:var(--fh-ink); font-size:var(--fh-text-3xl); line-height:1.1; font-variant-numeric:tabular-nums; }
+.gro-month button { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); }
+.gro-month button[aria-disabled="true"] { opacity:.4; }
+.gro-month svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#grocery-ask .actions button { min-height:var(--fh-target); }

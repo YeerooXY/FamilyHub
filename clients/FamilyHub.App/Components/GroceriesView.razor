@@ -31,6 +31,9 @@
             @switch (Shown.Kind)
             {
                 case "list": <GroceryList Items="items" Loaded="loaded" Prices="prices" SortShops="sortShops" /> break;
+                case "shop": <GroceryShopping Items="items" /> break;
+                case "bill": <GroceryBill Id="@Shown.Id" /> break;
+                case "spending": <GrocerySpending /> break;
                 case "recipes": <GroceryRecipes Book="book" /> break;
                 case "week": <GroceryWeek Book="book" /> break;
                 case "recipe": <GroceryRecipePage Book="book" Id="@Shown.Id" /> break;
@@ -51,6 +54,7 @@
 
     private readonly CancellationTokenSource lifetime = new();
     private IJSObjectReference? module;
+    private Task<IJSObjectReference>? opening;
     private GroceryBook book = default!;
     private Item[] items = [];
     private long? revision;
@@ -82,6 +86,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
+        await LoadKept();
         await book.LoadDrafts();
         // The phone may close the app between two shops, so the device keeps the sorting.
         if (await Script<string[]>("sortedShops") is { Length: > 0 } saved)
@@ -119,15 +124,19 @@
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
+            if (ticks.Count > 0 || startOwed) await SendTicks();
+            var asked = ticksSent;
             var path = revision is { } known ? $"/api/groceries?since={known}" : "/api/groceries";
             var answer = await api.RequestJsonAsync<ListResponse>(HttpMethod.Get, path, cancellationToken: timeout.Token, background: true);
-            if (answer.Changed && answer.Items is { } fresh) items = fresh;
+            if (asked != ticksSent) return; // a tick arrived meanwhile, so this answer is older than the screen; the next one is not
+            if (answer.Changed && answer.Items is not null) await Received(answer);
             var stale = (answer.Revision != prices?.Revision || prices.Fetching) && DateTime.UtcNow >= pricesAgain;
             revision = answer.Revision;
             loaded = true;
             var back = offline;
             offline = false;
             if (stale) _ = LoadPrices();
+            if (stale || bills is null) _ = LoadBills();
             if (back && tab != "list") _ = InvokeAsync(LoadSection);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
@@ -240,7 +249,7 @@
 
     public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
     {
-        "list" => L["List"].Value, "recipes" => L["Recipes"].Value, "week" => L["Week"].Value,
+        "list" => L["List"].Value, "spending" => L["Spending"].Value, "recipes" => L["Recipes"].Value, "week" => L["Week"].Value,
         _ => book.Find(before.Id)?.Title ?? L["Back"].Value
     } : "";
 
@@ -393,7 +402,8 @@
     {
         try
         {
-            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js");
+            opening ??= JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js").AsTask(); // one import, also when two callers come at once
+            module = await opening;
             return await module.InvokeAsync<T>(name, arguments);
         }
         catch (Exception problem) when (problem is JSDisconnectedException or ObjectDisposedException or TaskCanceledException) { return default; }

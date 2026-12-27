@@ -11,9 +11,31 @@ public static partial class GroceryModels
     public sealed record Item(
         string Id, string Name, string Amount, string Aisle,
         [property: JsonPropertyName("added_by")] string AddedBy, bool Done, long Created,
-        [property: JsonPropertyName("done_at")] long? DoneAt);
+        [property: JsonPropertyName("done_at")] long? DoneAt,
+        [property: JsonPropertyName("done_by")] string? DoneBy = null);
 
-    public sealed record ListResponse(long Revision, bool Changed, Item[]? Items);
+    public sealed record ListResponse(long Revision, bool Changed, Item[]? Items, Shopper[]? Shoppers = null, Ask[]? Asks = null);
+
+    // Who is at the shop, and who was asked to go. Times are in milliseconds.
+    public sealed record Shopper(string User, long Started);
+    public sealed record Ask(string User, string By, long At);
+    public sealed record AsksResponse(Ask[]? Asks);
+    public sealed record TripResponse(long Revision, Shopper[]? Shoppers = null, Ask[]? Asks = null);
+
+    // A receipt from a shop.
+    public sealed record Bill(string Id, DateOnly Day, int Total, string Shop, string User);
+    public sealed record BillsResponse(Bill[] Bills);
+
+    // "8 450", "8.450 Ft" and "8450,00" are 8450; null when it is no amount.
+    public static int? ForintsTyped(string typed)
+    {
+        var plain = Regex.Replace(typed, @"[,.]\d{1,2}\s*(?:Ft)?\s*$|Ft|[\s.,]", "", RegexOptions.IgnoreCase);
+        return int.TryParse(plain, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var total) && total is > 0 and <= 10_000_000 ? total : null;
+    }
+
+    // The list on this device, with the ticks the server does not have yet.
+    public sealed record KeptList(Item[] Items, Dictionary<string, bool> Ticks, Shopper[] Shoppers, bool StartOwed);
+
     public sealed record ItemResponse(long Revision, Item Item);
     public sealed record RevisionResponse(long Revision);
     public sealed record OkResponse(bool Ok);

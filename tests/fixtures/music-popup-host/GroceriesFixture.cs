@@ -11,6 +11,7 @@ public static partial class GroceriesFixture
     static readonly object Gate = new();
     static readonly List<JsonObject> Items = [];
     static long revision;
+    public static volatile bool NoLine;
     static int next;
 
     static readonly Dictionary<string, string> Aisles = new(StringComparer.OrdinalIgnoreCase)
@@ -24,7 +25,7 @@ public static partial class GroceriesFixture
     static JsonObject Item(string name, string amount, string by, bool done = false) => new()
     {
         ["id"] = Id(), ["name"] = name, ["amount"] = amount, ["aisle"] = Aisles.GetValueOrDefault(name, "other"), ["added_by"] = by,
-        ["done"] = done, ["created"] = next, ["done_at"] = done ? next : null
+        ["done"] = done, ["created"] = next, ["done_at"] = done ? next : null, ["done_by"] = done ? by : null
     };
 
     // "default": a short list and one recipe, no shops. "book": seven recipes with pictures, three shops and dinners. "empty": nothing.
@@ -33,6 +34,7 @@ public static partial class GroceriesFixture
         lock (Gate)
         {
             Items.Clear(); revision = 1; next = 0;
+            ResetTrips(state);
             ResetPrices();
             ResetRecipes(state);
             if (state == "empty") return;
@@ -55,6 +57,7 @@ public static partial class GroceriesFixture
     public static async Task<HttpResponseMessage> Reply(HttpRequestMessage request, CancellationToken token)
     {
         var path = request.RequestUri!.AbsolutePath;
+        if (NoLine) throw new HttpRequestException("No connection in the shop.");
         if (path == "/api/recipes/pictures") return Json(new { picture = new string('f', 64) }, HttpStatusCode.Created);
         var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(token) is { Length: > 0 } text ? text : "{}") as JsonObject;
         await Task.Delay(120, token);
@@ -65,7 +68,7 @@ public static partial class GroceriesFixture
             {
                 var since = request.RequestUri.Query.Replace("?since=", "");
                 if (long.TryParse(since, out var known) && known == revision) return Json(new { revision, changed = false });
-                return Json(new { revision, changed = true, items = Items.Select(item => item.DeepClone()).ToArray() });
+                return Json(new { revision, changed = true, items = Items.Select(item => item.DeepClone()).ToArray(), shoppers = Shoppers.ToArray(), asks = Asks.ToArray() });
             }
             if (path == "/api/groceries/items" && request.Method == HttpMethod.Post)
             {
@@ -74,6 +77,7 @@ public static partial class GroceriesFixture
                 var added = Items.First(item => string.Equals((string)item["name"]!, ((string)body["name"]!).Trim(), StringComparison.OrdinalIgnoreCase) && !(bool)item["done"]!);
                 return Json(new { revision, item = added.DeepClone() }, HttpStatusCode.Created);
             }
+            if (TripReply(request, path, body) is { } trip) return trip;
             if (PriceReply(request, path, body) is { } prices) return prices;
             if (path.StartsWith("/api/groceries/items/", StringComparison.Ordinal))
             {
@@ -82,7 +86,7 @@ public static partial class GroceriesFixture
                 revision++;
                 if (request.Method == HttpMethod.Delete) { Items.Remove(item); return Json(new { revision }); }
                 foreach (var (key, value) in body!) item[key] = value?.DeepClone();
-                if (body.ContainsKey("done")) item["done_at"] = (bool)body["done"]! ? ++next : null;
+                if (body.ContainsKey("done")) (item["done_at"], item["done_by"]) = (bool)body["done"]! ? (++next, "fixture") : ((JsonNode?)null, (JsonNode?)null);
                 return Json(new { revision, item = item.DeepClone() });
             }
             if (path == "/api/groceries/clear")

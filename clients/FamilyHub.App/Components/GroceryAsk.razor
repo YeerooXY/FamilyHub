@@ -1,0 +1,80 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@* "June asked you to do the shopping", on whatever screen is open (27 Dec 2026). Groceries shows it on the list itself. *@
+
+@if (Session.Connected && !Hidden && ask is not null && ask.User == Session.User)
+{
+    <aside id="grocery-ask" class="popup-panel listening-poke is-open" aria-labelledby="grocery-ask-heading">
+        <div class="dialog-heading"><h2 id="grocery-ask-heading">@L["{0} asked you to do the shopping", Session.Profiles.FirstOrDefault(profile => profile.Id == ask.By)?.Name ?? ""]</h2><button id="grocery-ask-close" class="quiet" aria-label="@L["Close the shopping request"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+        <div class="actions"><button id="grocery-ask-open" class="primary" @onclick="OpenList">@L["Open the list"]</button></div>
+    </aside>
+}
+
+@code {
+    [Parameter] public bool Hidden { get; set; }
+    [Parameter, EditorRequired] public Func<Task> Open { get; set; } = default!;
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly HashSet<(string, long)> closed = [];
+    private Ask? ask;
+
+    protected override void OnInitialized() => _ = Poll(lifetime.Token);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session.UiActive && ask is not null && !Hidden) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.bindPopupSheet", "grocery-ask", "grocery-ask-close");
+    }
+
+    private async Task Poll(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                if (Session is { UiActive: true, Connected: true, Api: { } api })
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                    var answer = await api.RequestJsonAsync<AsksResponse>(HttpMethod.Get, "/api/groceries/asks", cancellationToken: timeout.Token, background: true);
+                    var next = (answer.Asks ?? []).FirstOrDefault(entry => !closed.Contains((entry.By, entry.At)));
+                    if (next != ask)
+                    {
+                        if (next is null) await LeaveFocus();
+                        await InvokeAsync(() => { ask = next; StateHasChanged(); });
+                    }
+                }
+            }
+            catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException) { }
+            try { await Task.Delay(15000, token); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    private async Task LeaveFocus() => await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#grocery-ask", "content");
+
+    private async Task OpenList()
+    {
+        Dismiss();
+        await Open();
+    }
+
+    private async Task Close()
+    {
+        Dismiss();
+        await JS.InvokeVoidAsync("familyhub.focusVisible", "view-title", "content");
+    }
+
+    // Closing hides the message on this device; the list keeps the request until it is answered there.
+    private void Dismiss()
+    {
+        if (ask is { } seen) closed.Add((seen.By, seen.At));
+        ask = null;
+    }
+
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+    }
+}

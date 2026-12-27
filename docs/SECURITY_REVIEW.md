@@ -159,7 +159,7 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - `/api/wordle/practice-review` (family members): grades a finished free-play game for the suggested better words. It takes only a word from the answer list and up to six accepted guesses, answers with the review, and reveals nothing about a daily puzzle. With a 32-character hex game id it also stores the finished game for the signed-in profile (once per id), apart from the daily results.
 - `/api/wordle/practice-stats` (family members): returns only the signed-in profile's free-play totals and last ten games.
 - `/api/wordle/collection` (family members): returns the signed-in profile's own guessed words and two counts: words the family has guessed and the word list size. Other members' words are counted, never listed, and a special day's answer counts only after its day.
-- `/api/groceries` and `/api/recipes` (family members): one shopping list and recipe book shared by the whole family. Every family profile may read, add, tick, move and delete items and recipes; items record who added them. Names are capped at 80 characters, amounts at 30, recipes at 60 ingredients and 4,000 characters of method, the list at 500 items and the book at 500 recipes. Ids are 32-character hex; nothing outside the groceries store is read or written. The price routes under it (`prices`, `shops`, `products`, `product`) are for family members too: they read public prices kept from one fixed government site, never send the list or the user's text there, and save only the family's chosen shops (at most 6) and products.
+- `/api/groceries` and `/api/recipes` (family members): one shopping list and recipe book shared by the whole family. Every family profile may read, add, tick, move and delete items and recipes; items record who added them. Names are capped at 80 characters, amounts at 30, recipes at 60 ingredients and 4,000 characters of method, the list at 500 items and the book at 500 recipes. Ids are 32-character hex; nothing outside the groceries store is read or written. The price routes under it (`prices`, `shops`, `products`, `product`) are for family members too: they read public prices kept from one fixed government site, never send the list or the user's text there, and save only the family's chosen shops (at most 6) and products. The shopping routes (`trip`, `asks`) say which family member is at the shop and who was asked to go; an ask names only an existing profile, and a person can only start or finish their own trip. The bills (`bills`) hold a total in forints, a shop's name and a day; every family member may read, change and delete them.
 - `/api/recipes/read` (family members) downloads the web page behind a pasted link, and its picture. `music_web/public_fetch.py` resolves the name once, refuses the link when any answer is not a public address (home network, loopback, link-local, multicast and mapped addresses), connects to that very answer, allows only ports 80 and 443 and no user names, checks every redirect the same way, and stops at 5 redirects, 15 seconds, 4 MB for a page and 8 MB for a picture, also after unpacking. At most two links are read at a time. Page text is parsed, never shown as HTML, and the site learns neither the app's name nor the person's. Pictures, from a page or a phone, are always converted to JPEG by ffmpeg, stored by the hash of their content, and removed after a day when no recipe uses them.
 - `/api/wordle/preview` (administrators only): scores a practice game against a later day's answer. It saves nothing and never creates the day's puzzle, so the word stays changeable. Days after today and within 60 days only; it reveals the answer only after the practice game ends.
 - `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit.
@@ -427,6 +427,15 @@ GET /api/groceries/shops
 PUT /api/groceries/shops
 GET /api/groceries/items/<raw_id>/products
 PUT /api/groceries/items/<raw_id>/product
+POST /api/groceries/trip
+POST /api/groceries/trip/finish
+GET /api/groceries/asks
+PUT /api/groceries/asks/<user>
+DELETE /api/groceries/asks/<user>
+GET /api/groceries/bills
+POST /api/groceries/bills
+PUT /api/groceries/bills/<raw_id>
+DELETE /api/groceries/bills/<raw_id>
 GET /api/recipes
 POST /api/recipes
 PUT /api/recipes/<raw_id>

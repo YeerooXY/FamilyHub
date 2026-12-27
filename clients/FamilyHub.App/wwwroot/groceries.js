@@ -71,3 +71,12 @@ export function keepDrafts(profile, recipes) {
     if (recipes === '[]') try { localStorage.removeItem(DRAFTS(profile)); } catch {}
     else keep(DRAFTS(profile), recipes);
 }
+
+// The list and the ticks that are still on their way, for a shop without signal, for each profile on its own.
+const LIST = profile => `familyhub:groceries-list:${profile}`;
+export function keptList(profile) {
+    return JSON.stringify(saved(LIST(profile), null) ?? '') === '""' ? '' : localStorage.getItem(LIST(profile));
+}
+export function keepList(profile, list) {
+    keep(LIST(profile), list);
+}

@@ -92,6 +92,7 @@ public partial class Music
     private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" or "Groceries" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
 
     private async Task OpenHub() => await QueueNavigation("Hub");
+    private async Task OpenGroceries() => await QueueNavigation("Groceries");
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
     private sealed record ViewRoute(string Tab, string Playlist = "",

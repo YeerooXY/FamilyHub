@@ -1,0 +1,57 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* In the shop (27 Dec 2026): large rows by aisle, in the order of a shop. The whole row ticks. A ticked row stays where it is,
+   so nothing moves under the thumb, and an aisle that is done turns quiet. *@
+
+<GroceryBack />
+<div class="gro-shop-head">
+    <h2 id="gro-shop-title" class="gro-page-title" tabindex="-1">@L["Shopping"]</h2>
+    <span class="gro-shop-count">@L["{0} of {1}", Items.Count(item => item.Done), Items.Count]</span>
+    <span class="gro-shop-line" aria-hidden="true"><span style="scale:@Part 1"></span></span>
+</div>
+@foreach (var (aisle, label) in Aisles)
+{
+    var rows = Items.Where(item => item.Aisle == aisle).ToArray();
+    if (rows.Length == 0) continue;
+    <section @key="aisle" class="gro-shop-aisle" data-done="@(rows.All(item => item.Done) ? "true" : null)" aria-labelledby="@($"gro-shop-{aisle}")">
+        <h3 id="@($"gro-shop-{aisle}")">@L[label]</h3>
+        <ul class="gro-items">
+            @foreach (var item in rows)
+            {
+                <li @key="item.Id" data-done="@(item.Done ? "true" : null)">
+                    <button id="@($"gro-take-{item.Id}")" type="button" role="checkbox" class="gro-take" aria-checked="@(item.Done ? "true" : "false")" @onclick="() => Host.Tick(item)">
+                        <span class="gro-check" aria-checked="@(item.Done ? "true" : "false")" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                        <span class="gro-name-text">@item.Name</span>
+                        @if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }
+                        @if (item.Done && item.DoneBy is { } other && other != Host.Me && Host.Profiles.FirstOrDefault(profile => profile.Id == other) is { } buyer)
+                        {
+                            <ProfileAvatar Profile="buyer" Size="24" ShowCrown="false" /><span class="sr">@L["{0} has it", buyer.Name]</span>
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+    </section>
+}
+<div class="gro-save gro-shop-end">
+    @if (Items.Any(item => Host.Unsent(item.Id))) { <p class="gro-hint" role="status">@L["No connection. Your ticks are kept on this device."]</p> }
+    <button id="gro-shop-finish" type="button" class="gro-primary gro-wide" aria-disabled="@(finishing ? "true" : null)" @onclick="Finish">
+        @if (finishing) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Finish shopping"]
+    </button>
+</div>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+
+    private bool finishing;
+
+    private string Part => (Items.Count == 0 ? 0 : (double)Items.Count(item => item.Done) / Items.Count).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task Finish()
+    {
+        if (finishing) return;
+        finishing = true;
+        await Host.FinishShopping();
+        finishing = false;
+    }
+}

@@ -1,0 +1,43 @@
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* What the family paid for its shopping, a month at a time (27 Dec 2026). A row opens the bill to change it. *@
+
+<GroceryBack />
+<h2 id="gro-spending-title" class="gro-page-title" tabindex="-1">@L["Spending"]</h2>
+<div class="gro-spending">
+    <div class="gro-month">
+        <button id="gro-month-before" type="button" aria-label="@L["Previous month"].Value" @onclick="() => month = month.AddMonths(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <span aria-live="polite"><span>@month.ToString("Y", Words(Language.Hungarian))</span><b>@Forints(Host.SpentIn(month))</b></span>
+        <button id="gro-month-after" type="button" aria-label="@L["Next month"].Value" aria-disabled="@(Newest ? "true" : null)" @onclick="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
+    <button id="gro-bill-add" type="button" class="gro-primary" @onclick='() => Host.OpenBill("", "gro-bill-add")'>@L["Add a bill"]</button>
+    @if (Rows.Length == 0) { <p class="gro-empty">@L["No bills in this month."]</p> }
+    <ul class="gro-items">
+        @foreach (var bill in Rows)
+        {
+            <li @key="bill.Id" class="gro-item">
+                <button id="@($"gro-bill-{bill.Id}")" type="button" class="gro-name" @onclick='() => Host.OpenBill(bill.Id, $"gro-bill-{bill.Id}")'>
+                    <span class="gro-lines"><span>@(bill.Shop.Length > 0 ? bill.Shop : L["Shopping"].Value)</span><span class="gro-shop">@bill.Day.ToString("M", Words(Language.Hungarian))</span></span>
+                    <span class="gro-price">@Forints(bill.Total)</span>
+                </button>
+                @if (Host.Profiles.FirstOrDefault(profile => profile.Id == bill.User) is { } payer)
+                {
+                    <span class="gro-who" title="@payer.Name"><ProfileAvatar Profile="payer" Size="24" ShowCrown="false" /><span class="sr">@payer.Name</span></span>
+                }
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+
+    private DateOnly month;
+
+    private bool Newest => month.Year == Host.Today.Year && month.Month == Host.Today.Month;
+    private Bill[] Rows => (Host.Bills ?? []).Where(bill => bill.Day.Year == month.Year && bill.Day.Month == month.Month).ToArray();
+
+    protected override void OnInitialized() => month = new(Host.Today.Year, Host.Today.Month, 1);
+
+    private void Later() { if (!Newest) month = month.AddMonths(1); }
+}

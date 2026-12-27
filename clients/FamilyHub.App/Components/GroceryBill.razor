@@ -1,0 +1,53 @@
+@using static FamilyHub.App.Components.GroceryModels
+@* One receipt: the total, where and when (27 Dec 2026). It opens after a trip, where it can be left out, and from Spending. *@
+
+<GroceryBack />
+<h2 id="gro-bill-title" class="gro-page-title" tabindex="-1">@L["How much was it?"]</h2>
+<form class="gro-bill" @onsubmit="Save" @onsubmit:preventDefault>
+    <label class="gro-bill-total">
+        <span class="sr">@L["Total in forints"]</span>
+        <input id="gro-bill-total" @bind="total" @bind:event="oninput" @bind:after="() => problem = false" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="0" aria-invalid="@(problem ? "true" : null)" aria-describedby="gro-bill-problem" />
+        <span aria-hidden="true">Ft</span>
+    </label>
+    <p id="gro-bill-problem" class="gro-problem" role="alert">@(problem ? L["Write the total as a number."].Value : "")</p>
+    <fieldset class="gro-bill-shops">
+        <legend>@L["Shop"]</legend>
+        @foreach (var name in Host.BillShops)
+        {
+            <button @key="name" type="button" class="gro-back" aria-pressed="@(shop == name ? "true" : "false")" @onclick='() => shop = shop == name ? "" : name'>@name</button>
+        }
+    </fieldset>
+    <label class="gro-bill-day"><span>@L["Day"]</span><input id="gro-bill-day" type="date" @bind="day" max="@Host.Today.ToString("yyyy-MM-dd")" /></label>
+    <div class="gro-sheet-actions">
+        @if (Id.Length > 0) { <button id="gro-bill-delete" type="button" class="gro-quiet gro-danger" @onclick="() => Host.DeleteBill(Id)">@L["Delete"]</button> }
+        else { <button id="gro-bill-skip" type="button" class="gro-quiet" @onclick="() => Host.Back()">@L["Skip"]</button> }
+        <button id="gro-bill-save" type="submit" class="gro-primary" aria-disabled="@(saving ? "true" : null)">@if (saving) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Save"]</button>
+    </div>
+</form>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter] public string Id { get; set; } = "";
+
+    private string total = "", shop = "";
+    private DateOnly day;
+    private bool problem, saving;
+
+    protected override void OnInitialized()
+    {
+        day = Host.Today;
+        if (Host.Bills?.FirstOrDefault(bill => bill.Id == Id) is { } kept) (total, shop, day) = (kept.Total.ToString(), kept.Shop, kept.Day);
+    }
+
+    private async Task Save()
+    {
+        if (saving) return;
+        // "8 450", "8.450", "8450 Ft" and "8450,00" are all the same receipt.
+        var sum = ForintsTyped(total);
+        problem = sum is null;
+        if (sum is null) { await Host.Focus("gro-bill-total"); return; }
+        saving = true;
+        await Host.SaveBill(Id, sum.Value, shop, day);
+        saving = false;
+    }
+}

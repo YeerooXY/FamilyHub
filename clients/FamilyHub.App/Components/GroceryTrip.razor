@@ -1,0 +1,71 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@* Who does the shopping (27 Dec 2026): who is at the shop now, who was asked, and the ways to start or to ask someone. *@
+
+<div class="gro-trip">
+    @foreach (var shopper in Host.Shoppers.Where(entry => entry.User != Host.Me))
+    {
+        <div @key="@($"shopper-{shopper.User}")" class="gro-trip-line">
+            <ProfileAvatar Profile="Profile(shopper.User)" Size="32" ShowCrown="false" />
+            <span class="gro-lines"><b>@L["{0} is shopping", Host.NameOf(shopper.User)]</b><span class="gro-shop">@L["{0} in the basket", Items.Count(item => item.Done && item.DoneBy == shopper.User)]</span></span>
+        </div>
+    }
+    @foreach (var ask in Host.Asks)
+    {
+        var mine = ask.User == Host.Me;
+        <div @key="@($"ask-{ask.User}")" class="gro-trip-line">
+            <ProfileAvatar Profile="Profile(mine ? ask.By : ask.User)" Size="32" ShowCrown="false" />
+            <b class="gro-lines">@(mine ? L["{0} asked you to do the shopping", Host.NameOf(ask.By)] : ask.By == Host.Me ? L["You asked {0} to do the shopping", Host.NameOf(ask.User)] : L["{0} asked {1} to do the shopping", Host.NameOf(ask.By), Host.NameOf(ask.User)])</b>
+            @if (mine || ask.By == Host.Me)
+            {
+                <button id="@($"gro-ask-drop-{ask.User}")" type="button" class="gro-quiet" @onclick="() => Host.DropAsk(ask.User)">@(mine ? L["Not now"] : L["Take back"])</button>
+            }
+        </div>
+    }
+    <div class="gro-trip-actions">
+        <button id="gro-trip-start" type="button" class="gro-primary" @onclick="Host.StartShopping">@(Host.Shopping ? L["Continue shopping"] : L["Start shopping"])</button>
+        @if (Others.Length > 0)
+        {
+            <button id="gro-ask-open" type="button" class="gro-back" aria-haspopup="dialog" @onclick="Open">@L["Ask someone"]</button>
+        }
+    </div>
+</div>
+
+<dialog id="gro-ask-sheet" class="popup-panel animated-dialog gro-sheet" aria-labelledby="gro-ask-title" data-return-focus="gro-ask-open">
+    <div class="dialog-heading">
+        <h2 id="gro-ask-title">@L["Who should do the shopping?"]</h2>
+        <button type="button" id="gro-ask-close" aria-label="@L["Close"].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    <div class="gro-people">
+        @foreach (var profile in Others)
+        {
+            var status = Host.Shoppers.Any(entry => entry.User == profile.Id) ? L["Shopping now"].Value : Host.Asks.Any(entry => entry.User == profile.Id) ? L["Already asked"].Value : "";
+            <button @key="profile.Id" id="@($"gro-ask-{profile.Id}")" type="button" class="gro-pick" aria-disabled="@(status.Length > 0 ? "true" : null)" @onclick="() => Send(profile.Id, status.Length > 0)">
+                <ProfileAvatar Profile="profile" Size="36" ShowCrown="false" />
+                <span class="gro-lines"><b>@profile.Name</b>@if (status.Length > 0) { <span class="gro-shop">@status</span> }</span>
+            </button>
+        }
+    </div>
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+
+    private bool busy;
+
+    private ListenerProfile[] Others => Host.Profiles.Where(profile => profile.Id != Host.Me).ToArray();
+
+    private ListenerProfile? Profile(string id) => Host.Profiles.FirstOrDefault(profile => profile.Id == id);
+
+    private async Task Open() => await JS.InvokeVoidAsync("familyhub.showDialog", "gro-ask-sheet", "gro-ask-close", "gro-ask-open");
+
+    private async Task Send(string user, bool settled)
+    {
+        if (busy || settled) return;
+        busy = true;
+        await Host.AskToShop(user);
+        busy = false;
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-ask-sheet", "gro-ask-open");
+    }
+}

@@ -4683,6 +4683,48 @@
   <data name="More portions" xml:space="preserve"><value>Több adag</value></data>
   <data name="For example 500 g" xml:space="preserve"><value>Például 500 g</value></data>
   <data name="Give the recipe a name." xml:space="preserve"><value>Adj nevet a receptnek.</value></data>
+  <data name="{0} added {1}" xml:space="preserve"><value>{0} felvette: {1}</value></data>
+  <data name="{0} new items on the list" xml:space="preserve"><value>{0} új tétel a listán</value></data>
+  <data name="What you ticked is kept on this device. Finish when you are connected again." xml:space="preserve"><value>Amit kipipáltál, megmarad ezen az eszközön. Fejezd be, ha újra van kapcsolat.</value></data>
+  <data name="The shopping could not be finished. Try again." xml:space="preserve"><value>A bevásárlást nem sikerült befejezni. Próbáld újra.</value></data>
+  <data name="Everything is bought" xml:space="preserve"><value>Minden megvan</value></data>
+  <data name="1 item stays on the list" xml:space="preserve"><value>1 tétel marad a listán</value></data>
+  <data name="{0} items stay on the list" xml:space="preserve"><value>{0} tétel marad a listán</value></data>
+  <data name="The request could not be sent. Try again." xml:space="preserve"><value>A kérést nem sikerült elküldeni. Próbáld újra.</value></data>
+  <data name="They are already shopping." xml:space="preserve"><value>Már vásárol.</value></data>
+  <data name="{0} will see it in FamilyHub" xml:space="preserve"><value>{0} látni fogja a FamilyHubban</value></data>
+  <data name="{0} is shopping" xml:space="preserve"><value>{0} épp vásárol</value></data>
+  <data name="{0} in the basket" xml:space="preserve"><value>{0} a kosárban</value></data>
+  <data name="{0} asked you to do the shopping" xml:space="preserve"><value>{0} megkért, hogy vásárolj be</value></data>
+  <data name="You asked {0} to do the shopping" xml:space="preserve"><value>Megkérted, hogy vásároljon be: {0}</value></data>
+  <data name="{0} asked {1} to do the shopping" xml:space="preserve"><value>{0} megkérte, hogy vásároljon be: {1}</value></data>
+  <data name="Not now" xml:space="preserve"><value>Most nem</value></data>
+  <data name="Continue shopping" xml:space="preserve"><value>Vásárlás folytatása</value></data>
+  <data name="Start shopping" xml:space="preserve"><value>Vásárlás indítása</value></data>
+  <data name="Ask someone" xml:space="preserve"><value>Megkérek valakit</value></data>
+  <data name="Who should do the shopping?" xml:space="preserve"><value>Ki vásároljon be?</value></data>
+  <data name="Shopping now" xml:space="preserve"><value>Épp vásárol</value></data>
+  <data name="Already asked" xml:space="preserve"><value>Már megkérted</value></data>
+  <data name="Shopping" xml:space="preserve"><value>Bevásárlás</value></data>
+  <data name="{0} has it" xml:space="preserve"><value>{0} már betette</value></data>
+  <data name="No connection. Your ticks are kept on this device." xml:space="preserve"><value>Nincs kapcsolat. A pipáid megmaradnak ezen az eszközön.</value></data>
+  <data name="Finish shopping" xml:space="preserve"><value>Vásárlás befejezése</value></data>
+  <data name="Close the shopping request" xml:space="preserve"><value>Bevásárlási kérés bezárása</value></data>
+  <data name="The bill could not be saved. Try again." xml:space="preserve"><value>A számlát nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="This bill was already deleted." xml:space="preserve"><value>Ezt a számlát már törölték.</value></data>
+  <data name="Bill saved" xml:space="preserve"><value>Számla elmentve</value></data>
+  <data name="The bill could not be deleted. Try again." xml:space="preserve"><value>A számlát nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="Bill deleted" xml:space="preserve"><value>Számla törölve</value></data>
+  <data name="How much was it?" xml:space="preserve"><value>Mennyi volt?</value></data>
+  <data name="Total in forints" xml:space="preserve"><value>Végösszeg forintban</value></data>
+  <data name="Write the total as a number." xml:space="preserve"><value>Számmal írd be a végösszeget.</value></data>
+  <data name="Shop" xml:space="preserve"><value>Bolt</value></data>
+  <data name="Spending" xml:space="preserve"><value>Kiadások</value></data>
+  <data name="Previous month" xml:space="preserve"><value>Előző hónap</value></data>
+  <data name="Next month" xml:space="preserve"><value>Következő hónap</value></data>
+  <data name="Add a bill" xml:space="preserve"><value>Számla hozzáadása</value></data>
+  <data name="No bills in this month." xml:space="preserve"><value>Ebben a hónapban nincs számla.</value></data>
+  <data name="Spent this month" xml:space="preserve"><value>Kiadás ebben a hónapban</value></data>
   <data name="In the basket" xml:space="preserve"><value>A kosárban</value></data>
   <data name="Ingredients" xml:space="preserve"><value>Hozzávalók</value></data>
   <data name="Item" xml:space="preserve"><value>Tétel</value></data>

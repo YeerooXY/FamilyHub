@@ -11,13 +11,14 @@ import uuid
 
 from flask import g, jsonify, request
 
-from . import grocery_price_routes, recipe_routes
+from . import grocery_bills, grocery_price_routes, grocery_trips, recipe_routes
 from .groceries_aisles import AISLES, add_amounts, fold, guess_aisle
 from .recipe_book import text
 from .state import state_path
 
 MAX_ITEMS = 500
 ID_LENGTH = 32
+COLUMNS = "id, name, amount, aisle, added_by, done, created, done_at, done_by"
 
 
 class GroceryStore:
@@ -29,6 +30,8 @@ class GroceryStore:
             db.execute("CREATE TABLE IF NOT EXISTS aisle_memory (name TEXT PRIMARY KEY, aisle TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS revision (id INTEGER PRIMARY KEY CHECK (id = 0), value INTEGER NOT NULL)")
             db.execute("INSERT OR IGNORE INTO revision VALUES (0, 0)")
+            if "done_by" not in {row[1] for row in db.execute("PRAGMA table_info(items)")}:  # who put it in the basket, 27 Dec 2026
+                db.execute("ALTER TABLE items ADD COLUMN done_by TEXT")
 
     @contextmanager
     def connect(self):
@@ -50,8 +53,8 @@ class GroceryStore:
 
     @staticmethod
     def _item(row):
-        id, name, amount, aisle, added_by, done, created, done_at = row
-        return {"id": id, "name": name, "amount": amount, "aisle": aisle, "added_by": added_by, "done": bool(done), "created": created, "done_at": done_at}
+        id, name, amount, aisle, added_by, done, created, done_at, done_by = row
+        return {"id": id, "name": name, "amount": amount, "aisle": aisle, "added_by": added_by, "done": bool(done), "created": created, "done_at": done_at, "done_by": done_by}
 
     def revision(self):
         with self.lock, self.connect() as db:
@@ -59,13 +62,13 @@ class GroceryStore:
 
     def items(self):
         with self.lock, self.connect() as db:
-            rows = db.execute("SELECT id, name, amount, aisle, added_by, done, created, done_at FROM items ORDER BY created, id").fetchall()
+            rows = db.execute(f"SELECT {COLUMNS} FROM items ORDER BY created, id").fetchall()
             return self._revision(db), [self._item(row) for row in rows]
 
     def _add(self, db, name, amount, owner, now):
         """Adds one item or merges it into the same item still to buy. Returns the item, or None when the list is full."""
         key = fold(name)
-        for row in db.execute("SELECT id, name, amount, aisle, added_by, done, created, done_at FROM items WHERE done = 0").fetchall():
+        for row in db.execute(f"SELECT {COLUMNS} FROM items WHERE done = 0").fetchall():
             if fold(row[1]) == key:
                 merged = add_amounts(row[2], amount)
                 db.execute("UPDATE items SET amount = ? WHERE id = ?", (merged, row[0]))
@@ -74,8 +77,8 @@ class GroceryStore:
             return None
         remembered = db.execute("SELECT aisle FROM aisle_memory WHERE name = ?", (key,)).fetchone()
         aisle = remembered[0] if remembered else guess_aisle(name)
-        row = (uuid.uuid4().hex, name, amount, aisle, owner, 0, now, None)
-        db.execute("INSERT INTO items VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+        row = (uuid.uuid4().hex, name, amount, aisle, owner, 0, now, None, None)
+        db.execute(f"INSERT INTO items ({COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
         return self._item(row)
 
     def add(self, name, amount, owner):
@@ -83,22 +86,25 @@ class GroceryStore:
             item = self._add(db, name, amount, owner, int(time.time() * 1000))
             return (self._bump(db) if item else self._revision(db)), item
 
-    def update(self, item_id, changes):
+    def update(self, item_id, changes, user):
         with self.lock, self.connect() as db:
-            row = db.execute("SELECT id, name, amount, aisle, added_by, done, created, done_at FROM items WHERE id = ?", (item_id,)).fetchone()
+            row = db.execute(f"SELECT {COLUMNS} FROM items WHERE id = ?", (item_id,)).fetchone()
             if row is None:
                 return None, None
             item = self._item(row)
             if "done" in changes:
-                item["done"], item["done_at"] = changes["done"], int(time.time() * 1000) if changes["done"] else None
+                # The same tick sent twice, after a lost answer in the shop, keeps the first one's time and person.
+                if changes["done"] != item["done"]:
+                    item["done_at"], item["done_by"] = (int(time.time() * 1000), user) if changes["done"] else (None, None)
+                item["done"] = changes["done"]
             if "aisle" in changes:
                 item["aisle"] = changes["aisle"]
                 db.execute("INSERT OR REPLACE INTO aisle_memory VALUES (?, ?)", (fold(item["name"]), item["aisle"]))
             for key in ("name", "amount"):
                 if key in changes:
                     item[key] = changes[key]
-            db.execute("UPDATE items SET name = ?, amount = ?, aisle = ?, done = ?, done_at = ? WHERE id = ?",
-                       (item["name"], item["amount"], item["aisle"], int(item["done"]), item["done_at"], item_id))
+            db.execute("UPDATE items SET name = ?, amount = ?, aisle = ?, done = ?, done_at = ?, done_by = ? WHERE id = ?",
+                       (item["name"], item["amount"], item["aisle"], int(item["done"]), item["done_at"], item["done_by"], item_id))
             return self._bump(db), item
 
     def delete(self, item_id):
@@ -113,7 +119,7 @@ class GroceryStore:
             return (self._bump(db) if removed else self._revision(db)), removed
 
 
-def register(app, cfg, require_family, body, api_error, resources=None):
+def register(app, cfg, require_family, body, api_error, resources=None, profile_ids=lambda: ()):
     store = GroceryStore(state_path(cfg, ".groceries.sqlite3"))
     app.extensions["grocery_store"] = store
 
@@ -133,7 +139,7 @@ def register(app, cfg, require_family, body, api_error, resources=None):
         if since is not None and since == store.revision():
             return fresh(jsonify(revision=since, changed=False))
         revision, items = store.items()
-        return fresh(jsonify(revision=revision, changed=True, items=items, aisles=list(AISLES)))
+        return fresh(jsonify(revision=revision, changed=True, items=items, aisles=list(AISLES), **trips.state()))
 
     @app.post("/api/groceries/items")
     def groceries_add():
@@ -168,7 +174,7 @@ def register(app, cfg, require_family, body, api_error, resources=None):
             changes["amount"] = text(data["amount"], 30, required=False)
         if any(value is None for value in changes.values()):
             raise api_error("Invalid change.")
-        revision, item = store.update(item_id(raw_id), changes)
+        revision, item = store.update(item_id(raw_id), changes, g.user)
         if item is None:
             raise api_error("This item is no longer on the list.", 404)
         return fresh(jsonify(revision=revision, item=item))
@@ -187,6 +193,8 @@ def register(app, cfg, require_family, body, api_error, resources=None):
         revision, removed = store.clear_done()
         return fresh(jsonify(revision=revision, removed=removed))
 
+    trips = grocery_trips.register(app, store, profile_ids, require_family, body, api_error, fresh)
+    grocery_bills.register(app, store, require_family, body, api_error, fresh, item_id)
     prices = grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
     recipe_routes.register(app, cfg, store, prices, resources, require_family, body, api_error, fresh, item_id)
     return store

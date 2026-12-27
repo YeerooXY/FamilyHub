@@ -93,6 +93,82 @@ class GroceryRouteTests(Base):
         self.assertEqual(self.delete(a, token, f"{RECIPES}/{recipe_id}").status_code, 200)
         self.assertEqual(self.post(a, token, f"{RECIPES}/{recipe_id}/add", json={"portions": 2}).status_code, 404)
 
+    def put(self, client, token, path):
+        return self.go(client, "PUT", path, json={}, headers={"X-CSRFToken": token})
+
+    def test_someone_asked_does_the_shopping_and_everyone_sees_it(self):
+        a, token = self.selected("sample-a")
+        b, other = self.selected("sample-b")
+        milk, bread, eggs = [self.post(a, token, ITEMS, json={"name": name}).json["item"]["id"] for name in ("Milk", "Bread", "Eggs")]
+        before = self.go(b, "GET", LIST).json["revision"]
+        self.assertEqual(self.put(a, token, f"{LIST}/asks/sample-a").status_code, 400, "nobody asks themselves")
+        self.assertEqual(self.put(a, token, f"{LIST}/asks/stranger").status_code, 400)
+        self.assertEqual(self.put(a, token, f"{LIST}/asks/sample-b").status_code, 200)
+        self.assertEqual([(ask["user"], ask["by"]) for ask in self.go(b, "GET", f"{LIST}/asks").json["asks"]], [("sample-b", "sample-a")])
+        self.assertEqual(self.go(a, "GET", f"{LIST}/asks").json["asks"], [], "only the person asked gets the message")
+
+        started = self.post(b, other, f"{LIST}/trip").json
+        self.assertEqual(([shopper["user"] for shopper in started["shoppers"]], started["asks"]), (["sample-b"], []), "starting answers the request")
+        self.assertEqual(self.put(a, token, f"{LIST}/asks/sample-b").status_code, 409, "they are shopping already")
+        seen = self.go(a, "GET", f"{LIST}?since={before}").json
+        self.assertEqual((seen["changed"], [shopper["user"] for shopper in seen["shoppers"]]), (True, ["sample-b"]))
+
+        ticked = self.patch(b, other, f"{ITEMS}/{milk}", json={"done": True}).json["item"]
+        self.assertEqual(ticked["done_by"], "sample-b")
+        again = self.patch(a, token, f"{ITEMS}/{milk}", json={"done": True}).json["item"]
+        self.assertEqual((again["done_by"], again["done_at"]), ("sample-b", ticked["done_at"]), "a tick sent twice changes nothing")
+        self.post(a, token, f"{LIST}/trip")
+        self.patch(a, token, f"{ITEMS}/{bread}", json={"done": True})
+        done = self.post(b, other, f"{LIST}/trip/finish").json
+        self.assertEqual((done["removed"], [shopper["user"] for shopper in done["shoppers"]]), (1, ["sample-a"]), "each takes their own basket")
+        self.assertEqual(self.post(a, token, f"{LIST}/trip/finish").json["removed"], 1)
+        self.assertEqual([item["id"] for item in self.go(a, "GET", LIST).json["items"]], [eggs], "what was not found stays on the list")
+
+    def test_a_request_can_be_taken_back_or_refused_and_a_forgotten_trip_ends(self):
+        a, token = self.selected("sample-a")
+        b, other = self.selected("sample-b")
+        for client, code in ((a, token), (b, other)):
+            self.put(a, token, f"{LIST}/asks/sample-b")
+            self.assertEqual(self.delete(client, code, f"{LIST}/asks/sample-b").json["asks"], [])
+        self.post(b, other, f"{LIST}/trip")
+        store = self.app.extensions["grocery_store"]
+        with store.connect() as db:
+            db.execute("UPDATE shoppers SET started = started - ?", (9 * 3600 * 1000,))
+        self.assertEqual(self.go(a, "GET", LIST).json["shoppers"], [])
+
+    def test_the_family_keeps_its_bills(self):
+        a, token = self.selected("sample-a")
+        b, _ = self.selected("sample-b")
+        path = f"{LIST}/bills"
+        for wrong in ({"total": 0, "day": "2026-12-01"}, {"total": 12.5, "day": "2026-12-01"}, {"total": True, "day": "2026-12-01"},
+                      {"total": 900, "day": "soon"}, {"total": 900, "day": "2999-01-01"}, {"total": 900}):
+            self.assertEqual(self.post(a, token, path, json=wrong).status_code, 400, wrong)
+        self.assertEqual(self.post(a, token, path, json={"total": 8450, "shop": "Lidl", "day": "2026-12-01"}).status_code, 201)
+        self.post(a, token, path, json={"total": 1200, "shop": "", "day": "2026-12-05"})
+        seen = self.go(b, "GET", path).json["bills"]
+        self.assertEqual([(bill["day"], bill["total"], bill["shop"], bill["user"]) for bill in seen],
+                         [("2026-12-05", 1200, "", "sample-a"), ("2026-12-01", 8450, "Lidl", "sample-a")], "newest first, for the whole family")
+        change = self.go(a, "PUT", f"{path}/{seen[0]['id']}", json={"total": 1300, "shop": "Aldi", "day": "2026-12-05"}, headers={"X-CSRFToken": token})
+        self.assertEqual((change.json["bills"][0]["total"], change.json["bills"][0]["shop"]), (1300, "Aldi"))
+        self.assertEqual(len(self.delete(a, token, f"{path}/{seen[0]['id']}").json["bills"]), 1)
+        self.assertEqual(self.delete(a, token, f"{path}/{seen[0]['id']}").status_code, 404)
+
+    def test_a_list_from_before_shopping_together_keeps_its_items(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        from music_web.groceries import GroceryStore
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "old.sqlite3"
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE items (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount TEXT NOT NULL, aisle TEXT NOT NULL, "
+                       "added_by TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, done_at INTEGER)")
+            db.execute("INSERT INTO items VALUES ('a', 'Milk', '2 l', 'dairy', 'sample-a', 1, 1, 2)")
+            db.commit()
+            db.close()
+            for _ in range(2):
+                self.assertEqual([(item["name"], item["done_by"]) for item in GroceryStore(path).items()[1]], [("Milk", None)])
+
     def test_list_needs_a_family_profile(self):
         self.assertEqual(self.go(self.app.test_client(), "GET", LIST).status_code, 401)
 
