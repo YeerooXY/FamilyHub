@@ -314,6 +314,8 @@ POST /api/movies/request-search
 GET /api/movies/source-icon/<int:indexer_id>
 GET /api/movies/title-details
 POST /api/movies/season-episodes
+POST /api/movies/saves/check
+POST /api/movies/saves/done
 POST /api/movies/session
 POST /api/movies/subtitle
 GET,POST /api/movies/subtitle/sync
