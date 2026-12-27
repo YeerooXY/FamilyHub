@@ -1,6 +1,7 @@
 ﻿@implements IAsyncDisposable
 @inject MusicSession Session
 @inject MusicPlayer Player
+@inject MovieSaves Saves
 @inject IJSRuntime JS
 @using Microsoft.Maui.Networking
 
@@ -9,6 +10,7 @@
     <ServiceStatus Active="failed" FullSection="true" Detail="@L["Check the Jellyfin connection for this profile."].Value"
                    RetryLabel="@L["Retry movies"].Value" Retry="Load" Busy="loading" AutoRetry="true" RecoveryTarget="#movie-service-content" />
 </div>
+<div @ref="savedHost" class="movie-library movie-saved-offline" data-native-fullscreen="@(OperatingSystem.IsWindows() ? "true" : null)" hidden="@(!failed)"></div>
 
 @code {
     [Parameter] public string? InitialRoute { get; set; }
@@ -34,14 +36,16 @@
 
     private async Task Load()
     {
-        if (loading || closed.IsCancellationRequested) return;
+        // The server coming back never ends a saved film that plays.
+        if (loading || closed.IsCancellationRequested || await SavedFilmPlaying()) return;
         loading = true;
         var started = System.Diagnostics.Stopwatch.StartNew();
         try
         {
+            WatchSaves();
             var api = Session.Api ?? throw new InvalidOperationException();
             movieApi = api;
-            var viewer = new { server = Session.Server, profile = Session.User };
+            var viewer = MovieViewer;
             module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./movies.js");
             await module.InvokeVoidAsync("showMovieLoading", host, true, viewer);
             callback ??= DotNetObjectReference.Create(this);
@@ -65,11 +69,13 @@
             if (closed.IsCancellationRequested) { await shelf.InvokeVoidAsync("close"); return; }
             Connectivity.Current.ConnectivityChanged += MovieConnectionChanged;
             failed = false;
+            await CloseSavedFilms();
             if (InitialRoute is not null) await RestoreNavigation(InitialRoute, KeepInitialFocus);
         }
         catch (Exception) when (!closed.IsCancellationRequested)
         {
             failed = true;
+            await ShowSavedFilms();
             if (module is not null)
             {
                 try { await module.InvokeVoidAsync("showMovieLoading", host, false); }
@@ -94,7 +100,9 @@
 
     public async Task<bool> StepBack()
     {
-        if (shelf is null || closed.IsCancellationRequested) return false;
+        if (closed.IsCancellationRequested) return false;
+        if (savedList is not null) return await savedList.InvokeAsync<bool>("stepBack");
+        if (shelf is null) return false;
         try { return await shelf.InvokeAsync<bool>("stepBack"); }
         catch (JSDisconnectedException) { return false; }
     }
@@ -420,6 +428,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        Saves.Changed -= SavesChanged;
         Connectivity.Current.ConnectivityChanged -= MovieConnectionChanged;
 #if WINDOWS
         disposing = true;
@@ -427,6 +436,7 @@
         try
         {
             await MovieScreen(false);
+            await CloseSavedFilms();
             if (shelf is not null) { await shelf.InvokeVoidAsync("close"); await shelf.DisposeAsync(); }
             if (module is not null) await module.DisposeAsync();
         }

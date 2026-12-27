@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject MusicSession Session
 @inject IJSRuntime JS
+@inject MovieSaves Saves
 
 @if (DataOnly)
 {
@@ -21,6 +22,13 @@
             }
         </fieldset>
         <p class="setting-help" id="movie-data-saver-help">@L["Estimates for a typical film. Auto uses Original on Wi-Fi and Saver on mobile data."]</p>
+        @if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+        {
+            <label class="setting-row movie-playback-toggle" for="movie-save-mobile">
+                <span>@L["Save films on mobile data"]</span>
+                <input id="movie-save-mobile" type="checkbox" role="switch" @bind="Saves.MobileData" />
+            </label>
+        }
         <p class="setting-help" role="status">@(message.Length == 0 ? "" : L[message].Value)</p>
     </section>
     <section class="settings-panel glass-panel" aria-labelledby="movie-data-month">

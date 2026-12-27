@@ -55,6 +55,10 @@ async function check(browser, name, options) {
             const connection = Object.assign(new EventTarget(), { type: "wifi", saveData: false });
             Object.defineProperty(navigator, "connection", { value: connection });
             window.nativeConnection = "";
+            window.movieEvents = [];
+            // The ten seconds a new connection has to last pass in one.
+            const later = window.setTimeout.bind(window);
+            window.setTimeout = (run, delay, ...rest) => later(run, delay === 10_000 ? 1000 : delay, ...rest);
             window.changeConnection = type => {
                 connection.type = type;
                 connection.dispatchEvent(new Event("change"));
@@ -122,7 +126,10 @@ async function check(browser, name, options) {
             await window.movies?.close();
             const { openMovies } = await import("/movies.js");
             window.movies = window.openMovieFixture(openMovies, document.querySelector("main"), { url: jellyfin, user: profile, device: "fixture", token: "fixture" },
-                { invokeMethodAsync: async method => method === "MovieConnectionKind" ? window.nativeConnection : undefined },
+                { invokeMethodAsync: async (method, ...args) => {
+                    if (method === "MovieEvent") window.movieEvents.push(args);
+                    return method === "MovieConnectionKind" ? window.nativeConnection : undefined;
+                } },
                 { server: jellyfin + "/", profile });
         }, { jellyfin, profile });
         const start = () => playMovieDetails(page, page.getByRole("button", { name: item.Name, exact: true }).last(), item.Name);
@@ -221,6 +228,28 @@ async function check(browser, name, options) {
         await english.press("Enter");
         await position(387);
         assert.equal(await video.evaluate((node, previous) => node === previous && node.paused, beforeSubtitle), true);
+        // Wi-Fi gone for a moment, and a connection lost altogether: the same film plays on.
+        const steady = requests.length, playing = await video.elementHandle();
+        const events = kind => page.evaluate(kind => window.movieEvents.filter(event => event[0] === kind), kind);
+        await page.evaluate(() => { window.changeConnection("cellular"); setTimeout(() => window.changeConnection("wifi"), 300); });
+        await page.waitForTimeout(1700);
+        await page.evaluate(() => { window.changeConnection("cellular"); setTimeout(() => window.changeConnection("none"), 300); });
+        await page.waitForTimeout(1700);
+        await page.evaluate(() => window.changeConnection("wifi"));
+        await page.waitForTimeout(1300);
+        assert.equal(requests.length, steady, "a short connection change started the film again");
+        assert.equal(await video.evaluate((node, before) => node === before, playing), true);
+        assert.deepEqual((await events("reloaded")).map(event => event[4].reason), ["audio"]);
+        // A stop of a second or longer is reported once with its length; a short one and a pause are not.
+        await video.evaluate(async node => {
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms)), fire = type => node.dispatchEvent(new Event(type));
+            fire("playing");
+            fire("waiting"); fire("playing");
+            node.play(); fire("waiting"); await wait(200); fire("playing");
+            fire("waiting"); await wait(1200); fire("playing");
+            node.pause(); fire("pause"); fire("waiting"); await wait(1200); fire("playing");
+        });
+        assert.deepEqual((await events("buffered")).map(event => [event[3], event[4]]), [[6, {seconds: 1}]]);
         await page.evaluate(() => {
             window.focusLost = false;
             window.focusWatch = setInterval(() => { window.focusLost ||= document.activeElement === document.body; }, 5);
@@ -240,6 +269,7 @@ async function check(browser, name, options) {
         await hint.waitFor();
         await position(387);
         capped(1_000_000, 480, true);
+        assert.deepEqual((await events("reloaded")).map(event => event[4].reason), ["audio", "network"]);
         assert.match(await video.evaluate(el => el.fixtureManifest ?? el.src), /master\.m3u8/);
         assert(await video.evaluate(el => el.paused));
         assert.equal(requests.at(-1).AudioStreamIndex, 2);

@@ -928,6 +928,7 @@ finally { Directory.Delete(downloadDirectory, true); }
     Check(LibrarySearch.Find(library, "sisters").Artists.Count == 0, "an artist with one song has no mix");
 }
 
+await FilmSaverChecks.RunAsync(Check);
 Console.WriteLine($"PASS: {checks} checks for sessions, CSRF, origin boundaries, verified resume, offline restart, playlists, account isolation and update trust.");
 
 sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) : HttpMessageHandler

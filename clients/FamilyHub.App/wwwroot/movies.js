@@ -13,8 +13,10 @@ import { createExternalSearch } from "./movie-search-external.js";
 import { createMovieHero } from "./movie-hero.js";
 import { createMovieHome } from "./movie-home.js";
 import { personKeyOf } from "./movie-helpers.js";
+import { createMovieSaves } from "./movie-saves.js";
 
 export { formatMovieBytes } from "./movie-player-ui.js";
+export { openSavedFilms, savesChanged } from "./movie-saves.js";
 export {
     homeRowIds, homeRowNames, titleSectionIds,
     normalizeMovieUi, readMovieUi,
@@ -38,6 +40,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     search.mount();
     downloads.mount();
     createMoviePlayback(ctx);
+    createMovieSaves(ctx);
     createExternalSearch(ctx);
     createMovieHero(ctx);
     createMovieHome(ctx, homeBudget);
@@ -45,6 +48,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     async function stepBack() {
         const dialog = [...ctx.host.querySelectorAll("dialog[open]")].at(-1);
         if (dialog) dialog.close();
+        else if (await ctx.closeSaved()) return true;
         else if (ctx.playback.isClosing()) return true;
         else if (ctx.playback.isPlaying()) {
             const controls = ctx.player.querySelector(".movie-ui");
@@ -140,6 +144,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         },
         async close() {
             if (!ctx.active) return;
+            await ctx.closeSaved();
             ctx.active = false;
             ctx.playback.abortResume();
             const leaving = ctx.playback.leavePlayer();

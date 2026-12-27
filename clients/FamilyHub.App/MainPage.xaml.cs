@@ -10,6 +10,7 @@ public partial class MainPage : ContentPage
     private readonly Services.MusicSession session;
     private readonly Services.MusicPlayer player;
     private readonly PlaybackDevicePoll devices;
+    private readonly Services.MovieSaves saves;
 #if WINDOWS
     private readonly Services.DiscordPresence discord;
     private long? lastFocusRequest;
@@ -303,6 +304,19 @@ public partial class MainPage : ContentPage
             return;
         }
 
+        if (args.Uri.AbsolutePath.StartsWith("/fh-film/", StringComparison.Ordinal))
+        {
+            args.Handled = true;
+            var headers = new Dictionary<string, string> { ["Cache-Control"] = "no-store" };
+            if (saves.Open(args.Uri.AbsolutePath) is { } film)
+            {
+                headers["Content-Type"] = film.Type;
+                args.SetResponse(200, "OK", headers, film.Content);
+            }
+            else args.SetResponse(404, "Not Found", headers, Stream.Null);
+            return;
+        }
+
         // Scoped and versioned covers may be cached by the WebView.
         if (!args.Uri.AbsolutePath.StartsWith("/fh-art/", StringComparison.Ordinal)) return;
         args.Handled = true;
@@ -357,7 +371,7 @@ public partial class MainPage : ContentPage
 #endif
     }
 
-	public MainPage(Services.MusicPlayer player, Services.MusicSession session, PlaybackConnection connection, PlaybackDevicePoll devices
+	public MainPage(Services.MusicPlayer player, Services.MusicSession session, PlaybackConnection connection, PlaybackDevicePoll devices, Services.MovieSaves saves
 #if WINDOWS
         , Services.DiscordPresence discord
 #endif
@@ -368,6 +382,7 @@ public partial class MainPage : ContentPage
         blazorWebView.RootComponents[0].ComponentType = typeof(ExitDiagnosticsBoundary);
 #endif
         this.devices = devices;
+        this.saves = saves;
         this.session = session;
         this.player = player;
         player.ResumeRemoteHere = from => connection.ChooseAsync(from, session.DeviceId, startPlaying: true);

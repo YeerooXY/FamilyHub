@@ -9,6 +9,8 @@ import { mediaErrorMessage, preparePlaybackTracks } from "./movie-playback-track
 import { attachPlaybackHls, buildPlaybackInfo, chooseResume as promptResumeChoice, createFullscreenControl,
     loadPlaybackMetadata, negotiateStream, startNativeHls } from "./movie-playback-media.js";
 
+const connectionSettleMs = 10_000;
+
 export function createMoviePlayback(ctx) {
     const { host, session, app, life, player, library, status, preview, preferenceViewer,
         request, withinMovieLoad, send, note, noteLookupFailure, clearPlaybackNotice, showPlaybackNotice } = ctx;
@@ -87,6 +89,7 @@ export function createMoviePlayback(ctx) {
     function stop() {
         selection++;
         if (current?.started) {
+            current.endBuffering?.();
             report("/Stopped", current, video);
             if (current.item.Type !== "Trailer") send("stopped", current.method, current.item.Name, Math.floor(video.currentTime / 60));
         }
@@ -236,6 +239,19 @@ export function createMoviePlayback(ctx) {
                 if (!run.metadataLoaded && resume > 0 && resume < media.duration) media.currentTime = resume;
                 run.metadataLoaded = true;
             };
+            // Each stop of a second or longer goes to the server log once the film runs again.
+            let bufferingSince = null;
+            playback.endBuffering = () => {
+                const seconds = bufferingSince == null ? 0 : Math.round((performance.now() - bufferingSince) / 1000);
+                bufferingSince = null;
+                if (seconds >= 1) send("buffered", playback.method, "", Math.floor(media.currentTime / 60), {seconds});
+            };
+            media.addEventListener("waiting", () => {
+                if (current === playback && playback.started && !media.paused && !media.seeking) bufferingSince ??= performance.now();
+            }, {signal: playerSignal});
+            media.addEventListener("seeking", () => { bufferingSince = null; }, {signal: playerSignal});
+            for (const type of ["playing", "pause"])
+                media.addEventListener(type, playback.endBuffering, {signal: playerSignal});
             let last = performance.now();
             const progress = () => {
                 if (current !== playback || !playback.started || media.ended) return;
@@ -324,20 +340,29 @@ export function createMoviePlayback(ctx) {
             let qualityChange = 0;
             playback.refreshQuality = async () => {
                 const change = ++qualityChange;
+                const stale = () => current !== playback || change !== qualityChange;
                 const nextConnection = await ctx.currentConnection();
-                if (current !== playback || change !== qualityChange) return;
+                if (stale()) return;
                 playbackConnection = nextConnection;
                 run.ui.updatePlaybackInfo();
                 await usagePending;
-                if (current !== playback || change !== qualityChange) return;
+                if (stale()) return;
                 void playback.sampleUsage();
-                const nextQuality = ctx.qualityFor(playback.dataSaver, nextConnection);
-                if (nextQuality !== quality)
+                if (ctx.qualityFor(playback.dataSaver, nextConnection) === quality) return;
+                // Phones leave Wi-Fi for a few seconds and come back. The film plays on from what is loaded, and starts
+                // again in the other quality only when the new connection lasts. Without a connection it never does.
+                await new Promise(resolve => setTimeout(resolve, connectionSettleMs));
+                if (stale()) return;
+                const settled = await ctx.currentConnection();
+                if (stale() || settled.kind === "unknown") return;
+                if (ctx.qualityFor(playback.dataSaver, settled) !== quality) {
+                    send("reloaded", playback.method, "", Math.floor(media.currentTime / 60), {reason: "network"});
                     return play(item, opener, {
                         dataSaver: "auto", sheet: run.ui.openSheetName(), audioIndex, subtitleIndex: playback.subtitleOverride, burnedSubtitle,
                         position: run.metadataLoaded ? media.currentTime : resume, paused: media.paused,
                         forceTranscode: options.forceTranscode, sourceId: forceTranscode ? source.Id : undefined
                     });
+                }
             };
             const ui = run.ui = buildPlayerUi({ media, surface: player, back, signal: playerSignal, subtitleSearch, subtitleSync, itemId: item.Id,
                 fullscreenEnabled: nativeFullscreen || document.fullscreenEnabled || document.webkitFullscreenEnabled, isFullscreen, setFullscreen, appFullscreen,

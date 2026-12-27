@@ -5392,4 +5392,37 @@
   <data name="{0} on the list: {1}" xml:space="preserve"><value>{0} a listán: {1}</value></data>
   <data name="{0} products at {1}" xml:space="preserve"><value>{0} termék, {1}</value></data>
   <data name="The list could not be changed. Try again." xml:space="preserve"><value>A listát nem sikerült módosítani. Próbáld újra.</value></data>
+  <data name="About {0}" xml:space="preserve"><value>Körülbelül {0}</value></data>
+  <data name="Checking the film for viruses" xml:space="preserve"><value>A film vírusellenőrzése folyik</value></data>
+  <data name="Delete after watching" xml:space="preserve"><value>Törlés megnézés után</value></data>
+  <data name="Deleted from this device." xml:space="preserve"><value>Törölve erről az eszközről.</value></data>
+  <data name="Deleted from this phone." xml:space="preserve"><value>Törölve erről a telefonról.</value></data>
+  <data name="Getting ready" xml:space="preserve"><value>Előkészítés</value></data>
+  <data name="Keep FamilyHub open while it saves." xml:space="preserve"><value>Hagyd nyitva a FamilyHubot, amíg ment.</value></data>
+  <data name="Not enough space. {0} GB is free." xml:space="preserve"><value>Nincs elég hely. {0} GB szabad.</value></data>
+  <data name="On this phone" xml:space="preserve"><value>Ezen a telefonon</value></data>
+  <data name="Pause saving" xml:space="preserve"><value>Mentés szüneteltetése</value></data>
+  <data name="Resume saving" xml:space="preserve"><value>Mentés folytatása</value></data>
+  <data name="Save films on mobile data" xml:space="preserve"><value>Filmek mentése mobilneten</value></data>
+  <data name="Save to this device" xml:space="preserve"><value>Mentés erre az eszközre</value></data>
+  <data name="Save to this phone" xml:space="preserve"><value>Mentés erre a telefonra</value></data>
+  <data name="Saved on this device" xml:space="preserve"><value>Erről az eszközről</value></data>
+  <data name="Saves when the server has the film" xml:space="preserve"><value>Akkor menti, amikor a film a szerverre ért</value></data>
+  <data name="Saving films" xml:space="preserve"><value>Filmek mentése</value></data>
+  <data name="Starts on Wi-Fi" xml:space="preserve"><value>Wi-Fi-n indul</value></data>
+  <data name="Starts when the server has the film" xml:space="preserve"><value>Akkor indul, amikor a film a szerverre ért</value></data>
+  <data name="Subtitles can only be added before a film is saved." xml:space="preserve"><value>Feliratot csak a film mentése előtt lehet hozzáadni.</value></data>
+  <data name="The film could not be saved. Try again." xml:space="preserve"><value>A filmet nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="There is not enough free space on this device." xml:space="preserve"><value>Nincs elég szabad hely ezen az eszközön.</value></data>
+  <data name="This saved film could not be played. Delete it and save it again." xml:space="preserve"><value>Ezt a mentett filmet nem sikerült lejátszani. Töröld, és mentsd újra.</value></data>
+  <data name="Use mobile data" xml:space="preserve"><value>Mobilnet használata</value></data>
+  <data name="Waiting for Wi-Fi" xml:space="preserve"><value>Wi-Fi-re vár</value></data>
+  <data name="Waiting for a connection" xml:space="preserve"><value>Kapcsolatra vár</value></data>
+  <data name="Waiting for another device to finish saving" xml:space="preserve"><value>Arra vár, hogy egy másik eszköz befejezze a mentést</value></data>
+  <data name="{0} GB free" xml:space="preserve"><value>{0} GB szabad</value></data>
+  <data name="{0} of {1} GB" xml:space="preserve"><value>{0} / {1} GB</value></data>
+  <data name="The virus check on the server is not running, so films cannot be saved. Tell the server admin." xml:space="preserve"><value>A szerveren nem fut a vírusellenőrzés, ezért nem lehet filmet menteni. Szólj a szerver kezelőjének.</value></data>
+  <data name="This copy has a program in it, so it was not saved. Tell the server admin." xml:space="preserve"><value>Ebben a példányban egy program van, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
+  <data name="The virus check found a problem in this copy, so it was not saved. Tell the server admin." xml:space="preserve"><value>A vírusellenőrzés problémát talált ebben a példányban, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
+  <data name="This file is not a video, so it was not saved. Tell the server admin." xml:space="preserve"><value>Ez a fájl nem videó, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
 </root>

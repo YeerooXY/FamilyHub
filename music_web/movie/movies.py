@@ -28,7 +28,7 @@ from flask import Response, abort, g, jsonify, request, session
 from ..library import audio_tracks
 from .. import feedback
 from . import movie_import
-from . import movie_media
+from . import movie_media, movie_saves
 from . import movie_search
 from . import movie_subtitles
 from . import movie_trakt
@@ -64,8 +64,8 @@ REPORT_KINDS = {'playback-error', 'open-failed', 'progress-save-failed', 'cannot
                 'parental-guide-unavailable', 'film-estimate-unavailable', 'media-usage-unavailable',
                 'person-unavailable', 'trailer-unavailable', 'chapters-unavailable', 'seek-preview-unavailable',
                 'shuffle-unavailable', 'episode-ratings-unavailable', 'movie-notification-failed', 'layout-sync-failed',
-                'releases-disabled', 'releases-skipped', 'releases-error'}
-PROBLEMS = REPORT_KINDS - {'started', 'stopped', 'releases-disabled'}
+                'releases-disabled', 'releases-skipped', 'releases-error', 'buffered', 'reloaded'}
+PROBLEMS = REPORT_KINDS - {'started', 'stopped', 'releases-disabled', 'reloaded'}
 REPORT_METHODS = {'', 'DirectPlay', 'DirectStream', 'Transcode'}
 HLS_ERROR_TYPES = {'networkError', 'mediaError', 'keySystemError', 'muxError', 'otherError'}
 HLS_ERROR_DETAILS = set("""
@@ -140,8 +140,10 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
 
     cached_search = source_cache.get
 
+    traffic = movie_saves.Traffic()
     issue_media, audio_library = movie_media.register(app, base, body, allow, session_is_live, movie_dismissals,
-        cfg.get('JELLYFIN_API_KEY'), cached_search, watching)
+        cfg.get('JELLYFIN_API_KEY'), cached_search, watching, traffic)
+    movie_saves.register(app, cfg, body, allow, audio_library, traffic)
     movie_trakt.register(app, cfg, body, allow, base)
     audio_items = audio_tracks.register(app, cfg, body, allow, audio_access, audio_library)
     subtitle_provider = movie_subtitles.register(app, cfg, body, allow, audio_library)
@@ -262,6 +264,12 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
                        kind, g.user, method or '-', number('mediaCode', 1, 4), message,
                        label('hlsType', HLS_ERROR_TYPES), label('hlsDetails', HLS_ERROR_DETAILS), flag('hlsFatal'),
                        number('audioIndex', -1, 65535), flag('hlsLoaded'), number('httpStatus', 100, 599), flag('forced'))
+        elif kind in {'buffered', 'reloaded'}:
+            details = diagnostics if isinstance(diagnostics, dict) else {}
+            seconds, reason = details.get('seconds'), details.get('reason')
+            report_log('movie client %s profile=%s method=%s minute=%s seconds=%s reason=%s', kind, g.user, method or '-', minutes,
+                       seconds if type(seconds) is int and 0 <= seconds <= 86400 else None,
+                       reason if reason in ('network', 'audio', 'subtitle') else '-')
         else:
             reason = diagnostics.get('reason') if isinstance(diagnostics, dict) else None
             if reason in ('timeout', 'invalid_response', 'request_failed', 'image_failed', 'seek_failed', 'platform_failed', 'conflict') and kind in PROBLEMS:

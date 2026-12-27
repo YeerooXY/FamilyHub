@@ -112,6 +112,7 @@ export async function preparePlaybackTracks({ctx, item, opener, options, prefs, 
     audioPick.onchange = () => {
         const index = Number(audioPick.value);
         const keepBitmap = playback.subtitleOverride != null || trackLanguage(audio.find(track => track.Index === index)) !== "hu";
+        ctx.send("reloaded", playback.method, "", Math.floor(media.currentTime / 60), {reason: "audio"});
         return play(item, opener, { sheet: "audio", audioIndex: index,
             position: run.metadataLoaded ? media.currentTime : resume, paused: media.paused,
             subtitleIndex: playback.subtitleOverride, burnedSubtitle: keepBitmap ? burnedSubtitle : undefined,
@@ -177,6 +178,7 @@ export async function preparePlaybackTracks({ctx, item, opener, options, prefs, 
         const burn = subtitles.find(track => track.Index === index && !textSubtitle(track))?.Index;
         if (burn !== burnedSubtitle) {
             const position = run.metadataLoaded || media.currentTime > 0 ? media.currentTime : resume;
+            ctx.send("reloaded", playback.method, "", Math.floor(media.currentTime / 60), {reason: "subtitle"});
             return play(item, opener, { sheet: "audio", focusSubtitle: true,
                 sourceId: source.Id, audioIndex: selectedAudio, subtitleIndex: index, burnedSubtitle: burn,
                 forceTranscode: options.forceTranscode, position,

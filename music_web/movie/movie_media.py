@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from flask import Response, abort, g, jsonify, request, session
 
 from ..library.catalog_search import NoRedirect
-from . import movie_metadata
+from . import movie_metadata, movie_saves
 from .movie_media_urls import (
     ITEM, LIBRARY_PRIVATE_FIELDS, MEDIA_PATH, QUERY_SECRET, URI_ATTRIBUTE, USAGE_QUERY,
     clean_query, library_json, playlist_urls, strip_base_path,
@@ -118,7 +118,7 @@ def mark_dismissed_items(result, hidden, resource, params):
             result['TotalRecordCount'] = max(0, result['TotalRecordCount'] - len(items) + len(visible))
 
 
-def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_key=None, cached_lookup=None, watching=None):
+def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_key=None, cached_lookup=None, watching=None, traffic=None):
     from ..library.audio_tracks import opened, target_path
     from .movie_subtitles import LANGUAGES
     from .subtitle_sync import timing_snapshot
@@ -382,7 +382,12 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                 if any(key not in allowed or not re.fullmatch(PREVIEW_PARAMS[key], value, re.I) for key, value in params):
                     return '', 400, cors
             usage_id = next((value for key, value in params if key == USAGE_QUERY and USAGE_ID.fullmatch(value)), None)
-            query = urllib.parse.urlencode([(key, value) for key, value in params if key != USAGE_QUERY])
+            saving = traffic is not None and (movie_saves.SAVE_QUERY, '1') in params
+            if saving and not traffic.claim((grant.profile, grant.sid)):
+                return '', 423, cors
+            if traffic is not None and not saving and not preview_image:
+                traffic.other()
+            query = urllib.parse.urlencode([(key, value) for key, value in params if key not in (USAGE_QUERY, movie_saves.SAVE_QUERY)])
             req = urllib.request.Request(base + '/' + resource + ('?' + query if query else ''),
                                          headers=upstream_headers, method=request.method)
             upstream = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
@@ -435,6 +440,8 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
                     while chunk := upstream.read(256 << 10):
                         yield chunk
                         count(len(chunk))
+                        if saving:
+                            traffic.pace(len(chunk))
                 except (OSError, http.client.HTTPException) as error:
                     swallowed(__name__, "stream", error)
                     return

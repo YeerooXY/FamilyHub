@@ -107,6 +107,19 @@ class MovieSessions(Base):
         for secret in ('fixture', 'viewer', 'movies.test'):
             self.assertNotIn(secret, text)
 
+    def test_buffering_and_reloads_log_when_and_why(self):
+        client, selection = self.select('sample-a')
+        send = lambda **data: self.post(client, selection['csrf_token'], '/api/movies/report', json=data)
+        with self.assertLogs('music_web.movie.movies', 'INFO') as logs:
+            self.assertEqual(send(kind='buffered', method='Transcode', minutes=74, diagnostics={'seconds': 6}).status_code, 204)
+            self.assertEqual(send(kind='reloaded', method='Transcode', minutes=75, diagnostics={'reason': 'network'}).status_code, 204)
+            self.assertEqual(send(kind='reloaded', diagnostics={'seconds': 'x', 'reason': 'forged\nline'}).status_code, 204)
+        self.assertTrue(logs.output[0].startswith('WARN'))
+        self.assertIn('buffered profile=sample-a method=Transcode minute=74 seconds=6', logs.output[0])
+        self.assertIn('INFO', logs.output[1])
+        self.assertIn('minute=75 seconds=None reason=network', logs.output[1])
+        self.assertNotIn('forged', logs.output[2])
+
     def test_start_and_stop_reports_name_the_title_in_the_activity_log(self):
         client, selection = self.select('sample-a')
         send = lambda **data: self.post(client, selection['csrf_token'], '/api/movies/report', json=data)

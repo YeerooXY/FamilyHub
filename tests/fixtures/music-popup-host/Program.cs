@@ -45,6 +45,7 @@ builder.Services.AddSingleton<PerformanceReporter>();
 builder.Services.AddScoped<ListenTogether>();
 builder.Services.AddSingleton<IPlaceFinder, MusicPopupHost.PlaceFixture>();
 builder.Services.AddScoped<UploadQueue>();
+builder.Services.AddScoped<MovieSaves>();
 builder.Services.AddScoped<PlaylistSaves>();
 builder.Services.AddScoped<PlaybackConnection>();
 builder.Services.AddScoped<PlaybackDevicePoll>();

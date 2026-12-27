@@ -297,6 +297,7 @@ export function createMovieDetail(ctx) {
         };
         view.syncContinue();
         if (!demo && !job && !lookup && !isSeries && session.audio_tracks_enabled) list.before(ctx.audioJobSlot(item));
+        if (!demo && !isSeries && (!lookup || job)) ctx.attachSave({item, actions, signal, waiting: Boolean(job)});
         const trackStatus = el("p");
         if (job) {
             trackStatus.className = "movie-download-tracks";

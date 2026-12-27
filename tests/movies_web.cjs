@@ -153,7 +153,7 @@ async function checkRequests(browser, name, options, screenshots) {
     assert.equal(await page.getByRole("button", { name: /1954/ }).count(), 0);
     // Round 5 also reads the Home layout through the bridge; only the search calls matter here.
     // Web search starts after the torrent search, so the order of these calls is not part of the contract.
-    assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.join("|")).sort()),
+    assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.join("|")).filter(call => call !== "MovieSaved").sort()),
         ["MovieFind|The Gentlemen", "MovieMatches|The Gentlemen", "MovieRequestSearch|The Gentlemen"]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
     if (screenshots) await page.screenshot({ path: path.join(screenshots, name + ".png"), fullPage: true });
@@ -196,7 +196,7 @@ async function checkTrinity(browser, screenshots) {
     const original = page.getByRole("button", { name: "Request download: They Call Me Trinity (1970)" });
     await original.waitFor();
     await page.getByRole("button", { name: "Request download: Trinity Is Still My Name (1971)" }).waitFor();
-    assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.join("|")).sort()),
+    assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.join("|")).filter(call => call !== "MovieSaved").sort()),
         [`MovieFind|${title}`, `MovieMatches|${title}`, `MovieRequestSearch|${title}`]);
     if (screenshots) await page.screenshot({ path: path.join(screenshots, "trinity-fixture.png"), fullPage: true });
     await original.press("Enter");
