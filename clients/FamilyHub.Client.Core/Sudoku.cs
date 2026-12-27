@@ -32,6 +32,21 @@ public static class Sudoku
         return conflicts;
     }
 
+    // How many of the row, column and box of a cell are full, with nothing in them repeating: 0 to 3.
+    public static int FilledAround(ReadOnlySpan<char> grid, int cell)
+    {
+        var conflicts = Conflicts(grid);
+        bool row = true, column = true, box = true;
+        for (var at = 0; at < Cells; at++)
+        {
+            if (grid[at] != '0' && !conflicts[at]) continue;
+            if (at / 9 == cell / 9) row = false;
+            if (at % 9 == cell % 9) column = false;
+            if (at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3) box = false;
+        }
+        return (row ? 1 : 0) + (column ? 1 : 0) + (box ? 1 : 0);
+    }
+
     public static bool IsSolved(string grid, string solution) => grid == solution;
 
     public static string DailySeed(DateOnly day) => "daily-" + day.ToString("yyyy-MM-dd");

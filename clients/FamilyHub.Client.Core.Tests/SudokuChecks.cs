@@ -40,6 +40,13 @@ internal static class SudokuChecks
         var grid = "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
         Check(!Sudoku.Conflicts(grid).Contains(true), "A solved grid has no conflicts");
         var broken = "5" + "5" + grid[2..];
+        var one = grid.ToCharArray(); one[8] = one[72] = one[10] = '0';
+        Check(Sudoku.FilledAround(grid, 40) == 3 && Sudoku.FilledAround(one, 0) == 0, "A full board fills all three around a cell, and a gap in each fills none");
+        one[8] = grid[8];
+        Check(Sudoku.FilledAround(one, 0) == 1, "A full row counts once");
+        one[72] = grid[72];
+        Check(Sudoku.FilledAround(one, 0) == 2, "A full row and column count as two");
+        Check(Sudoku.FilledAround(broken, 0) == 0, "A number that repeats fills nothing it is in");
         Check(Sudoku.Conflicts(broken)[0] && Sudoku.Conflicts(broken)[1], "Two fives in one row both conflict");
         Check(Sudoku.ArePeers(0, 80) == false && Sudoku.ArePeers(0, 20) && Sudoku.Peers(40).Count() == 20, "Each cell has 20 peers");
 

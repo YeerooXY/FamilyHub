@@ -343,13 +343,13 @@ public partial class SudokuView : IAsyncDisposable
 
     private void Sound(string name, int after = 0) => JS.PlayGameSound(name, after);
 
-    // What a number did, right after the pencil: it repeats, its nine are all placed, or it filled a row, column or box.
+    // What a number did, right after the pencil: it repeats, it filled a row, column or box (better for two at once,
+    // best for all three), or its nine are all placed.
     private void AfterNumber(int cell)
     {
         if (conflicts[cell]) { Sound("wrong", 150); return; }
-        if (Remaining(values[cell]) == 0) { Sound("nine", 220); return; }
-        bool Filled(Func<int, bool> unit) => Enumerable.Range(0, Sudoku.Cells).Where(unit).All(at => values[at] != '0' && !conflicts[at]);
-        if (Filled(at => at / 9 == cell / 9) || Filled(at => at % 9 == cell % 9) || Filled(at => at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3)) Sound("line", 220);
+        if (Sudoku.FilledAround(values, cell) is > 0 and var filled) Sound("line" + filled, 140);
+        else if (Remaining(values[cell]) == 0) Sound("nine", 220);
     }
 
     private int Remaining(char digit) => 9 - values.Count(value => value == digit);

@@ -1,12 +1,12 @@
 # Game sounds
 
-Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/game-sounds.js` holds the list: a name, its recording in `wwwroot/sounds` and how loud it plays. The 57 recordings are made with Codex's sound model, mono, 32 kHz, with a peak of -8 dB. The plop of a Shapes piece is synthesized. Settings, General, Game sounds switches all of them off on a device.
+Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/game-sounds.js` holds the list: a name, its recording in `wwwroot/sounds` and how loud it plays. Sudoku's three runs come from `scripts/make-sudoku-sounds.py`. The other 56 recordings are made with Codex's sound model, mono, 32 kHz, with a peak of -8 dB. The plop of a Shapes piece is synthesized. Settings, General, Game sounds switches all of them off on a device.
 
 | Game | Family of sounds |
 | --- | --- |
 | Wordle | Typewriter for the letters, ceramic for the tiles (higher from grey to yellow to green), a wooden wheel after a lost word |
 | Word Families | Paper cards |
-| Sudoku | Pencil, eraser, paper; short notes for a full row, column or box and for the ninth of a number |
+| Sudoku | Pencil, eraser, paper; a run up for a full row, column or box, richer for two at once and richest for all three; a short note for the ninth of a number |
 | Topple | Stone |
 | Shapes | Wood |
 | Every game | Buttons, windows, a new board, a puzzle sent or received, right, wrong, solved, a new best |

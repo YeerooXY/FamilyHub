@@ -44,7 +44,7 @@ const RECORDED = {
     wood: ['wood-place', .8], pick: ['wood-pick', .5], back: ['wood-back', .6], flip: ['wood-flip', .5], sweep: ['wood-sweep', .6], nofit: ['wood-nofit', .5], hint: ['hint', .5], turn: ['wood-turn', .5], ring: ['ring', .35], write: ['pencil-write', .55], note: ['pencil-note', .55], erase: ['eraser', .45],
     type: ['type', .3], delete: ['delete', .22], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['land', .5], brilliant: ['brilliant', .45], newword: ['new-word', .4],
     cardpick: ['card-pick', .5], carddrop: ['card-drop', .5], cardsweep: ['card-sweep', .45], cardshuffle: ['card-shuffle', 1], group: ['group', .5], almost: ['almost', .4],
-    notes: ['notes-switch', .4], flag: ['flag', .5], goback: ['go-back', .9], undo: ['undo', .35], wipe: ['wipe', .45], line: ['line', .35], nine: ['nine', .4],
+    notes: ['notes-switch', .4], flag: ['flag', .5], goback: ['go-back', .9], undo: ['undo', .35], wipe: ['wipe', .45], line1: ['line-1', .45], line2: ['line-2', .71], line3: ['line-3', .84], nine: ['nine', .4],
     gold: ['gold', .4], show: ['show', .4], next: ['next', .7], learned: ['learned', .5], missing: ['missing', .4], takeoff: ['take-off', .5],
     tap: ['tap', .13], open: ['open', .2], close: ['close', .2], newboard: ['new-board', .9], sent: ['sent', .8], received: ['received', .5],
     right: ['right', 1], wrong: ['wrong', .35], solved: ['solved', .55], best: ['best', .55]
@@ -59,7 +59,7 @@ const load = file => {
 export function ready(...names) { if (audio()) for (const name of names) load(RECORDED[name][0]); }
 
 // Melodies keep their pitch.
-const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'newword', 'group', 'almost', 'line', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
+const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'newword', 'group', 'almost', 'line1', 'line2', 'line3', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
 const timers = new Set();
 
 /** Forgets the sounds that were still to come: the screen they belong to has closed. */

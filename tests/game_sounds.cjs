@@ -109,13 +109,24 @@ runWithFixture(async () => {
         await page.locator('.sd-back').click(); await heard('Sudoku, back to the checkpoint', 'go-back');
         await page.locator('.sd-checkpoint').click(); await page.waitForTimeout(200); await clear();
         await page.locator('.sd-back').click(); await heard('Sudoku, clear the board', 'wipe');
-        const row = Math.floor(empty[0] / 9), rowCells = empty.filter(at => Math.floor(at / 9) === row);
-        for (const at of rowCells) { await cells.nth(at).click(); await page.waitForTimeout(120); await clear(); await page.keyboard.press(String(solution[at])); await page.waitForTimeout(120); }
-        await page.waitForTimeout(500);
-        const line = await page.evaluate(() => played.splice(0).join(' '));
-        console.log('     Sudoku, a full row:', line);
-        if (!/^pencil-write (line|nine)$/.test(line)) wrong.push('Sudoku, a full row');
-        for (const at of empty.filter(at => !rowCells.includes(at))) { await cells.nth(at).click(); await page.keyboard.press(String(solution[at])); await page.waitForTimeout(60); if (at === empty.filter(other => !rowCells.includes(other)).at(-2)) await page.waitForTimeout(400); }
+        // Every number of the board: one, two or all three of its row, column and box full, each with its own sound.
+        const box = at => Math.floor(at / 27) * 3 + Math.floor(at % 9 / 3), units = [at => Math.floor(at / 9), at => at % 9, box];
+        const last = empty.at(-1), third = empty.findLast(at => units.every(unit => unit(at) !== unit(last)));
+        const now = [...grid], sizes = new Set();
+        for (const at of [...empty.filter(at => at !== last && at !== third), third]) {
+            await cells.nth(at).click(); await page.waitForTimeout(110); await clear();
+            await page.keyboard.press(String(solution[at]));
+            now[at] = solution[at];
+            const size = units.filter(unit => now.every((value, other) => value || unit(other) !== unit(at))).length;
+            const nine = now.filter(value => value === solution[at]).length === 9;
+            await page.waitForTimeout(size || nine ? 420 : 260);
+            const sounds = (await page.evaluate(() => played.splice(0))).join(' '), expected = 'pencil-write' + (size ? ' line-' + size : nine ? ' nine' : '');
+            sizes.add(size);
+            if (sounds !== expected) wrong.push(`Sudoku, square ${at}: ${sounds}, expected ${expected}`);
+        }
+        console.log('     Sudoku, filled at once:', [...sizes].sort().join(' '));
+        assert.ok([1, 2, 3].every(size => sizes.has(size)), 'the board fills one, two and three at once');
+        await cells.nth(last).click(); await page.keyboard.press(String(solution[last]));
         await page.waitForTimeout(900);
         const end = (await page.evaluate(() => played.splice(0))).slice(-1)[0];
         if (end !== 'solved') wrong.push('Sudoku, solved: ' + end);
