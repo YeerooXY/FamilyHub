@@ -11,7 +11,7 @@ import uuid
 
 from flask import g, jsonify, request
 
-from . import grocery_bills, grocery_price_routes, grocery_trips, recipe_routes
+from . import grocery_bills, grocery_price_routes, grocery_trips, phone_notices, recipe_routes
 from .groceries_aisles import AISLES, add_amounts, fold, guess_aisle
 from .recipe_book import text
 from .state import state_path
@@ -119,7 +119,7 @@ class GroceryStore:
             return (self._bump(db) if removed else self._revision(db)), removed
 
 
-def register(app, cfg, require_family, body, api_error, resources=None, profile_ids=lambda: ()):
+def register(app, cfg, require_family, body, api_error, resources=None, profile_names=dict):
     store = GroceryStore(state_path(cfg, ".groceries.sqlite3"))
     app.extensions["grocery_store"] = store
 
@@ -193,7 +193,8 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
         revision, removed = store.clear_done()
         return fresh(jsonify(revision=revision, removed=removed))
 
-    trips = grocery_trips.register(app, store, profile_ids, require_family, body, api_error, fresh)
+    phones = phone_notices.register(app, cfg, store, require_family, body, api_error, fresh)
+    trips = grocery_trips.register(app, store, profile_names, phones, require_family, api_error, fresh)
     grocery_bills.register(app, store, require_family, body, api_error, fresh, item_id)
     prices = grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
     recipe_routes.register(app, cfg, store, prices, resources, require_family, body, api_error, fresh, item_id)

@@ -281,3 +281,9 @@ body[data-view="playlists"] .workspace>main::-webkit-scrollbar-track { backgroun
 .playlist-play-actions .playlist-shuffle { width:44px; height:44px; padding:var(--fh-space-2); color:var(--muted); }
 .song-playlist-add { min-width:40px; padding:var(--fh-space-2); }
 .song-playlist-add.is-added { color:#56d58e; }
+/* Phone notifications: numbered steps, each with its one button. */
+.phone-notices ol { display:grid; margin:var(--fh-space-3) 0 0; padding:0; list-style:none; counter-reset:step; }
+.phone-notices li { display:grid; grid-template-columns:1.5em minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); min-height:var(--fh-target); padding:var(--fh-space-2) 0; font-size:var(--fh-text-sm); counter-increment:step; }
+.phone-notices li::before { content:counter(step); color:var(--muted); font-variant-numeric:tabular-nums; }
+.phone-notices code { display:block; margin-top:var(--fh-space-1); color:var(--muted); font-family:var(--fh-font-mono); font-size:var(--fh-text-xs); overflow-wrap:anywhere; user-select:all; }
+.settings-page .phone-notices button { display:inline-flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); padding:0 var(--fh-space-4); border-radius:var(--fh-radius-md); background:var(--fh-raised-2); color:var(--fh-ink); }

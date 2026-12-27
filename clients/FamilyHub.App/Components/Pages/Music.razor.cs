@@ -146,7 +146,8 @@ public partial class Music
     // A shared puzzle link opened the app: show that game; the game screen takes the puzzle from GameLinks.
     private void OpenSharedGame(string route) => _ = InvokeAsync(() =>
     {
-        if (musicDisposed || GameViews.FromRoute(route) is not { } game) return;
+        if (musicDisposed || (route == GameLinks.Groceries ? "Groceries" : GameViews.FromRoute(route)) is not { } game) return;
+        if (route == GameLinks.Groceries) GameLinks.OpenedGroceries();
         view = game;
         pendingFocus = "content";
         StateHasChanged();
@@ -223,8 +224,11 @@ public partial class Music
             renderedView = screen;
             if (!await RenderJs("familyhub.view", screen) && renderedView == screen) renderedView = null;
         }
-        if (pendingFocus is { } target && (!EntryScreen || target is not ("artist-mappings-title" or "catalogue-review-title" or "view-title"))
-            && await RenderJs("familyhub.focus", target) && pendingFocus == target) pendingFocus = null;
+        if (pendingFocus is { } target && (!EntryScreen || target is not ("artist-mappings-title" or "catalogue-review-title" or "view-title")))
+        {
+            pendingFocus = null;
+            if (!await RenderJs("familyhub.focus", target)) pendingFocus ??= target;
+        }
         if (splash != SplashState.Showing) RefreshVisibleCatalogue();
         if (view == "Preferences" && settingsSearchTarget is { } settingTarget)
         {

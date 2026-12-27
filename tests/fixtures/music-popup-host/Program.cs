@@ -586,6 +586,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             return quickPlay;
         if (path.StartsWith("/api/groceries", StringComparison.Ordinal) || path.StartsWith("/api/recipes", StringComparison.Ordinal))
             return await MusicPopupHost.GroceriesFixture.Reply(request, token);
+        if (path.StartsWith("/api/phone-notices", StringComparison.Ordinal))
+            return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Post ? """{"sent":true}""" : """{"available":true,"server":"https://home.example.test:8448","channel":"fh-0123456789abcdef01234567"}""", System.Text.Encoding.UTF8, "application/json") };
         if (path.StartsWith("/api/fitness", StringComparison.Ordinal))
             return await MusicPopupHost.FitnessStoreFixture.Reply(request, token);
         if (path.StartsWith("/api/game-inbox/", StringComparison.Ordinal))

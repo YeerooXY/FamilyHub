@@ -4725,6 +4725,23 @@
   <data name="Add a bill" xml:space="preserve"><value>Számla hozzáadása</value></data>
   <data name="No bills in this month." xml:space="preserve"><value>Ebben a hónapban nincs számla.</value></data>
   <data name="Spent this month" xml:space="preserve"><value>Kiadás ebben a hónapban</value></data>
+  <data name="Phone notifications" xml:space="preserve"><value>Értesítések a telefonon</value></data>
+  <data name="Hear when someone asks you to do the shopping, also while FamilyHub is closed. Your phone needs Tailscale turned on." xml:space="preserve"><value>Szólunk, ha valaki megkér, hogy vásárolj be, akkor is, ha a FamilyHub be van zárva. A telefonon legyen bekapcsolva a Tailscale.</value></data>
+  <data name="Install the free ntfy app" xml:space="preserve"><value>Telepítsd az ingyenes ntfy alkalmazást</value></data>
+  <data name="Install the free ntfy app on your phone" xml:space="preserve"><value>Telepítsd az ingyenes ntfy alkalmazást a telefonodra</value></data>
+  <data name="Get ntfy" xml:space="preserve"><value>ntfy letöltése</value></data>
+  <data name="Add FamilyHub to ntfy" xml:space="preserve"><value>Add hozzá a FamilyHubot az ntfy-hoz</value></data>
+  <data name="Add" xml:space="preserve"><value>Hozzáadás</value></data>
+  <data name="In ntfy, open Settings, then Default server, and paste this address" xml:space="preserve"><value>Az ntfy-ban nyisd meg a Settings, majd a Default server pontot, és illeszd be ezt a címet</value></data>
+  <data name="In ntfy, tap + and paste this topic" xml:space="preserve"><value>Az ntfy-ban koppints a + jelre, és illeszd be ezt a témát</value></data>
+  <data name="Copy the address" xml:space="preserve"><value>Cím másolása</value></data>
+  <data name="Copy the topic" xml:space="preserve"><value>Téma másolása</value></data>
+  <data name="Try it" xml:space="preserve"><value>Próbáld ki</value></data>
+  <data name="Send a test" xml:space="preserve"><value>Próbaüzenet küldése</value></data>
+  <data name="Could not copy. Select the text instead." xml:space="preserve"><value>Nem sikerült másolni. Jelöld ki a szöveget.</value></data>
+  <data name="This did not open. Install ntfy first, then try again." xml:space="preserve"><value>Nem nyílt meg. Előbb telepítsd az ntfy-t, majd próbáld újra.</value></data>
+  <data name="Sent. It should reach your phone within a few seconds." xml:space="preserve"><value>Elküldve. Pár másodpercen belül meg kell érkeznie a telefonodra.</value></data>
+  <data name="The message could not be sent. Try again later." xml:space="preserve"><value>Az üzenetet nem sikerült elküldeni. Próbáld újra később.</value></data>
   <data name="In the basket" xml:space="preserve"><value>A kosárban</value></data>
   <data name="Ingredients" xml:space="preserve"><value>Hozzávalók</value></data>
   <data name="Item" xml:space="preserve"><value>Tétel</value></data>

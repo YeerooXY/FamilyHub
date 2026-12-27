@@ -1,5 +1,7 @@
 """The family's shopping list and recipes (17 Dec 2026)."""
+import json
 import unittest
+from unittest.mock import MagicMock, patch
 
 import music_web
 from music_web.groceries_aisles import add_amounts, guess_aisle, scale_amount
@@ -26,6 +28,40 @@ class AisleTests(unittest.TestCase):
         self.assertEqual(scale_amount("1/2 cup", 2), "1 cup")
         self.assertEqual(scale_amount("1", 0.25), "0.5", "whole things never drop to nothing")
         self.assertEqual(scale_amount("a pinch", 3), "a pinch")
+
+
+class PhoneNoticeTests(Base):
+    """Messages to a phone while the app is closed (27 Dec 2026)."""
+    extra = {"FAMILY_PROFILES": True, "PHONE_NOTICES": {"public": "https://home.test:8448", "internal": "http://127.0.0.1:9", "token": "tk_secret"}}
+    selected = test_wordle.DailyWordTests.selected
+
+    def test_only_the_person_asked_hears_of_it_in_their_language(self):
+        a, token = self.selected("sample-a")
+        b, other = self.selected("sample-b")
+        mine, theirs = (self.go(client, "GET", "/api/phone-notices").json for client in (a, b))
+        self.assertEqual((mine["available"], mine["server"]), (True, "https://home.test:8448"))
+        self.assertRegex(theirs["channel"], "^fh-[0-9a-f]{24}$")
+        self.assertNotEqual(mine["channel"], theirs["channel"])
+        self.assertNotIn("tk_secret", str(mine))
+        sent = []
+
+        class Now:  # the thread of a message, run at once
+            def __init__(self, target, args, **_):
+                self.start = lambda: target(*args)
+
+        with patch("music_web.phone_notices.threading.Thread", Now), patch("music_web.phone_notices.urlopen") as opened:
+            opened.side_effect = lambda request, timeout: sent.append((request.get_header("Authorization"), json.loads(request.data))) or MagicMock()
+            self.assertEqual(self.post(b, other, "/api/phone-notices/test", json={"language": "hu"}).json, {"sent": True})
+            self.assertEqual(self.post(b, other, "/api/phone-notices/test", json={"language": "xx"}).status_code, 400)
+            for _ in range(2):  # asking twice sends one message
+                self.assertEqual(self.go(a, "PUT", "/api/groceries/asks/sample-b", json={}, headers={"X-CSRFToken": token}).status_code, 200)
+            self.assertEqual([message["topic"] for _, message in sent], [theirs["channel"]] * 2)
+            self.assertEqual(sent[0][0], "Bearer tk_secret")
+            self.assertRegex(sent[1][1]["message"], "^.+ megkért, hogy vásárolj be$")
+            opened.side_effect = OSError("down")  # a broken notification server never stops the request itself
+            self.go(a, "DELETE", "/api/groceries/asks/sample-b", headers={"X-CSRFToken": token})
+            self.assertEqual(self.go(a, "PUT", "/api/groceries/asks/sample-b", json={}, headers={"X-CSRFToken": token}).status_code, 200)
+            self.assertEqual(self.post(b, other, "/api/phone-notices/test", json={"language": "hu"}).status_code, 503)
 
 
 class GroceryRouteTests(Base):
@@ -135,6 +171,11 @@ class GroceryRouteTests(Base):
         with store.connect() as db:
             db.execute("UPDATE shoppers SET started = started - ?", (9 * 3600 * 1000,))
         self.assertEqual(self.go(a, "GET", LIST).json["shoppers"], [])
+
+    def test_without_a_notification_server_the_phone_part_stays_off(self):
+        a, token = self.selected("sample-a")
+        self.assertEqual(self.go(a, "GET", "/api/phone-notices").json, {"available": False})
+        self.assertEqual(self.post(a, token, "/api/phone-notices/test", json={"language": "en"}).status_code, 503)
 
     def test_the_family_keeps_its_bills(self):
         a, token = self.selected("sample-a")

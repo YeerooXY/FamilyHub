@@ -10,19 +10,28 @@ public static class GameLinks
 {
     private static readonly object Gate = new();
     private static SharedGame? pending;
+    private static bool pendingList; // a notification about the shopping opened the app
 
     /// <summary>Raised with the game's route when a shared puzzle arrives.</summary>
     public static event Action<string>? Arrived;
 
     public static bool Receive(string? link)
     {
+        if (link?.TrimEnd('/').Equals("familyhub://" + Groceries, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            lock (Gate) pendingList = true;
+            Arrived?.Invoke(Groceries);
+            return true;
+        }
         if (SharedGames.Parse(link) is not { } game) return false;
         lock (Gate) pending = game;
         Arrived?.Invoke(game.Game);
         return true;
     }
 
-    public static string? PendingGame { get { lock (Gate) return pending?.Game; } }
+    public const string Groceries = "groceries";
+    public static string? PendingGame { get { lock (Gate) return pendingList ? Groceries : pending?.Game; } }
+    public static void OpenedGroceries() { lock (Gate) pendingList = false; }
 
     public static SharedGame? Take(string game)
     {

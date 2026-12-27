@@ -119,6 +119,7 @@ verifyShell(async (page, phone) => {
     await panel.locator('#movie-data-saver input[value="good"]:checked').waitFor();
     await returnToList('data');
     await page.keyboard.press('Escape'); // Settings hides the header, so the home button returns once it is closed.
+    await focused(page, 'profile-toggle');
     await page.locator('#open-hub').waitFor();
     await page.locator('#open-hub').press('Enter');
     await page.locator('.hub-card.hub-music').waitFor();

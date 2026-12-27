@@ -4725,6 +4725,23 @@
   <data name="Add a bill" xml:space="preserve"><value>Add a bill</value></data>
   <data name="No bills in this month." xml:space="preserve"><value>No bills in this month.</value></data>
   <data name="Spent this month" xml:space="preserve"><value>Spent this month</value></data>
+  <data name="Phone notifications" xml:space="preserve"><value>Phone notifications</value></data>
+  <data name="Hear when someone asks you to do the shopping, also while FamilyHub is closed. Your phone needs Tailscale turned on." xml:space="preserve"><value>Hear when someone asks you to do the shopping, also while FamilyHub is closed. Your phone needs Tailscale turned on.</value></data>
+  <data name="Install the free ntfy app" xml:space="preserve"><value>Install the free ntfy app</value></data>
+  <data name="Install the free ntfy app on your phone" xml:space="preserve"><value>Install the free ntfy app on your phone</value></data>
+  <data name="Get ntfy" xml:space="preserve"><value>Get ntfy</value></data>
+  <data name="Add FamilyHub to ntfy" xml:space="preserve"><value>Add FamilyHub to ntfy</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="In ntfy, open Settings, then Default server, and paste this address" xml:space="preserve"><value>In ntfy, open Settings, then Default server, and paste this address</value></data>
+  <data name="In ntfy, tap + and paste this topic" xml:space="preserve"><value>In ntfy, tap + and paste this topic</value></data>
+  <data name="Copy the address" xml:space="preserve"><value>Copy the address</value></data>
+  <data name="Copy the topic" xml:space="preserve"><value>Copy the topic</value></data>
+  <data name="Try it" xml:space="preserve"><value>Try it</value></data>
+  <data name="Send a test" xml:space="preserve"><value>Send a test</value></data>
+  <data name="Could not copy. Select the text instead." xml:space="preserve"><value>Could not copy. Select the text instead.</value></data>
+  <data name="This did not open. Install ntfy first, then try again." xml:space="preserve"><value>This did not open. Install ntfy first, then try again.</value></data>
+  <data name="Sent. It should reach your phone within a few seconds." xml:space="preserve"><value>Sent. It should reach your phone within a few seconds.</value></data>
+  <data name="The message could not be sent. Try again later." xml:space="preserve"><value>The message could not be sent. Try again later.</value></data>
   <data name="In the basket" xml:space="preserve"><value>In the basket</value></data>
   <data name="Ingredients" xml:space="preserve"><value>Ingredients</value></data>
   <data name="Item" xml:space="preserve"><value>Item</value></data>

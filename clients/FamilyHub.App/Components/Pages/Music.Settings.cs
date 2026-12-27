@@ -45,10 +45,14 @@ public partial class Music
         }
     }
 
+    private int settingsSelectVersion;
     private async Task SelectSettingsSection(string section)
     {
+        var version = ++settingsSelectVersion;
         var phone = await JS.InvokeAsync<bool>("familyhub.isPhone");
+        if (version != settingsSelectVersion) return;
         await JS.InvokeVoidAsync("familyhub.focus", phone ? "settings-exit" : "settings-" + section);
+        if (version != settingsSelectVersion) return;
         settingsSection = section;
         settingsQuery = "";
         settingsDrilled = true;

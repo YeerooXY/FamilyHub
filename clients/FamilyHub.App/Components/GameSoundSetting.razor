@@ -4,6 +4,7 @@
 <label class="setting-toggle"><input id="settings-game-sounds" type="checkbox" checked="@on" @onchange="SetAsync" /><span>@L["Game sounds"]</span></label>
 
 @code {
+    [Parameter] public string Culture { get; set; } = "";
     private IJSObjectReference? module;
     private bool on = true;
 

@@ -1,0 +1,90 @@
+@inject MusicSession Session
+@* Messages while FamilyHub is closed (27 Dec 2026): how to get them on this person's phone through the ntfy app. Hidden
+   while the server has no notification service. *@
+@if (setup is { Available: true, Server: { } server, Channel: { } channel })
+{
+    <section class="settings-panel glass-panel phone-notices" aria-labelledby="phone-notices-heading">
+        <h2 id="phone-notices-heading">@L["Phone notifications"]</h2>
+        <p class="setting-help">@L["Hear when someone asks you to do the shopping, also while FamilyHub is closed. Your phone needs Tailscale turned on."]</p>
+        <ol>
+            <li>
+                <span>@(OnPhone ? L["Install the free ntfy app"] : L["Install the free ntfy app on your phone"])</span>
+                @if (OnPhone) { <button id="phone-notices-get" type="button" class="quiet" @onclick="() => OpenLink(Store)"><MusicIcon Name="external-link" />@L["Get ntfy"]</button> }
+            </li>
+            @if (OperatingSystem.IsAndroid())
+            {
+                <li><span>@L["Add FamilyHub to ntfy"]</span><button id="phone-notices-add" type="button" class="quiet" @onclick="() => OpenLink(Subscribe(server, channel))"><MusicIcon Name="external-link" />@L["Add"]</button></li>
+            }
+            else
+            {
+                <li><span>@L["In ntfy, open Settings, then Default server, and paste this address"] <code>@server</code></span><button id="phone-notices-server" type="button" class="quiet" @onclick='() => Copy(server, "server")'>@(copied == "server" ? L["Copied"] : L["Copy the address"])</button></li>
+                <li><span>@L["In ntfy, tap + and paste this topic"] <code>@channel</code></span><button id="phone-notices-channel" type="button" class="quiet" @onclick='() => Copy(channel, "channel")'>@(copied == "channel" ? L["Copied"] : L["Copy the topic"])</button></li>
+            }
+            <li>
+                <span>@L["Try it"]</span>
+                <button id="phone-notices-test" type="button" class="quiet" aria-disabled="@(sending ? "true" : null)" @onclick="Test">@if (sending) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Send a test"]</button>
+            </li>
+        </ol>
+        <p class="setting-help" role="status">@message</p>
+    </section>
+}
+
+@code {
+    public sealed record Setup(bool Available, string? Server = null, string? Channel = null);
+
+    [Parameter] public string Culture { get; set; } = "";
+
+    private Setup? setup;
+    private string copied = "", message = "";
+    private string? shownCulture;
+    private bool sending;
+
+    protected override void OnParametersSet()
+    {
+        if (shownCulture is not null && shownCulture != Culture) message = "";
+        shownCulture = Culture;
+    }
+
+    private static bool OnPhone => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+    private static string Store => OperatingSystem.IsIOS() ? "https://apps.apple.com/app/ntfy/id1625396347" : "https://play.google.com/store/apps/details?id=io.heckel.ntfy";
+    private static string Subscribe(string server, string channel) => $"ntfy://{new Uri(server).Authority}/{channel}?display=FamilyHub";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.Api is not { } api) return;
+        // An older server does not know this; the panel stays away.
+        try { setup = await api.RequestJsonAsync<Setup>(HttpMethod.Get, "/api/phone-notices", background: true); }
+        catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException) { }
+    }
+
+    private async Task Copy(string text, string which)
+    {
+        try { await Clipboard.Default.SetTextAsync(text); (copied, message) = (which, L["Copied"].Value); }
+        catch (Exception) { message = L["Could not copy. Select the text instead."].Value; }
+    }
+
+    private async Task OpenLink(string link)
+    {
+        message = "";
+        try { if (await Launcher.Default.OpenAsync(new Uri(link))) return; }
+        catch (Exception problem) { Session.Report("phone-notices", "open_failed", problem); }
+        message = L["This did not open. Install ntfy first, then try again."].Value;
+    }
+
+    private async Task Test()
+    {
+        if (sending || Session.Api is not { } api) return;
+        (sending, message) = (true, "");
+        try
+        {
+            await api.RequestJsonAsync(HttpMethod.Post, "/api/phone-notices/test", new { language = Language.Hungarian ? "hu" : "en" });
+            message = L["Sent. It should reach your phone within a few seconds."].Value;
+        }
+        catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException)
+        {
+            Session.Report("phone-notices", "test_failed", problem);
+            message = L["The message could not be sent. Try again later."].Value;
+        }
+        sending = false;
+    }
+}

@@ -52,7 +52,7 @@ class TripStore:
             return self.groceries._bump(db)
 
 
-def register(app, groceries, profile_ids, require_family, body, api_error, fresh):
+def register(app, groceries, profile_names, phones, require_family, api_error, fresh):
     trips = TripStore(groceries)
 
     @app.post("/api/groceries/trip")
@@ -75,11 +75,15 @@ def register(app, groceries, profile_ids, require_family, body, api_error, fresh
     @app.put("/api/groceries/asks/<user>")
     def grocery_ask(user):
         require_family()
-        if user == g.user or user not in profile_ids():
+        if user == g.user or user not in (names := profile_names()):
             raise api_error("Choose someone else in the family.")
         if any(shopper["user"] == user for shopper in trips.state()["shoppers"]):
             raise api_error("They are already shopping.", 409)
-        return fresh(jsonify(revision=trips.ask(user, g.user), **trips.state()))
+        new = not any(ask["user"] == user and ask["by"] == g.user for ask in trips.state()["asks"])
+        revision = trips.ask(user, g.user)
+        if new:  # asking again changes nothing, so the phone stays quiet
+            phones.send_later(user, "asked", names.get(g.user) or g.user)
+        return fresh(jsonify(revision=revision, **trips.state()))
 
     @app.delete("/api/groceries/asks/<user>")
     def grocery_ask_drop(user):

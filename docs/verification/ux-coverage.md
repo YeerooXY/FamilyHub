@@ -1,5 +1,13 @@
 # Interface verification
 
+## 27 December 2026 Phone notifications for shopping requests
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Settings, General: Phone notifications, copy address and topic, send a test, switch to Hungarian, tap `familyhub://groceries` | Windows Chromium 1280 × 720 and 2000 × 900, Mac WebKit 1280 × 800, Pixel 7 360 × 760 and 760 × 360, iPhone 13 (emulated), English and Hungarian. Settings uses the dark shell. No sideways scroll; distinct button labels; 44 px targets. | Shared `.fh-spinner` while sending; focus glow without outline boxes. | Stays on `Send a test` across rapid Enter presses; opening `familyhub://groceries` lands off `<body>`. | Copied and sent states announced in `role="status"`. |
+
+[Record](phone-notices-2026-12-27/README.md). Real Android and iPhone checks with `ntfy` and Tailscale remain.
+
 ## 27 December 2026 Fitness: choosing where to train, and Edit places
 
 | Screen or state | Layout | Motion | Focus | Announcements |
