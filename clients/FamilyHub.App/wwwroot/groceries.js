@@ -81,11 +81,11 @@ export function keepList(profile, list) {
     keep(LIST(profile), list);
 }
 
-export function locateShops() {
-    return new Promise(resolve => {
-        if (!navigator.geolocation) return resolve(null);
-        navigator.geolocation.getCurrentPosition(
-            ({ coords }) => resolve([coords.latitude, coords.longitude]),
-            () => resolve(null), { timeout: 10000, maximumAge: 0 });
-    });
+// Where this device shops (its nearest branches and the one that is open), for each profile on its own. Never a position.
+const PLACE = profile => `familyhub:groceries-place:${profile}`;
+export function keptPlace(profile) {
+    return saved(PLACE(profile), null) ? localStorage.getItem(PLACE(profile)) : '';
+}
+export function keepPlace(profile, place) {
+    keep(PLACE(profile), place);
 }

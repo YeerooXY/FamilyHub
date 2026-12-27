@@ -1,0 +1,35 @@
+@using static FamilyHub.App.Components.GroceryPriceModels
+@using static FamilyHub.App.Components.GroceryShopModels
+@* One product on a shelf: photo, price, name and size. The card opens its page, the + on the photo puts it on the list. *@
+
+<li class="gro-good">
+    <button id="@Id" type="button" class="gro-good-open" @onclick="() => Host.OpenGood(Good, Id)">
+        <GroceryPhoto Product="@Good.Id" Has="Good.Picture" />
+        <span class="gro-good-price">@Forints(Good.Price)@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }</span>
+        <span class="gro-good-name">@Good.Name</span>
+        @if (Details(Good) is { Length: > 0 } details) { <span class="gro-good-size">@details</span> }
+    </button>
+    <GroceryCount Id="@Id" Good="Good" Count="shown" />
+</li>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public Good Good { get; set; } = default!;
+
+    private int shown = -1;
+    private Good? drawn;
+
+    private string Details(Good good) => string.Join(", ", new[] { Measure(good.Size, Language.Hungarian), UnitPrice(good.UnitPrice, good.Unit, Language.Hungarian) }.Where(part => part.Length > 0));
+
+    // A front holds more than a hundred cards; one press redraws the cards it changes.
+    protected override bool ShouldRender()
+    {
+        var count = Host.CountOf(Good.Id);
+        if (count == shown && ReferenceEquals(drawn, Good)) return false;
+        (shown, drawn) = (count, Good);
+        return true;
+    }
+
+    protected override void OnInitialized() => (shown, drawn) = (Host.CountOf(Good.Id), Good);
+}

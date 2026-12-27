@@ -145,6 +145,10 @@ else
         return offer.For is { Length: > 0 } amount ? L["{0}, for {1}", where, amount].Value : where;
     }
 
+    private bool photos; // once one item has a photo, every row keeps a place for one
+
+    protected override void OnParametersSet() => photos = Items.Any(item => Host.PhotoOf(item) is not null);
+
     private int sending; // items on their way; the next one can be typed and sent meanwhile
     private Item? editing;
     private string editName = "", editAmount = "", editAisle = "other";
@@ -162,6 +166,7 @@ else
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </button>
         <button id="@($"gro-open-{item.Id}")" type="button" class="gro-name" aria-haspopup="dialog" @onclick="() => Open(item)">
+            @if (photos) { <GroceryPhoto Product="@Host.PhotoOf(item, Sorted.Length > 0 ? offer : null)" Has="Host.PhotoOf(item, Sorted.Length > 0 ? offer : null) is not null" /> }
             <span class="gro-lines">
                 <span class="gro-title"><span class="gro-name-text">@item.Name</span>@if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }</span>
                 @if (offer is not null) { <span class="gro-shop">@Where(item, offers!, offer)</span> }

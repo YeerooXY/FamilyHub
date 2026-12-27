@@ -60,6 +60,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(services => new FamilyHub.Client.Core.HeartRateSession(services.GetRequiredService<FamilyHub.Client.Core.IHeartRateTransport>()));
 #endif
         builder.Services.AddSingleton<ListenTogether>();
+        builder.Services.AddSingleton<IPlaceFinder, DevicePlaceFinder>();
         builder.Services.AddSingleton<MainPage>();
 
 #if DEBUG

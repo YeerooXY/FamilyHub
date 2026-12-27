@@ -1,0 +1,45 @@
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* Where the person shops: around this device, or in a town they type. On the Shop screen itself before a place is known, later in its sheet. *@
+
+<div class="gro-where">
+    <button id="@($"{Prefix}-near")" type="button" class="gro-primary gro-wide" aria-disabled="@(busy.Length > 0 ? "true" : null)" @onclick="Near">
+        @if (busy == "near") { <span class="fh-spinner" aria-hidden="true"></span> }
+        else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg> }
+        <span>@L["Use my location"]</span>
+    </button>
+    <form class="gro-add gro-where-town" @onsubmit="Town" @onsubmit:preventDefault>
+        <label class="sr" for="@($"{Prefix}-town")">@L["Town or postcode"]</label>
+        <input id="@($"{Prefix}-town")" @bind="town" @bind:event="oninput" placeholder="@L["Town or postcode"].Value" maxlength="60" autocomplete="off" enterkeyhint="search" />
+        <button id="@($"{Prefix}-go")" type="submit" class="gro-where-go" aria-disabled="@(busy.Length > 0 ? "true" : null)" aria-label="@L["Find shops there"].Value">
+            @if (busy == "town") { <span class="fh-spinner" aria-hidden="true"></span> } else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg> }
+        </button>
+    </form>
+    <p class="gro-problem" role="alert">@problem</p>
+</div>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+    [Parameter] public EventCallback Done { get; set; }
+
+    private string town = "", busy = "", problem = "";
+
+    protected override void OnInitialized() => town = Host.Here.Town;
+
+    private Task Near() => Run("near", () => Host.UseLocation());
+
+    private Task Town() => town.Trim().Length == 0 ? Host.Focus($"{Prefix}-town") : Run("town", () => Host.UseTown(town.Trim()));
+
+    private async Task Run(string what, Func<Task<string?>> find)
+    {
+        if (busy.Length > 0) return;
+        (busy, problem) = (what, "");
+        StateHasChanged();
+        var answer = await find();
+        busy = "";
+        problem = answer ?? "";
+        StateHasChanged();
+        if (answer is null) await Done.InvokeAsync();
+        else if (what == "near") await Host.Focus($"{Prefix}-town");
+    }
+}

@@ -3,13 +3,16 @@
 @inject IJSRuntime JS
 @using static FamilyHub.App.Components.GroceryModels
 @using static FamilyHub.App.Components.GroceryPriceModels
-@* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the family's shopping list by aisle, its recipes and the dinners of
-   the week, with prices at the family's shops. The list refreshes every 8 seconds while the app is in front; a device with
+@* Groceries (17, 24 and 27 Dec 2026, docs/plans/groceries): the shelves of the shops nearby, the family's shopping list by
+   aisle, its recipes and the dinners of the week, with prices. The list refreshes every 8 seconds while the app is in front; a device with
    the latest list downloads nothing. *@
 
 @* The section tabs sit outside the page: the page's entry animation leaves a transform on it while it runs, which
    would anchor the phone's fixed bottom-row tabs to the page instead of the window (lesson, 10 Dec 2026). *@
 <div class="gro-tabs" id="groceries-tabs" role="group" aria-label="@L["Groceries sections"].Value">
+    <button id="gro-tab-shop" type="button" aria-pressed="@(tab == "shop" ? "true" : "false")" @onclick='() => Show("shop")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6" /></svg><span>@L["Shop"]</span>
+    </button>
     <button id="gro-tab-list" type="button" aria-pressed="@(tab == "list" ? "true" : "false")" @onclick='() => Show("list")'>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg><span>@L["List"]</span>
     </button>
@@ -30,6 +33,9 @@
         <div @key="Place" class="gro-part">
             @switch (Shown.Kind)
             {
+                case "front": <GroceryShop Items="items" /> break;
+                case "aisle": <GroceryAisle Id="@Shown.Id" Items="items" /> break;
+                case "product": <GroceryGood Good="Shown.Good!" Items="items" /> break;
                 case "list": <GroceryList Items="items" Loaded="loaded" Prices="prices" SortShops="sortShops" /> break;
                 case "shop": <GroceryShopping Items="items" /> break;
                 case "bill": <GroceryBill Id="@Shown.Id" /> break;
@@ -50,7 +56,7 @@
     public sealed record PlanSource(Func<IEnumerable<(string Id, string Name)>> Rows, Func<PricesResponse?> Prices, Func<Task> Reload, bool IsList = false);
 
     // One page of a section. Opener is the control it was opened from, which gets the focus back.
-    public sealed record Page(string Kind, string Id = "", string Opener = "", PlanSource? Plan = null, DateOnly Day = default, Dinner? Dinner = null);
+    public sealed record Page(string Kind, string Id = "", string Opener = "", PlanSource? Plan = null, DateOnly Day = default, Dinner? Dinner = null, GroceryShopModels.Good? Good = null);
 
     private readonly CancellationTokenSource lifetime = new();
     private IJSObjectReference? module;
@@ -59,8 +65,8 @@
     private Item[] items = [];
     private long? revision;
     // Every section keeps its own way in, so a recipe is still open after a look at the list, and Back always goes one step up.
-    private readonly Dictionary<string, List<Page>> sections = new() { ["list"] = [new("list")], ["recipes"] = [new("recipes")], ["week"] = [new("week")] };
-    private string tab = "list";
+    private readonly Dictionary<string, List<Page>> sections = new() { ["shop"] = [new("front")], ["list"] = [new("list")], ["recipes"] = [new("recipes")], ["week"] = [new("week")] };
+    private string tab = "shop";
     private string? error, announcement;
     private bool offline, retrying, loaded;
     private PricesResponse? prices;
@@ -87,6 +93,7 @@
     {
         if (!firstRender) return;
         await LoadKept();
+        await LoadPlace();
         await book.LoadDrafts();
         // The phone may close the app between two shops, so the device keeps the sorting.
         if (await Script<string[]>("sortedShops") is { Length: > 0 } saved)
@@ -111,6 +118,7 @@
                 // New prices at a shop take a few minutes; a page that waits for them asks again.
                 if (Shown.Plan is { IsList: false } plan && plan.Prices() is { Fetching: true }) await InvokeAsync(plan.Reload);
                 else if (Shown.Kind == "recipe" && book.Shopping(Shown.Id) is { Fetching: true }) await InvokeAsync(() => book.LoadShopping(Shown.Id));
+                else if (tab == "shop") await InvokeAsync(LoadFront); // a shop that is read for the first time fills shelf by shelf
                 else if (Shown.Kind == "week" && turns % 4 == 0) await InvokeAsync(book.LoadWeek);
             }
         }
@@ -133,6 +141,7 @@
             var stale = (answer.Revision != prices?.Revision || prices.Fetching) && DateTime.UtcNow >= pricesAgain;
             revision = answer.Revision;
             loaded = true;
+            await InvokeAsync(() => Settle(list: Shopping || asks.Any(ask => ask.User == Me)));
             var back = offline;
             offline = false;
             if (stale) _ = LoadPrices();
@@ -144,6 +153,7 @@
             // What is on screen stays; the outage notice says changes wait for the server and retries by itself.
             if (!offline) Session.Report("groceries", "list_failed", problem);
             offline = true;
+            await InvokeAsync(() => Settle(list: true));
         }
         catch (OperationCanceledException) { return; }
         await InvokeAsync(StateHasChanged);
@@ -165,9 +175,10 @@
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(10));
-            var answer = await api.RequestJsonAsync<PricesResponse>(HttpMethod.Get, "/api/groceries/prices", cancellationToken: timeout.Token, background: true);
+            var answer = await api.RequestJsonAsync<PricesResponse>(HttpMethod.Get, "/api/groceries/prices" + ShopsQuery, cancellationToken: timeout.Token, background: true);
             if (run != priceRun) return;
             prices = answer;
+            if (tab == "shop") _ = InvokeAsync(LoadFront);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
         {
@@ -179,10 +190,10 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // Other shops change every price.
+    // The family chose other shops: this device goes to them, and every price changes.
     public async Task ShopsChanged()
     {
-        await LoadPrices();
+        await UseFamilyShops();
         if (Shown.Plan is { IsList: false } plan) await plan.Reload();
         await book.LoadPortionPrices();
         StateHasChanged();
@@ -193,6 +204,7 @@
     private async Task Show(string next)
     {
         error = null;
+        settled = true;
         var pages = sections[next];
         if (next == tab)
         {
@@ -208,7 +220,8 @@
 
     private async Task LoadSection()
     {
-        if (tab == "list") return;
+        if (tab == "shop") await LoadFront();
+        if (tab is "list" or "shop") return;
         await book.Load();
         if (tab == "week") await book.LoadWeek();
     }
@@ -249,6 +262,7 @@
 
     public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
     {
+        "front" => L["Shop"].Value, "aisle" => L[GroceryShopModels.ShelfLabel(before.Id)].Value, "product" => before.Good!.Name,
         "list" => L["List"].Value, "spending" => L["Spending"].Value, "recipes" => L["Recipes"].Value, "week" => L["Week"].Value,
         _ => book.Find(before.Id)?.Title ?? L["Back"].Value
     } : "";
@@ -397,8 +411,6 @@
     public Task StoreDrafts(string drafts) => Script("keepDrafts", Session.User ?? "", drafts);
 
     private Task Script(string name, params object[] arguments) => Script<object?>(name, arguments);
-
-    internal Task<double[]?> LocateShops() => Script<double[]>("locateShops");
 
     private async Task<T?> Script<T>(string name, params object[] arguments)
     {

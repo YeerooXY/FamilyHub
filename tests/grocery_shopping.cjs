@@ -80,6 +80,7 @@ async function check(name, engine, options) {
         await page.locator('#gro-error').getByText('Finish when you are connected again.', {exact: false}).waitFor();
         await page.reload();
         await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await page.locator('#gro-tab-list').click();
         await page.locator('#gro-trip-start', {hasText: 'Continue shopping'}).click();
         assert.equal(await take('Tomatoes').getAttribute('aria-checked'), 'true', name + ' the tick is still here');
         await page.request.post(origin + '/fixture/groceries/line/on');

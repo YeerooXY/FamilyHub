@@ -1,0 +1,165 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@using static FamilyHub.App.Components.GroceryShopModels
+@* The Shop screen (27 Dec 2026, docs/plans/groceries): the shops nearby with what the list costs there, the aisles, and the
+   shelves of the chosen shop with a photo, a price and a + on every product. *@
+
+<h2 id="gro-front-title" class="sr">@L["Shop"]</h2>
+@if (Host.Shops is not { } shops)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the shelves..."]</p>
+}
+else if (Host.Shop is not { } shop)
+{
+    <div class="gro-welcome">
+        <h3 class="gro-page-title">@L["Where do you shop?"]</h3>
+        <p class="gro-hint">@L["See the products and prices of the shops there, and what your list costs."]</p>
+        <GroceryPlace Prefix="gro-welcome" Done='() => Host.Focus("gro-place")' />
+    </div>
+}
+else
+{
+    <div class="gro-front-head">
+        <button id="gro-place" type="button" class="gro-place" aria-haspopup="dialog" @onclick="ChangePlace">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg>
+            <span>@(Host.Here.Kind switch { "near" => L["Shops near you"].Value, "town" => L["Shops near {0}", Host.Here.Town].Value, _ => L["Your shops"].Value })</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <form class="gro-goods-find" role="search" @onsubmit="() => { }" @onsubmit:preventDefault>
+            <label for="gro-goods-find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg><span class="sr">@L["Search {0}", shop.Chain]</span></label>
+            <input id="gro-goods-find" type="search" @bind:get="Host.Finding" @bind:set="text => Host.Find(text ?? string.Empty)" @bind:event="oninput" placeholder="@L["Search {0}", shop.Chain].Value" maxlength="60" autocomplete="off" enterkeyhint="search" />
+            @if (Host.Finding.Length > 0) { <button id="gro-goods-find-clear" type="button" aria-label="@L["Clear the search"].Value" @onclick="ClearFind"><MusicIcon Name="close" /></button> }
+        </form>
+    </div>
+    <div class="gro-stores" role="group" aria-label="@L["Shops"].Value">
+        @foreach (var entry in shops)
+        {
+            <button @key="entry.Id" id="@($"gro-store-{entry.Id}")" type="button" class="gro-store" aria-pressed="@(entry.Id == shop.Id ? "true" : "false")" @onclick="() => Host.ChooseShop(entry)">
+                <b>@entry.Chain</b>
+                @if (entry.Distance is { } metres) { <span>@Distance(metres, Language.Hungarian)</span> } else { <span class="gro-store-street">@entry.Address</span> }
+                @if (Cost(entry) is { } cost)
+                {
+                    <strong>@Forints(cost.Total)</strong>
+                    @if (cost.Here < cost.All) { <span>@L["{0} of {1} items", cost.Here, cost.All]</span> }
+                }
+            </button>
+        }
+    </div>
+
+    @if (Host.Finding.Trim().Length > 0)
+    {
+        <section class="gro-shelf" aria-label="@L["Search results"].Value" aria-busy="@(Host.FoundFor != Host.Finding.Trim() ? "true" : null)">
+            @if (Host.Found is { } found)
+            {
+                @if (found.Length == 0 && Host.FoundFor == Host.Finding.Trim()) { <p class="gro-empty">@L["Nothing found at {0}", shop.Chain]</p> }
+                <ul class="gro-grid">
+                    @foreach (var good in found) { <GroceryCard @key="good.Id" Id="@($"gro-found-{good.Id}")" Good="good" /> }
+                </ul>
+            }
+            else if (Host.FrontFailed) { <p class="gro-empty">@L["The search did not work. Try again."]</p> }
+            else { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Searching..."]</p> }
+            <button id="gro-own" type="button" class="gro-back" aria-disabled="@(adding ? "true" : null)" @onclick="AddOwn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>@L["Add “{0}” to the list", Host.Finding.Trim()]</span></button>
+        </section>
+    }
+    else if (Host.Front is { Shelves.Length: > 0 } front)
+    {
+        <nav class="gro-aisles" aria-label="@L["Aisles"].Value">
+            <ShelfArrows Target="gro-aisles" Label="@L["Aisles"].Value"><ul id="gro-aisles" class="gro-row">
+                @foreach (var aisle in front.Aisles)
+                {
+                    <li @key="aisle.Id"><button id="@($"gro-to-{aisle.Id}")" type="button" class="gro-to" @onclick='() => Host.OpenAisle(aisle.Id, $"gro-to-{aisle.Id}")'>
+                        <GroceryPhoto Product="@aisle.Picture" Has="aisle.Picture is not null" /><span>@L[ShelfLabel(aisle.Id)]</span>
+                    </button></li>
+                }
+            </ul></ShelfArrows>
+        </nav>
+        @foreach (var shelf in front.Shelves)
+        {
+            var label = L[ShelfLabel(shelf.Id)].Value;
+            <section @key="shelf.Id" class="gro-shelf" aria-labelledby="@($"gro-shelf-{shelf.Id}")">
+                <div class="gro-shelf-head">
+                    <h3 id="@($"gro-shelf-{shelf.Id}")">@label</h3>
+                    @if (shelf.Count > shelf.Products.Length && shelf.Id is not ("usual" or "basics"))
+                    {
+                        <button id="@($"gro-all-{shelf.Id}")" type="button" class="gro-quiet" aria-label="@L["See all: {0}", label].Value" @onclick='() => Host.OpenAisle(shelf.Id, $"gro-all-{shelf.Id}")'>@L["See all"]</button>
+                    }
+                </div>
+                <ShelfArrows Target="@($"gro-row-{shelf.Id}")" Label="@label"><ul id="@($"gro-row-{shelf.Id}")" class="gro-row">
+                    @foreach (var good in shelf.Products) { <GroceryCard @key="good.Id" Id="@($"gro-{shelf.Id}-{good.Id}")" Good="good" /> }
+                </ul></ShelfArrows>
+            </section>
+        }
+        @if (front.Fetching) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Getting the rest of {0}'s products...", shop.Chain]</p> }
+        else if (front.Shop.Updated is { } updated) { <p class="gro-hint gro-shelf-source">@L["Prices and photos from Árfigyelő, {0}", Day(updated)]</p> }
+    }
+    else if (Host.Front is { Shop.Empty: true }) { <p class="gro-empty">@L["{0} lists no prices today. Choose another shop.", shop.Chain]</p> }
+    else if (Host.Front is { Failed: true }) { <p class="gro-empty">@L["Today's prices could not be loaded. The server tries again every half hour."]</p> }
+    else if (Host.Front is null && Host.FrontFailed) { <p class="gro-empty" role="status">@L["The shelves could not be loaded. Trying again..."]</p> }
+    else
+    {
+        <p class="gro-wait" role="status"><span class="fh-spinner" aria-hidden="true"></span>@(Host.Front is null ? L["Loading the shelves..."] : L["Getting {0}'s products. This takes a minute the first time.", shop.Chain])</p>
+    }
+    <GroceryBar Items="Items" />
+}
+
+<dialog id="gro-place-sheet" class="popup-panel animated-dialog popup-centered gro-sheet gro-place-sheet" aria-labelledby="gro-place-title" data-return-focus="gro-place">
+    <div class="dialog-heading">
+        <h2 id="gro-place-title">@L["Where do you shop?"]</h2>
+        <button type="button" id="gro-place-close" aria-label="@L["Close where you shop"].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    @if (choosing)
+    {
+        <GroceryPlace Prefix="gro-place" Done="ClosePlace" />
+        @if (Host.Here.Kind != "family") { <button id="gro-place-family" type="button" class="gro-back gro-wide" @onclick="Family">@L["The family's shops"]</button> }
+    }
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Item[] Items { get; set; } = [];
+
+    private bool choosing, adding;
+
+    // What the list costs at a shop, and how many of its items the shop has.
+    private (int Total, int Here, int All)? Cost(Shop shop) =>
+        Host.Prices is { } prices && Items.Where(item => !item.Done).ToArray() is { Length: > 0 } items && prices.Totals.FirstOrDefault(total => total.Shop == shop.Id) is { Total: > 0 } entry
+            ? (entry.Total, items.Count(item => prices.Items.TryGetValue(item.Id, out var offers) && offers.ContainsKey(shop.Id)), items.Length) : null;
+
+    private string Day(long seconds) => DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime.ToString("M", Words(Language.Hungarian));
+
+    private async Task ClearFind()
+    {
+        await Host.Find("", wait: false);
+        await Host.Focus("gro-goods-find");
+    }
+
+    // Words for something the shop does not list go on the list as they are.
+    private async Task AddOwn()
+    {
+        if (adding) return;
+        adding = true;
+        var added = await Host.AddTyped(Host.Finding);
+        adding = false;
+        if (added is null) return;
+        await ClearFind();
+        await Host.Tell(L["{0} is on the list", added.Name].Value);
+    }
+
+    private async Task ChangePlace()
+    {
+        choosing = true;
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "gro-place-sheet", "gro-place-near", "gro-place");
+    }
+
+    private Task ClosePlace() => JS.InvokeVoidAsync("familyhub.closeDialog", "gro-place-sheet", "gro-place").AsTask();
+
+    private async Task Family()
+    {
+        await ClosePlace();
+        await Host.UseFamilyShops();
+    }
+}

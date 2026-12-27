@@ -14,6 +14,8 @@
     </array>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Connect to your configured FamilyHub server to browse music and download songs.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Find the shops near you, to show their products and what your shopping list costs there.</string>
     <key>NSCameraUsageDescription</key>
     <string>Take a photo to keep with a personal record.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>

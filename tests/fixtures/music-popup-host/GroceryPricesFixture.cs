@@ -42,7 +42,10 @@ public static partial class GroceriesFixture
     // Penny is closed today in the recipe tests, so its prices are a day older.
     static object View(Branch shop) => new { id = shop.Id, chain = shop.Chain, city = "1000 Budapest", address = shop.Address, ready = true, updated = shop.Chain == "Penny" && Recipes.Count > 1 ? 1797913600 : 1798000000, empty = false };
 
-    static object[] Chosen() => Shops.Select(id => View(Branches.First(shop => shop.Id == id))).ToArray();
+    // The branches of this request: those near the person, or the family's.
+    static IReadOnlyList<string> Looked => asked.Length > 0 ? asked : Shops;
+
+    static object[] Chosen() => Looked.Select(id => View(Branches.First(shop => shop.Id == id))).ToArray();
 
     static object Offer(string chain, int cost) => new Dictionary<string, object?>
     {
@@ -54,17 +57,17 @@ public static partial class GroceriesFixture
         var name = (string)item["name"]!;
         var choice = Choices.GetValueOrDefault(name, "");
         if (choice == "none" || !Costs.TryGetValue(name, out var costs)) return [];
-        return Shops.Where(id => costs.ContainsKey(id.Split('-')[0]) && (choice is "" or "group" || choice == id.Split('-')[0] + "-product")).ToDictionary(id => id, id => costs[id.Split('-')[0]]);
+        return Looked.Where(id => costs.ContainsKey(id.Split('-')[0]) && (choice is "" or "group" || choice == id.Split('-')[0] + "-product")).ToDictionary(id => id, id => costs[id.Split('-')[0]]);
     }
 
     // What rows of {id, name, done} cost, where all of them are cheapest, and the best pair of shops.
     static JsonObject Priced(IReadOnlyCollection<JsonObject> rows)
     {
         var open = rows.Where(item => !(bool)item["done"]!).ToDictionary(item => (string)item["id"]!, CostsOf).Where(entry => entry.Value.Count > 0).ToDictionary();
-        var totals = Shops.Select(shop => new { shop, total = open.Values.Sum(costs => costs.GetValueOrDefault(shop)), missing = open.Where(entry => !entry.Value.ContainsKey(shop)).Select(entry => entry.Key).ToArray() })
+        var totals = Looked.Select(shop => new { shop, total = open.Values.Sum(costs => costs.GetValueOrDefault(shop)), missing = open.Where(entry => !entry.Value.ContainsKey(shop)).Select(entry => entry.Key).ToArray() })
             .OrderBy(entry => entry.missing.Length).ThenBy(entry => entry.total).ToArray();
         object? pair = null;
-        if (Shops.Contains("lidl-1") && Shops.Contains("penny-1") && open.Count > 0)
+        if (Looked.Contains("lidl-1") && Looked.Contains("penny-1") && open.Count > 0)
         {
             var second = open.Where(entry => entry.Value.GetValueOrDefault("penny-1", 99999) < entry.Value.GetValueOrDefault("lidl-1", 99999)).Select(entry => entry.Key).ToArray();
             var total = open.Values.Sum(costs => costs.Values.Min());
@@ -75,13 +78,13 @@ public static partial class GroceriesFixture
             shops = Chosen(), fetching = false, failed = false, updated = 1797913600,
             items = rows.Select(item => (Id: (string)item["id"]!, Costs: CostsOf(item))).Where(entry => entry.Costs.Count > 0)
                 .ToDictionary(entry => entry.Id, entry => entry.Costs.ToDictionary(cost => cost.Key, cost => Offer(cost.Key.Split('-')[0], cost.Value))),
-            totals = open.Count > 0 && Shops.Count > 0 ? totals : [], pair
+            totals = open.Count > 0 && Looked.Count > 0 ? totals : [], pair
         })!.AsObject();
     }
 
     static HttpResponseMessage? PriceReply(HttpRequestMessage request, string path, JsonObject? body)
     {
-        var query = Uri.UnescapeDataString(request.RequestUri!.Query.Replace("?q=", ""));
+        var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["q"] ?? "";
         if (path == "/api/groceries/prices")
         {
             var answer = Priced(Items);

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 from flask import jsonify, request
 
+from . import grocery_shop_routes
 from .groceries_aisles import fold
 from .grocery_groups import GROUPS
 from .grocery_prices import PriceStore, Refresher, cost, fetch_json, match, plan, price_item, wanted
@@ -12,6 +13,7 @@ from .recipe_costs import portion
 from .state import state_path
 
 MAX_SHOPS = 6
+NEAR = 15_000  # metres; a chain whose nearest branch is further away is left out, unless that leaves fewer than three
 
 
 class PriceChoices:
@@ -46,12 +48,12 @@ class PriceChoices:
             return self.groceries._bump(db)
 
 
-def register(app, cfg, groceries, require_family, body, api_error, fresh, item_id):
+def register(app, cfg, groceries, resources, require_family, body, api_error, fresh, item_id):
     prices = PriceStore(state_path(cfg, ".grocery-prices.sqlite3"))
     choices = PriceChoices(groceries)
-    refresher = Refresher(prices, choices.shops, cfg.get("GROCERY_PRICE_FETCH", fetch_json), cfg.get("GROCERY_PRICE_PAUSE", 0.15))
+    refresher = Refresher(prices, lambda: [*choices.shops(), *prices.visited()], cfg.get("GROCERY_PRICE_FETCH", fetch_json), cfg.get("GROCERY_PRICE_PAUSE", 0.15))
     app.extensions["grocery_prices"] = (prices, refresher)
-    if choices.shops():
+    if choices.shops() or prices.visited():
         refresher.start()
 
     def shop_view(shop, fetched):
@@ -59,9 +61,20 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         ready = shop["id"] in fetched
         return {**shop, "ready": ready, "updated": fetched.get(shop["id"]), "empty": not ready and shop["id"] in refresher.later}
 
-    def chosen(fetched=None):
+    def asked():
+        """The branches of this request: those near the person who asks, kept on their device, or the family's own."""
+        ids = list(dict.fromkeys(request.args.get("shops", "")[:400].split(",")))[:MAX_SHOPS]
+        ids = [shop["id"] for shop in prices.branches(ids=ids)]
+        if not ids:
+            return choices.shops()
+        if set(ids) - set(choices.shops()) and prices.visit(ids):
+            refresher.start()
+        return ids
+    app.extensions["grocery_shops_asked"] = asked
+
+    def chosen(fetched=None, ids=None):
         fetched = prices.fetched() if fetched is None else fetched
-        return [shop_view(shop, fetched) for shop in prices.branches(ids=choices.shops())]
+        return [shop_view(shop, fetched) for shop in prices.branches(ids=choices.shops() if ids is None else ids)]
 
     def find_item(raw):
         wanted_id = item_id(raw)
@@ -71,9 +84,9 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         raise api_error("This item is no longer on the list.", 404)
 
     def price_rows(items):
-        """What rows of {id, name, amount, done} cost at the family's branches, and where all of them are cheapest."""
+        """What rows of {id, name, amount, done} cost at the branches asked for, and where all of them are cheapest."""
         fetched, remembered = prices.fetched(), choices.all()
-        shops = chosen(fetched)
+        shops = chosen(fetched, asked())
         ids = [shop["id"] for shop in shops if shop["ready"]]
         priced = {item["id"]: price_item(prices, ids, item["name"], item["amount"], remembered.get(fold(item["name"]))) for item in items}
         # A branch with no prices at all (the tracker lists a few) takes no part in the totals.
@@ -106,17 +119,37 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
 
     @app.post("/api/groceries/nearby")
     def grocery_nearby():
+        """The nearest branch of each chain, from where the person is or from a town they name. The place is used once and not kept."""
         require_family()
-        point = body(limit=256)
-        lat, lon = point.get("lat"), point.get("lon")
-        if type(lat) not in (int, float) or type(lon) not in (int, float) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        place = body(limit=512)
+        lat, lon, town = place.get("lat"), place.get("lon"), place.get("place")
+        if set(place) == {"place"} and isinstance(town, str) and town.strip():
+            point = None
+        elif type(lat) in (int, float) and type(lon) in (int, float) and -90 <= lat <= 90 and -180 <= lon <= 180:
+            point = lat, lon
+        else:
             raise api_error("Invalid location.")
         try:
             refresher.load_branches()
         except (OSError, ValueError, KeyError, TypeError):
             if not prices.fetched().get("branches"):
-                raise api_error("Try searching by postcode.", 503) from None
-        return fresh(jsonify(chosen=chosen(), found=prices.nearby(lat, lon)))
+                raise api_error("The list of shops could not be loaded. Try again later.", 503) from None
+        point = point or prices.centre(town[:60])
+        if point is None:
+            raise api_error("No shop was found there. Try a town or a postcode.", 404)
+        around = prices.nearby(*point)
+        places = {shop["id"]: shop for shop in prices.branches(ids=[id for _, id in around[:400]])}
+        nearest, all_near = {}, [{**places[id], "distance": distance} for distance, id in around[:400] if id in places]
+        for shop in all_near:
+            nearest.setdefault(shop["chain"], shop)
+        near = [shop for place, shop in enumerate(nearest.values()) if place < 3 or shop["distance"] <= NEAR][:MAX_SHOPS]
+        ids = [shop["id"] for shop in near]
+        if ids and not choices.shops():
+            choices.choose_shops(ids)  # the first shops anyone picks price the family's recipes too, until they choose others
+        if ids and prices.visit(ids):
+            refresher.start()
+        fetched = prices.fetched()
+        return fresh(jsonify(chosen=chosen(), found=all_near[:20], near=[shop_view(shop, fetched) for shop in near]))
 
     @app.get("/api/groceries/shops")
     def grocery_shops():
@@ -200,4 +233,5 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         choice = {"group": group} if group else {"product": product} if product else {}
         return fresh(jsonify(revision=choices.remember(item["name"], choice)))
 
-    return SimpleNamespace(rows=price_rows, portions=portion_prices)
+    mark = grocery_shop_routes.register(app, cfg, groceries, prices, refresher, choices, shop_view, resources, require_family, body, api_error, fresh)
+    return SimpleNamespace(rows=price_rows, portions=portion_prices, mark=mark)

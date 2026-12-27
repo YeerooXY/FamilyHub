@@ -79,8 +79,6 @@
         <label for="gro-shops-search">@L["Find a branch"]</label>
         <input id="gro-shops-search" value="@search" @oninput="Search" maxlength="60" autocomplete="off" enterkeyhint="search" placeholder="@L["Shop, postcode or street"].Value" />
     </form>
-    <button type="button" class="gro-back" aria-disabled="@(searching ? "true" : "false")" @onclick="Nearby">@L["Find nearby shops"]</button>
-    <p role="status" class="gro-hint">@nearbyStatus</p>
     <p class="gro-hint">@L["One branch of each shop."]</p>
     @if (searching) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Looking for shops..."]</p> }
     else if (search.Trim().Length > 0 && rows.Length == 0) { <p class="gro-hint" role="status">@L["No shop found. Prices exist for Aldi, Auchan, Lidl, Penny, Spar and Tesco."]</p> }
@@ -140,7 +138,6 @@
     private async Task OpenShops()
     {
         ++searchRun;
-        nearbyStatus = "";
         (search, searching) = ("", false);
         rows = Prices?.Shops ?? [];
         chosen = rows.Select(shop => shop.Id).ToList();
@@ -150,30 +147,8 @@
         await JS.InvokeVoidAsync("familyhub.showDialog", "gro-shops-sheet", "gro-shops-search", "gro-shops-open");
     }
 
-    private string nearbyStatus = "";
-
-    private async Task Nearby()
-    {
-        if (searching) return;
-        var run = ++searchRun;
-        searching = true;
-        search = "";
-        nearbyStatus = "";
-        var point = await Host.LocateShops();
-        if (run != searchRun) return;
-        ShopsResponse? answer = null;
-        if (point is { Length: 2 })
-            answer = await Host.Send((api, token) => api.RequestJsonAsync<ShopsResponse>(HttpMethod.Post, "/api/groceries/nearby", new { lat = point[0], lon = point[1] }, token), "The shops could not be loaded. Try again.");
-        if (run != searchRun) return;
-        searching = false;
-        rows = answer?.Found ?? [];
-        foreach (var shop in rows) seen[shop.Id] = shop;
-        nearbyStatus = L[rows.Length == 0 ? "Enter a postcode to find shops." : "Nearest shops first"].Value;
-    }
-
     private async Task Search(ChangeEventArgs change)
     {
-        nearbyStatus = "";
         search = change.Value?.ToString() ?? "";
         var run = ++searchRun;
         if (search.Trim().Length == 0)

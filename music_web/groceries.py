@@ -4,6 +4,7 @@ One list for the whole family: every item records who added it, sorts into a sho
 merges its amounts. A move to another aisle is remembered for that item's name. A revision number lets a device that
 already has the latest list skip the download. Recipes are in recipe_book.py and share this database."""
 from contextlib import contextmanager
+import json
 import sqlite3
 import threading
 import time
@@ -39,10 +40,10 @@ class GroceryStore:
             if "done_by" not in {row[1] for row in db.execute("PRAGMA table_info(items)")}:  # who put it in the basket, 27 Dec 2026
                 db.execute("ALTER TABLE items ADD COLUMN done_by TEXT")
 
-    def usual(self):
+    def bought(self, limit=8):
+        """What the family buys, the most frequent first."""
         with self.lock, self.connect() as db:
-            return [row[0] for row in db.execute(
-                "SELECT name FROM purchases ORDER BY times DESC, name LIMIT 8")]
+            return [row[0] for row in db.execute("SELECT name FROM purchases ORDER BY times DESC, name LIMIT ?", (limit,))]
 
     @contextmanager
     def connect(self):
@@ -97,6 +98,33 @@ class GroceryStore:
             item = self._add(db, name, amount, owner, int(time.time() * 1000))
             return (self._bump(db) if item else self._revision(db)), item
 
+    def set_product(self, product, name, amount, aisle, owner):
+        """Puts a product from the Shop screen on the list with this amount, or takes it off when amount is None.
+
+        Its name on the list then means exactly this product, for the prices too. Returns (revision, item or None)."""
+        with self.lock, self.connect() as db:
+            meant = {key: json.loads(data).get("product") for key, data in db.execute("SELECT name, data FROM price_choices")}
+            rows = db.execute(f"SELECT {COLUMNS} FROM items WHERE done = 0 ORDER BY created, id").fetchall()
+            same = [row for row in rows if meant.get(fold(row[1])) == product]
+            if amount is None:
+                db.executemany("DELETE FROM items WHERE id = ?", [(row[0],) for row in same])
+                return (self._bump(db) if same else self._revision(db)), None
+            if same:  # an item typed by hand that means this product counts too; two of them become one
+                db.execute("UPDATE items SET amount = ? WHERE id = ?", (amount, same[0][0]))
+                db.executemany("DELETE FROM items WHERE id = ?", [(row[0],) for row in same[1:]])
+                return self._bump(db), self._item((*same[0][:2], amount, *same[0][3:]))
+            if db.execute("SELECT COUNT(*) FROM items").fetchone()[0] >= MAX_ITEMS:
+                return self._revision(db), None
+            taken, plain, number = {fold(row[1]) for row in rows}, name, 1
+            while fold(name) in taken:  # two products of one name, both on the list
+                number += 1
+                name = f"{plain[:74]} ({number})"
+            db.execute("INSERT OR REPLACE INTO price_choices VALUES (?, ?)", (fold(name), json.dumps({"product": product})))
+            remembered = db.execute("SELECT aisle FROM aisle_memory WHERE name = ?", (fold(name),)).fetchone()
+            row = (uuid.uuid4().hex, name, amount, remembered[0] if remembered else aisle, owner, 0, int(time.time() * 1000), None, None)
+            db.execute(f"INSERT INTO items ({COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", row)
+            return self._bump(db), self._item(row)
+
     def update(self, item_id, changes, user):
         with self.lock, self.connect() as db:
             row = db.execute(f"SELECT {COLUMNS} FROM items WHERE id = ?", (item_id,)).fetchone()
@@ -150,7 +178,7 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
         if since is not None and since == store.revision():
             return fresh(jsonify(revision=since, changed=False))
         revision, items = store.items()
-        return fresh(jsonify(revision=revision, changed=True, items=items, usual=store.usual(), aisles=list(AISLES), **trips.state()))
+        return fresh(jsonify(revision=revision, changed=True, items=prices.mark(items), usual=store.bought(), aisles=list(AISLES), **trips.state()))
 
     @app.post("/api/groceries/items")
     def groceries_add():
@@ -162,7 +190,7 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
         revision, item = store.add(name, amount, g.user)
         if item is None:
             raise api_error("The list is full. Clear the items in the basket first.", 409)
-        return fresh(jsonify(revision=revision, item=item)), 201
+        return fresh(jsonify(revision=revision, item=prices.mark([item])[0])), 201
 
     @app.patch("/api/groceries/items/<raw_id>")
     def groceries_update(raw_id):
@@ -188,7 +216,7 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
         revision, item = store.update(item_id(raw_id), changes, g.user)
         if item is None:
             raise api_error("This item is no longer on the list.", 404)
-        return fresh(jsonify(revision=revision, item=item))
+        return fresh(jsonify(revision=revision, item=prices.mark([item])[0]))
 
     @app.delete("/api/groceries/items/<raw_id>")
     def groceries_delete(raw_id):
@@ -207,6 +235,6 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
     phones = phone_notices.register(app, cfg, store, require_family, body, api_error, fresh)
     trips = grocery_trips.register(app, store, profile_names, phones, require_family, api_error, fresh)
     grocery_bills.register(app, store, require_family, body, api_error, fresh, item_id)
-    prices = grocery_price_routes.register(app, cfg, store, require_family, body, api_error, fresh, item_id)
+    prices = grocery_price_routes.register(app, cfg, store, resources, require_family, body, api_error, fresh, item_id)
     recipe_routes.register(app, cfg, store, prices, resources, require_family, body, api_error, fresh, item_id)
     return store

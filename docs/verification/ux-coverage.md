@@ -91,6 +91,17 @@
 
 [Record](shapes-hints-2026-12-25/README.md). Real phones and a real Mac remain.
 
+## 27 December 2026 Groceries: the Shop screen
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Where someone shops: the first question and its window | Windows Chromium, Mac WebKit, Android 360 px, iPhone 13, 750 x 342 and 2000 px (emulated). No sideways scroll, targets of 44 px. | The shared window entry. | A refused location moves the focus to the town; closing returns it to the place. | Problems are alerts. | English and Hungarian; refused, off, not found, unknown town. |
+| Shelves, shops, search | Same sizes. The bar stays on top at the lower edge and leaves the last product clear. | Photos grow on focus; none with reduced motion. | The focus stays on + when - leaves; the clear button returns to the field. | + and - name the product; the amount is announced. | A shop read for the first time, no prices today, nothing found, a product without a photo. |
+| Aisle and product | Same sizes; two columns from 721 px. | Pages fade in as before. | Back returns to the card or the aisle that opened it. | Nutrition is a table with row headers. | Label values, typical values, none, household goods. |
+| Photos in the list and while shopping | Same sizes. | None. | Unchanged. | Decorative. | A photo of the offer whose price is shown. |
+
+[Record](groceries-shop-2026-12-27/README.md). Real phones, a real Mac and the location question of each system remain.
+
 ## 27 December 2026 Groceries: shopping together and bills
 
 Reviewed: the request on any screen, who shops and who was asked on the list, the family sheet, the shop page (rows by aisle), the bill after a trip, Spending by month. `tests/grocery_shopping.cjs` ran on Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13 profiles (emulated): two people at once, ticks without a connection and after a reload, focus after every step, one column, no sideways scroll. Looked at in Hungarian at 360 x 640, 750 x 342 and 2000 x 1000. `groceries`, `grocery_prices` and `recipes` were rerun on all four profiles; `grocery_prices` failed once on Mac WebKit while seven suites ran together (no prices within 30 s after a reload) and passed 11 times after that, six of them at the same time as other suites. Groceries has only a dark theme.

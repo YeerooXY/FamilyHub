@@ -43,6 +43,7 @@ builder.Services.AddScoped(service => {
 });
 builder.Services.AddSingleton<PerformanceReporter>();
 builder.Services.AddScoped<ListenTogether>();
+builder.Services.AddSingleton<IPlaceFinder, MusicPopupHost.PlaceFixture>();
 builder.Services.AddScoped<UploadQueue>();
 builder.Services.AddScoped<PlaylistSaves>();
 builder.Services.AddScoped<PlaybackConnection>();
@@ -88,6 +89,8 @@ app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.
 app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
 app.MapPost("/fixture/groceries/line/{state}", (string state) => { MusicPopupHost.GroceriesFixture.NoLine = state == "off"; return Results.Ok(); });
 app.MapPost("/fixture/groceries/june/{what}", (string what) => { MusicPopupHost.GroceriesFixture.June(what); return Results.Ok(); });
+app.MapPost("/fixture/place/{state}", (string state) => { MusicPopupHost.PlaceFixture.State = state; return Results.Ok(); });
+app.MapGet("/fixture/groceries/counts", () => MusicPopupHost.GroceriesFixture.Counts);
 app.MapPost("/fixture/groceries/{state}", (string state) => { MusicPopupHost.GroceriesFixture.Reset(state); return Results.Ok(); });
 app.MapPost("/fixture/startup/{scenario}", (string scenario) =>
 {

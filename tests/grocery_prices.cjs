@@ -31,6 +31,7 @@ async function check(name, engine, options) {
         await page.request.post(origin + '/fixture/startup/default');
         await page.goto(origin);
         await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await page.locator('#gro-tab-list').click();
         const screen = page.locator('.gro-page');
         const row = text => screen.locator('.gro-item', {hasText: text});
         await row('Bananas').waitFor();
@@ -103,6 +104,7 @@ async function check(name, engine, options) {
         await shot(page, 'by-shop');
         await page.reload();
         await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await page.locator('#gro-tab-list').click();
         await page.locator('#gro-aisle-penny-1').waitFor();
         await row('pork chops').getByRole('checkbox').click(); // the last thing at Penny
         await page.locator('#gro-aisle-penny-1').waitFor({state: 'detached'});

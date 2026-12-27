@@ -5326,8 +5326,70 @@
   <data name="What equipment is there?" xml:space="preserve"><value>Milyen felszerelés van itt?</value></data>
   <data name="Edit {0}" xml:space="preserve"><value>{0} szerkesztése</value></data>
   <data name="Home (place)" xml:space="preserve"><value>Otthon</value></data>
-  <data name="Find nearby shops" xml:space="preserve"><value>K?zeli ?zletek keres?se</value></data>
-  <data name="Enter a postcode to find shops." xml:space="preserve"><value>Adj meg egy ir?ny?t?sz?mot az ?zletek keres?s?hez.</value></data>
-  <data name="Nearest shops first" xml:space="preserve"><value>T?vols?g szerint</value></data>
   <data name="Allow another pack" xml:space="preserve"><value>M?s kiszerel?s is megfelel</value></data>
+  <data name="1 item" xml:space="preserve"><value>1 tétel</value></data>
+  <data name="{0} items" xml:space="preserve"><value>{0} tétel</value></data>
+  <data name="{0} of {1} items" xml:space="preserve"><value>{0} / {1} tétel</value></data>
+  <data name="Add {0} to the list" xml:space="preserve"><value>{0} a listára</value></data>
+  <data name="Add “{0}” to the list" xml:space="preserve"><value>„{0}” a listára</value></data>
+  <data name="Aisles" xml:space="preserve"><value>Osztályok</value></data>
+  <data name="Baby" xml:space="preserve"><value>Baba</value></data>
+  <data name="Basics" xml:space="preserve"><value>Alapvető</value></data>
+  <data name="Body care" xml:space="preserve"><value>Testápolás</value></data>
+  <data name="Carbohydrate" xml:space="preserve"><value>Szénhidrát</value></data>
+  <data name="Clear the search" xml:space="preserve"><value>Keresés törlése</value></data>
+  <data name="Close where you shop" xml:space="preserve"><value>Vásárlási hely bezárása</value></data>
+  <data name="FamilyHub may not use this device's location. Allow it in the device's settings, or type a town." xml:space="preserve"><value>A FamilyHub nem használhatja az eszköz helyzetét. Engedélyezd az eszköz beállításaiban, vagy írj be egy települést.</value></data>
+  <data name="Location is switched off on this device. Switch it on, or type a town." xml:space="preserve"><value>A helymeghatározás ki van kapcsolva ezen az eszközön. Kapcsold be, vagy írj be egy települést.</value></data>
+  <data name="Your location could not be found. Type a town." xml:space="preserve"><value>A helyzeted nem található. Írj be egy települést.</value></data>
+  <data name="Fat" xml:space="preserve"><value>Zsír</value></data>
+  <data name="Fibre" xml:space="preserve"><value>Rost</value></data>
+  <data name="Protein" xml:space="preserve"><value>Fehérje</value></data>
+  <data name="Salt" xml:space="preserve"><value>Só</value></data>
+  <data name="Pack" xml:space="preserve"><value>Csomag</value></data>
+  <data name="of which saturated" xml:space="preserve"><value>ebből telített</value></data>
+  <data name="of which sugars" xml:space="preserve"><value>ebből cukrok</value></data>
+  <data name="Find shops there" xml:space="preserve"><value>Boltok keresése ott</value></data>
+  <data name="From the label, by Open Food Facts. Check the pack for allergies." xml:space="preserve"><value>A címkéről, az Open Food Facts adatai. Allergia esetén nézd meg a csomagolást.</value></data>
+  <data name="Typical values for this food, from USDA FoodData Central." xml:space="preserve"><value>Az élelmiszer átlagos értékei, forrás: USDA FoodData Central.</value></data>
+  <data name="No nutrition data for this product." xml:space="preserve"><value>Ehhez a termékhez nincs tápérték.</value></data>
+  <data name="Loading nutrition..." xml:space="preserve"><value>Tápérték betöltése...</value></data>
+  <data name="Nutrition" xml:space="preserve"><value>Tápérték</value></data>
+  <data name="Fruit" xml:space="preserve"><value>Gyümölcs</value></data>
+  <data name="Vegetables" xml:space="preserve"><value>Zöldség</value></data>
+  <data name="On offer" xml:space="preserve"><value>Akciós</value></data>
+  <data name="Usual items" xml:space="preserve"><value>Szokásos termékek</value></data>
+  <data name="Kinds" xml:space="preserve"><value>Fajták</value></data>
+  <data name="Getting the rest of {0}'s products..." xml:space="preserve"><value>{0}: a többi termék betöltése...</value></data>
+  <data name="Getting {0}'s products. This takes a minute the first time." xml:space="preserve"><value>{0}: a termékek betöltése. Elsőre ez egy percig tart.</value></data>
+  <data name="Loading the shelves..." xml:space="preserve"><value>Polcok betöltése...</value></data>
+  <data name="The shelves could not be loaded." xml:space="preserve"><value>A polcok nem töltődtek be.</value></data>
+  <data name="The shelves could not be loaded. Trying again..." xml:space="preserve"><value>A polcok nem töltődtek be. Újrapróbálás...</value></data>
+  <data name="No shop was found there. Try a town or a postcode." xml:space="preserve"><value>Ott nincs bolt. Próbálj meg egy települést vagy irányítószámot.</value></data>
+  <data name="Nothing found at {0}" xml:space="preserve"><value>{0}: nincs találat</value></data>
+  <data name="Nothing here today." xml:space="preserve"><value>Ma itt nincs semmi.</value></data>
+  <data name="One less: {0}" xml:space="preserve"><value>Eggyel kevesebb: {0}</value></data>
+  <data name="One more: {0}" xml:space="preserve"><value>Eggyel több: {0}</value></data>
+  <data name="Prices" xml:space="preserve"><value>Árak</value></data>
+  <data name="Prices and photos from Árfigyelő, {0}" xml:space="preserve"><value>Árak és fotók: Árfigyelő, {0}</value></data>
+  <data name="Search {0}" xml:space="preserve"><value>Keresés: {0}</value></data>
+  <data name="Searching..." xml:space="preserve"><value>Keresés...</value></data>
+  <data name="See all" xml:space="preserve"><value>Mind</value></data>
+  <data name="See all: {0}" xml:space="preserve"><value>Mind: {0}</value></data>
+  <data name="See the products and prices of the shops there, and what your list costs." xml:space="preserve"><value>Nézd meg az ottani boltok termékeit és árait, és hogy mennyibe kerül a listád.</value></data>
+  <data name="Shops near you" xml:space="preserve"><value>Boltok a közelben</value></data>
+  <data name="Shops near {0}" xml:space="preserve"><value>Boltok itt: {0}</value></data>
+  <data name="The family's shops" xml:space="preserve"><value>A család boltjai</value></data>
+  <data name="The search did not work. Try again." xml:space="preserve"><value>A keresés nem sikerült. Próbáld újra.</value></data>
+  <data name="This product is no longer sold at your shops." xml:space="preserve"><value>Ezt a terméket már nem árulják a boltjaidban.</value></data>
+  <data name="Town or postcode" xml:space="preserve"><value>Település vagy irányítószám</value></data>
+  <data name="Use my location" xml:space="preserve"><value>Helyzetem használata</value></data>
+  <data name="Where do you shop?" xml:space="preserve"><value>Hol vásárolsz?</value></data>
+  <data name="before" xml:space="preserve"><value>korábban</value></data>
+  <data name="{0} is off the list" xml:space="preserve"><value>{0} lekerült a listáról</value></data>
+  <data name="{0} is on the list" xml:space="preserve"><value>{0} a listán van</value></data>
+  <data name="{0} lists no prices today. Choose another shop." xml:space="preserve"><value>{0}: ma nincsenek árak. Válassz másik boltot.</value></data>
+  <data name="{0} on the list: {1}" xml:space="preserve"><value>{0} a listán: {1}</value></data>
+  <data name="{0} products at {1}" xml:space="preserve"><value>{0} termék, {1}</value></data>
+  <data name="The list could not be changed. Try again." xml:space="preserve"><value>A listát nem sikerült módosítani. Próbáld újra.</value></data>
 </root>

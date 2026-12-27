@@ -5326,8 +5326,70 @@
   <data name="What equipment is there?" xml:space="preserve"><value>What equipment is there?</value></data>
   <data name="Edit {0}" xml:space="preserve"><value>Edit {0}</value></data>
   <data name="Home (place)" xml:space="preserve"><value>Home</value></data>
-  <data name="Find nearby shops" xml:space="preserve"><value>Find nearby shops</value></data>
-  <data name="Enter a postcode to find shops." xml:space="preserve"><value>Enter a postcode to find shops.</value></data>
-  <data name="Nearest shops first" xml:space="preserve"><value>Nearest shops first</value></data>
   <data name="Allow another pack" xml:space="preserve"><value>Allow another pack</value></data>
+  <data name="1 item" xml:space="preserve"><value>1 item</value></data>
+  <data name="{0} items" xml:space="preserve"><value>{0} items</value></data>
+  <data name="{0} of {1} items" xml:space="preserve"><value>{0} of {1} items</value></data>
+  <data name="Add {0} to the list" xml:space="preserve"><value>Add {0} to the list</value></data>
+  <data name="Add “{0}” to the list" xml:space="preserve"><value>Add “{0}” to the list</value></data>
+  <data name="Aisles" xml:space="preserve"><value>Aisles</value></data>
+  <data name="Baby" xml:space="preserve"><value>Baby</value></data>
+  <data name="Basics" xml:space="preserve"><value>Basics</value></data>
+  <data name="Body care" xml:space="preserve"><value>Body care</value></data>
+  <data name="Carbohydrate" xml:space="preserve"><value>Carbohydrate</value></data>
+  <data name="Clear the search" xml:space="preserve"><value>Clear the search</value></data>
+  <data name="Close where you shop" xml:space="preserve"><value>Close where you shop</value></data>
+  <data name="FamilyHub may not use this device's location. Allow it in the device's settings, or type a town." xml:space="preserve"><value>FamilyHub may not use this device's location. Allow it in the device's settings, or type a town.</value></data>
+  <data name="Location is switched off on this device. Switch it on, or type a town." xml:space="preserve"><value>Location is switched off on this device. Switch it on, or type a town.</value></data>
+  <data name="Your location could not be found. Type a town." xml:space="preserve"><value>Your location could not be found. Type a town.</value></data>
+  <data name="Fat" xml:space="preserve"><value>Fat</value></data>
+  <data name="Fibre" xml:space="preserve"><value>Fibre</value></data>
+  <data name="Protein" xml:space="preserve"><value>Protein</value></data>
+  <data name="Salt" xml:space="preserve"><value>Salt</value></data>
+  <data name="Pack" xml:space="preserve"><value>Pack</value></data>
+  <data name="of which saturated" xml:space="preserve"><value>of which saturated</value></data>
+  <data name="of which sugars" xml:space="preserve"><value>of which sugars</value></data>
+  <data name="Find shops there" xml:space="preserve"><value>Find shops there</value></data>
+  <data name="From the label, by Open Food Facts. Check the pack for allergies." xml:space="preserve"><value>From the label, by Open Food Facts. Check the pack for allergies.</value></data>
+  <data name="Typical values for this food, from USDA FoodData Central." xml:space="preserve"><value>Typical values for this food, from USDA FoodData Central.</value></data>
+  <data name="No nutrition data for this product." xml:space="preserve"><value>No nutrition data for this product.</value></data>
+  <data name="Loading nutrition..." xml:space="preserve"><value>Loading nutrition...</value></data>
+  <data name="Nutrition" xml:space="preserve"><value>Nutrition</value></data>
+  <data name="Fruit" xml:space="preserve"><value>Fruit</value></data>
+  <data name="Vegetables" xml:space="preserve"><value>Vegetables</value></data>
+  <data name="On offer" xml:space="preserve"><value>On offer</value></data>
+  <data name="Usual items" xml:space="preserve"><value>Usual items</value></data>
+  <data name="Kinds" xml:space="preserve"><value>Kinds</value></data>
+  <data name="Getting the rest of {0}'s products..." xml:space="preserve"><value>Getting the rest of {0}'s products...</value></data>
+  <data name="Getting {0}'s products. This takes a minute the first time." xml:space="preserve"><value>Getting {0}'s products. This takes a minute the first time.</value></data>
+  <data name="Loading the shelves..." xml:space="preserve"><value>Loading the shelves...</value></data>
+  <data name="The shelves could not be loaded." xml:space="preserve"><value>The shelves could not be loaded.</value></data>
+  <data name="The shelves could not be loaded. Trying again..." xml:space="preserve"><value>The shelves could not be loaded. Trying again...</value></data>
+  <data name="No shop was found there. Try a town or a postcode." xml:space="preserve"><value>No shop was found there. Try a town or a postcode.</value></data>
+  <data name="Nothing found at {0}" xml:space="preserve"><value>Nothing found at {0}</value></data>
+  <data name="Nothing here today." xml:space="preserve"><value>Nothing here today.</value></data>
+  <data name="One less: {0}" xml:space="preserve"><value>One less: {0}</value></data>
+  <data name="One more: {0}" xml:space="preserve"><value>One more: {0}</value></data>
+  <data name="Prices" xml:space="preserve"><value>Prices</value></data>
+  <data name="Prices and photos from Árfigyelő, {0}" xml:space="preserve"><value>Prices and photos from Árfigyelő, {0}</value></data>
+  <data name="Search {0}" xml:space="preserve"><value>Search {0}</value></data>
+  <data name="Searching..." xml:space="preserve"><value>Searching...</value></data>
+  <data name="See all" xml:space="preserve"><value>See all</value></data>
+  <data name="See all: {0}" xml:space="preserve"><value>See all: {0}</value></data>
+  <data name="See the products and prices of the shops there, and what your list costs." xml:space="preserve"><value>See the products and prices of the shops there, and what your list costs.</value></data>
+  <data name="Shops near you" xml:space="preserve"><value>Shops near you</value></data>
+  <data name="Shops near {0}" xml:space="preserve"><value>Shops near {0}</value></data>
+  <data name="The family's shops" xml:space="preserve"><value>The family's shops</value></data>
+  <data name="The search did not work. Try again." xml:space="preserve"><value>The search did not work. Try again.</value></data>
+  <data name="This product is no longer sold at your shops." xml:space="preserve"><value>This product is no longer sold at your shops.</value></data>
+  <data name="Town or postcode" xml:space="preserve"><value>Town or postcode</value></data>
+  <data name="Use my location" xml:space="preserve"><value>Use my location</value></data>
+  <data name="Where do you shop?" xml:space="preserve"><value>Where do you shop?</value></data>
+  <data name="before" xml:space="preserve"><value>before</value></data>
+  <data name="{0} is off the list" xml:space="preserve"><value>{0} is off the list</value></data>
+  <data name="{0} is on the list" xml:space="preserve"><value>{0} is on the list</value></data>
+  <data name="{0} lists no prices today. Choose another shop." xml:space="preserve"><value>{0} lists no prices today. Choose another shop.</value></data>
+  <data name="{0} on the list: {1}" xml:space="preserve"><value>{0} on the list: {1}</value></data>
+  <data name="{0} products at {1}" xml:space="preserve"><value>{0} products at {1}</value></data>
+  <data name="The list could not be changed. Try again." xml:space="preserve"><value>The list could not be changed. Try again.</value></data>
 </root>

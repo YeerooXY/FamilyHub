@@ -24,6 +24,9 @@
 
   /* Meaning */
   --fh-heart: #ff4d6d;
+  /* Product photos have a white ground, so their tile and the + on it are white in every theme (27 Dec 2026). */
+  --fh-photo: #fff;
+  --fh-photo-ink: #000;
   --fh-danger: #ff6b6b;
   --fh-warning: #ffc861;
   --fh-success: #4fd18b;

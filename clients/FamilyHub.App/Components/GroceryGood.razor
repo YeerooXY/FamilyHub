@@ -1,0 +1,76 @@
+@using static FamilyHub.App.Components.GroceryPriceModels
+@using static FamilyHub.App.Components.GroceryShopModels
+@* One product (27 Dec 2026): photo, price, how many are on the list, what is in it, and what it costs at the other shops. *@
+
+<article class="gro-good-page" aria-labelledby="gro-good-title">
+    <div class="gro-good-photo"><GroceryBack /><GroceryPhoto Product="@Good.Id" Has="Good.Picture" Large="true" /></div>
+    <div class="gro-good-main">
+        <h2 id="gro-good-title" class="gro-page-title" tabindex="-1">@Good.Name</h2>
+        <p class="gro-good-cost"><b>@Forints(Good.Price)</b>@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }
+            <span>@string.Join(", ", new[] { Measure(Good.Size, Language.Hungarian), UnitPrice(Good.UnitPrice, Good.Unit, Language.Hungarian) }.Where(part => part.Length > 0))</span></p>
+        <GroceryCount Id="gro-good" Class="gro-count-wide" Good="Good" Count="Host.CountOf(Good.Id)" Text="@L["Add to the list"].Value" />
+
+        @if (offers.Length > 1)
+        {
+            <h3 class="gro-heading">@L["Prices"]</h3>
+            <table class="gro-table"><tbody>
+                @foreach (var offer in offers)
+                {
+                    <tr @key="offer.Shop"><th scope="row">@ShopName(offer.Shop)</th><td>@if (offer.Was is { } before) { <s><span class="sr">@L["before"] </span>@Forints(before)</s> }@Forints(offer.Price)</td></tr>
+                }
+            </tbody></table>
+        }
+        @if (nutrition is { Source: not null, Values: { } values })
+        {
+            <table class="gro-table" aria-labelledby="gro-food">
+                <thead><tr><td><h3 class="gro-heading" id="gro-food">@L["Nutrition"]</h3></td><th scope="col">100 @nutrition.Per</th>@if (nutrition.Pack is { } pack) { <th scope="col">@L["Pack"]</th> }</tr></thead>
+                <tbody>
+                    @foreach (var (id, label, part) in Rows)
+                    {
+                        if (values.GetValueOrDefault(id) is not { } value) continue;
+                        <tr @key="id" data-part="@(part ? "true" : null)"><th scope="row">@L[label]</th><td>@Figure(value, id)</td>@if (nutrition.Pack is { } grams) { <td>@Figure(value * grams / 100, id)</td> }</tr>
+                    }
+                </tbody>
+            </table>
+            <p class="gro-hint">@(nutrition.Source == "label" ? L["From the label, by Open Food Facts. Check the pack for allergies."] : L["Typical values for this food, from USDA FoodData Central."])</p>
+        }
+        else if (loading) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading nutrition..."]</p> }
+        else if (Good.Shelf is not ("household" or "care")) { <p class="gro-hint">@L["No nutrition data for this product."]</p> }
+    </div>
+</article>
+<GroceryBar Items="Items" />
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public GroceryModels.Item[] Items { get; set; } = [];
+    [Parameter, EditorRequired] public Good Good { get; set; } = default!;
+
+    private static readonly (string Id, string Label, bool Part)[] Rows =
+    [
+        ("kcal", "Energy", false), ("fat", "Fat", false), ("saturated", "of which saturated", true), ("carbs", "Carbohydrate", false), ("sugar", "of which sugars", true),
+        ("fibre", "Fibre", false), ("protein", "Protein", false), ("salt", "Salt", false)
+    ];
+
+    private GoodOffer[] offers = [];
+    private FoodFacts? nutrition;
+    private bool loading = true;
+
+    private string ShopName(string id) => Host.Shops?.FirstOrDefault(shop => shop.Id == id)?.Chain ?? "";
+
+    private string Figure(double value, string id) => id == "kcal" ? $"{value:0}\u00a0kcal"
+        : Measure(value.ToString(value < 1 ? "0.##" : value < 100 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture) + "\u00a0g", Language.Hungarian);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var prices = Host.LoadGood(Good.Id);
+        var food = Host.LoadNutrition(Good.Id);
+        if (await prices is { } answer)
+        {
+            Good = Good with { Shelf = answer.Product.Shelf };
+            offers = answer.Offers.OrderBy(offer => offer.Price).ToArray();
+            StateHasChanged();
+        }
+        nutrition = await food;
+        loading = false;
+    }
+}

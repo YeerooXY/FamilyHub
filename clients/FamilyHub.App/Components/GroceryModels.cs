@@ -8,11 +8,13 @@ namespace FamilyHub.App.Components;
 // sorts items into aisles, reads recipe lines and web pages, and remembers what is at home; the app shows it and sends changes.
 public static partial class GroceryModels
 {
+    // Product is the one it was added as on the Shop screen, Count how many presses of + its amount is.
     public sealed record Item(
         string Id, string Name, string Amount, string Aisle,
         [property: JsonPropertyName("added_by")] string AddedBy, bool Done, long Created,
         [property: JsonPropertyName("done_at")] long? DoneAt,
-        [property: JsonPropertyName("done_by")] string? DoneBy = null);
+        [property: JsonPropertyName("done_by")] string? DoneBy = null,
+        string? Product = null, int Count = 0, bool Picture = false);
 
     public sealed record ListResponse(long Revision, bool Changed, Item[]? Items, Shopper[]? Shoppers = null, Ask[]? Asks = null, string[]? Usual = null);
 

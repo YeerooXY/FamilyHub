@@ -47,6 +47,13 @@ public static class PlayerScreen
         {
             activity.RequestedOrientation = playing ? Android.Content.PM.ScreenOrientation.SensorLandscape
                 : Portrait ? Android.Content.PM.ScreenOrientation.SensorPortrait : Android.Content.PM.ScreenOrientation.Unspecified;
+            // The film also gets the strip beside the camera, as on the iPhone (owner, 27 Dec 2026).
+            FillWindow(playing);
+            if (OperatingSystem.IsAndroidVersionAtLeast(28) && window.Attributes is { } attributes)
+            {
+                attributes.LayoutInDisplayCutoutMode = playing ? Android.Views.LayoutInDisplayCutoutMode.ShortEdges : Android.Views.LayoutInDisplayCutoutMode.Default;
+                window.Attributes = attributes;
+            }
             var bars = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);
             if (bars is null) return;
             if (playing)
@@ -65,10 +72,7 @@ public static class PlayerScreen
                 foreach (var scene in UIKit.UIApplication.SharedApplication.ConnectedScenes)
                     if (scene is UIKit.UIWindowScene { KeyWindow.RootViewController: { } root }) root.SetNeedsUpdateOfSupportedInterfaceOrientations();
             if (Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Page is not { } page) return;
-            // MAUI keeps the page clear of the camera and the home bar, which left a frame around the film, on the phone and on a mirrored
-            // TV (owner, 26 Dec 2026). A film gets the whole screen; the page keeps its controls clear itself.
-            if (page is Microsoft.Maui.Controls.ContentPage { Content: Microsoft.Maui.Controls.Layout layout })
-                layout.SafeAreaEdges = playing ? Microsoft.Maui.SafeAreaEdges.None : Microsoft.Maui.SafeAreaEdges.Default;
+            FillWindow(playing);
             var ios = page.On<Microsoft.Maui.Controls.PlatformConfiguration.iOS>();
             Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.Page.SetPrefersStatusBarHidden(ios, playing
                 ? Microsoft.Maui.Controls.PlatformConfiguration.iOSSpecific.StatusBarHiddenMode.True
@@ -76,4 +80,14 @@ public static class PlayerScreen
         });
 #endif
     }
+
+#if ANDROID || IOS
+    // MAUI keeps the page clear of the camera and the home bar, which left a frame around the film, on the phone and on a mirrored
+    // TV (owner, 26 Dec 2026). A film gets the whole screen; the page keeps its controls clear itself.
+    private static void FillWindow(bool playing)
+    {
+        if (Microsoft.Maui.Controls.Application.Current?.Windows.FirstOrDefault()?.Page is Microsoft.Maui.Controls.ContentPage { Content: Microsoft.Maui.Controls.Layout layout })
+            layout.SafeAreaEdges = playing ? Microsoft.Maui.SafeAreaEdges.None : Microsoft.Maui.SafeAreaEdges.Default;
+    }
+#endif
 }

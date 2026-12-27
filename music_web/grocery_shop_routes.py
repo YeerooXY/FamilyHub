@@ -1,0 +1,191 @@
+"""The Shop screen over HTTP (27 Dec 2026): a shop's shelves, a product's page and picture, and how many of it are on the list.
+
+Everything comes from the price cache; a picture is fetched from the price tracker the first time someone sees it."""
+import hashlib
+import os
+import secrets
+import threading
+import time
+
+from flask import g, jsonify, request, send_file
+
+from . import public_fetch
+from .groceries_aisles import fold
+from .grocery_nutrition import Nutrition, fetch_food
+from .grocery_prices import PICTURES, match
+from .grocery_shelves import BASICS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, label, list_name, offers, search, usual_first, view
+from .recipe_pictures import PictureError, RecipePictures
+from .state import state_path
+
+MAX_COUNT, LONG = 99, 60
+SMALL = "scale=320:320:force_original_aspect_ratio=decrease"
+LARGE = "scale='min(800,iw)':'min(800,ih)':force_original_aspect_ratio=decrease"
+
+
+class ProductPictures:
+    """Product photos in two sizes, named by the product. They can be fetched again, so no backup holds them."""
+
+    def __init__(self, folder, prices, resources, fetch):
+        self.folder, self.prices, self.fetch = folder, prices, fetch
+        self.converter, self.slots = RecipePictures(folder, resources), threading.BoundedSemaphore(4)
+
+    def path(self, id, small):
+        return self.folder / f"{hashlib.sha256(id.encode()).hexdigest()}{'-s' if small else ''}.jpg"
+
+    def get(self, id, small):
+        """The file of a picture, or None when the tracker has none."""
+        path = self.path(id, small)
+        if path.is_file():
+            return path
+        product = self.prices.anywhere([id]).get(id)
+        if not product or not product["picture"].startswith(PICTURES):
+            return None
+        with self.slots:
+            if path.is_file():
+                return path
+            try:
+                data = self.fetch(product["picture"], 6 * 1024 * 1024, accept="image/jpeg,image/png,image/webp", seconds=10)[2]
+                large = self.converter._convert(data, LARGE)
+                self.folder.mkdir(parents=True, exist_ok=True)
+                for picture, target in ((self.converter._convert(large, SMALL), self.path(id, True)), (large, self.path(id, False))):
+                    temporary = target.with_suffix("." + secrets.token_hex(8) + ".tmp")
+                    try:
+                        temporary.write_bytes(picture)
+                        os.replace(temporary, target)
+                    finally:
+                        temporary.unlink(missing_ok=True)
+            except public_fetch.Status as error:
+                if error.code in (404, 410):
+                    self.prices.drop_picture(id)  # the tracker names a picture it does not have
+                return None
+            except (*public_fetch.ERRORS, PictureError):
+                return None
+        return path
+
+
+def register(app, cfg, groceries, prices, refresher, choices, shop_view, resources, require_family, body, api_error, fresh):
+    pictures = ProductPictures(state_path(cfg, ".grocery-pictures"), prices, resources, cfg.get("GROCERY_PICTURE_FETCH", public_fetch.fetch))
+    nutrition = Nutrition(prices, cfg.get("GROCERY_FOOD_FETCH", fetch_food))
+    app.extensions.update(grocery_pictures=pictures, grocery_nutrition=nutrition)
+
+    def find_shop(id):
+        found = prices.branches(ids=[id[:40]])
+        if not found:
+            raise api_error("This shop is no longer in the price list. Choose another one.", 404)
+        if id not in choices.shops() and prices.visit([id]):
+            refresher.start()
+        return shop_view(found[0], prices.fetched())
+
+    def answer(shop, **more):
+        return fresh(jsonify(shop=shop, fetching=not shop["ready"] and not shop["empty"] and not refresher.failed, failed=refresher.failed, **more))
+
+    def usual(kinds, products):
+        """What the family buys most, as this shop sells it, or None before anything was bought."""
+        by_id, remembered, found = {product["id"]: product for product in products}, choices.all(), {}
+        for name in groceries.bought(40):
+            group, product = match(name, "", remembered.get(fold(name)))
+            chosen = by_id.get(product) if product else next(iter(usual_first(kinds.get(group, []), group)), None) if group else None
+            if chosen:
+                found.setdefault(chosen["id"], chosen)
+        return list(found.values())
+
+    @app.get("/api/groceries/shop/<shop_id>")
+    def grocery_shelves(shop_id):
+        """The first products of every shelf of one branch."""
+        require_family()
+        shop = find_shop(shop_id)
+        products = prices.all(shop["id"])
+        kinds, shelves = by_kind(products), []
+
+        def shelf(id, found, total):
+            if found:
+                shelves.append({"id": id, "count": total, "products": [view(product) for product in found]})
+        bought = usual(kinds, products)
+        if len(bought) < 3:  # too few for a shelf of their own
+            basics = [entry for group in BASICS for entry in usual_first(kinds.get(group, []), group)[:1]]
+            bought = list({product["id"]: product for product in [*bought, *basics]}.values())
+            shelf("basics", bought[:12], len(bought))
+        else:
+            shelf("usual", bought[:20], len(bought))
+        reduced = offers(products, 1000)
+        shelf("offers", reduced[:12], len(reduced))
+        for id, (_, groups) in SHELVES.items():
+            shelf(id, front(kinds, groups), sum(len(kinds.get(group, [])) for group in groups))
+        aisles = [{"id": id, "picture": next((product["id"] for product in front(kinds, groups, 4) if product["picture"]), None)}
+                  for id, (_, groups) in SHELVES.items() if any(group in kinds for group in groups)]
+        return answer(shop, aisles=aisles, shelves=shelves)
+
+    @app.get("/api/groceries/shop/<shop_id>/aisles/<aisle>")
+    def grocery_shelf(shop_id, aisle):
+        """One aisle: its kinds of products, and the products of one kind or a mix of all."""
+        require_family()
+        if aisle not in SHELVES and aisle != "offers":
+            raise api_error("Unknown aisle.", 404)
+        shop, kind = find_shop(shop_id), request.args.get("kind", type=int)
+        products = prices.all(shop["id"])
+        if aisle == "offers":
+            return answer(shop, id=aisle, kinds=[], products=[view(product) for product in offers(products, LONG)])
+        kinds, groups = by_kind(products), SHELVES[aisle][1]
+        found = usual_first(kinds.get(kind, []), kind)[:2 * LONG] if kind in groups else front(kinds, groups, LONG)
+        return answer(shop, id=aisle, kinds=[{"id": group, "label": label(group)} for group in groups if group in kinds], products=[view(product) for product in found])
+
+    @app.get("/api/groceries/shop/<shop_id>/search")
+    def grocery_shop_search(shop_id):
+        require_family()
+        shop = find_shop(shop_id)
+        return answer(shop, products=[view(product) for product in search(prices.all(shop["id"]), request.args.get("q", "")[:60], LONG)])
+
+    def find_product(id):
+        product = prices.anywhere([id[:40]]).get(id)
+        if not product:
+            raise api_error("This product is no longer sold at your shops.", 404)
+        return product
+
+    @app.get("/api/groceries/products/<id>")
+    def grocery_product(id):
+        """One product with its price at each of the shops asked for."""
+        require_family()
+        product, shops = find_product(id), app.extensions["grocery_shops_asked"]()
+        found = {entry["shop"]: view(entry) for entry in prices.product(shops, id)}
+        shown = view(product)
+        return fresh(jsonify(product=shown | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])},
+                             offers=[{"shop": shop, **{key: found[shop][key] for key in ("price", "was", "unit_price")}} for shop in shops if shop in found]))
+
+    @app.get("/api/groceries/products/<id>/nutrition")
+    def grocery_product_nutrition(id):
+        require_family()
+        return fresh(jsonify(nutrition.of(find_product(id))))
+
+    @app.get("/api/groceries/products/<id>/picture")
+    def grocery_product_picture(id):
+        require_family()
+        path = pictures.get(id[:40], request.args.get("small") == "1")
+        if path is None:
+            raise api_error("Picture not found.", 404)
+        return send_file(path, mimetype="image/jpeg")
+
+    @app.put("/api/groceries/products/<id>")
+    def grocery_product_count(id):
+        """Puts so many of a product on the list, or takes it off with 0. The number is the whole amount, so a repeated or late request does no harm."""
+        require_family()
+        count = body(limit=256).get("count")
+        if type(count) is not int or not 0 <= count <= MAX_COUNT:
+            raise api_error("Choose an amount from 0 to 99.")
+        product = find_product(id)
+        aisle = SHELVES[SHELF_OF.get(product["category"], "pantry")][0]
+        revision, item = groceries.set_product(id, list_name(product), amount_for(product, count) if count else None, aisle, g.user)
+        if count and item is None:
+            raise api_error("The list is full. Clear the items in the basket first.", 409)
+        return fresh(jsonify(revision=revision, item=item and mark([item])[0]))
+
+    def mark(items):
+        """Adds to each item the product it stands for, how many presses of + its amount is, and whether there is a photo."""
+        remembered = choices.all()
+        meant = {item["id"]: (remembered.get(fold(item["name"])) or {}).get("product") for item in items}
+        known = prices.anywhere({id for id in meant.values() if id}) if any(meant.values()) else {}
+        for item in items:
+            if product := known.get(meant[item["id"]]):
+                item.update(product=product["id"], count=count_of(product, item["amount"]), picture=bool(product["picture"]))
+        return items
+
+    return mark

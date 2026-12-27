@@ -8,10 +8,10 @@ namespace FamilyHub.App.Components;
 public static class GroceryPriceModels
 {
     // Updated is when this shop's prices were read, in seconds. Empty: the shop lists nothing today and no older prices are kept.
-    public sealed record Shop(string Id, string Chain, string City, string Address, bool Ready, long? Updated = null, bool Empty = false);
+    public sealed record Shop(string Id, string Chain, string City, string Address, bool Ready, long? Updated = null, bool Empty = false, double? Distance = null);
 
     public sealed record Offer(
-        int Cost, string Product, string Name, [property: JsonPropertyName("unit_price")] double UnitPrice, string Unit, string? For);
+        int Cost, string Product, string Name, [property: JsonPropertyName("unit_price")] double UnitPrice, string Unit, string? For, bool Picture = false);
 
     public sealed record ShopTotal(string Shop, int Total, string[] Missing);
     public sealed record Pair(string[] Shops, int Total, int Saves, string[] Missing, string[] Second);
@@ -53,7 +53,8 @@ public static class GroceryPriceModels
 
     private static readonly NumberFormatInfo Grouped = new() { NumberGroupSeparator = "\u00a0", NumberGroupSizes = [3] };
 
-    public static string UnitPrice(double? value, string? unit) => value is { } price && unit is { Length: > 0 } ? $"{Forints(price)}/{unit}" : "";
+    public static string UnitPrice(double? value, string? unit, bool hungarian) =>
+        value is { } price && unit is { Length: > 0 } ? $"{Forints(price)}/{(unit == "db" && !hungarian ? "pc" : unit)}" : "";
 
     // The shop an item is bought at when the list is sorted for these shops: the cheapest of them, the first one on a tie.
     public static string? BuyAt(IReadOnlyDictionary<string, Offer>? offers, IReadOnlyList<string> shops) =>

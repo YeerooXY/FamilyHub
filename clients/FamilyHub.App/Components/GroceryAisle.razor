@@ -1,0 +1,56 @@
+@using static FamilyHub.App.Components.GroceryShopModels
+@* One aisle of the chosen shop: its kinds of products to choose from, and the products. *@
+
+<GroceryBack />
+<h2 id="gro-shelf-title" class="gro-page-title" tabindex="-1">@L[ShelfLabel(Id)]</h2>
+@if (kinds.Length > 1)
+{
+    <div class="gro-kinds" role="group" aria-label="@L["Kinds"].Value">
+        @KindButton(0, L["All"].Value)
+        @foreach (var kind in kinds) { @KindButton(kind.Id, Named(kind.Label, Language.Hungarian)) }
+    </div>
+}
+@if (Host.AisleOf(Id) is { } goods)
+{
+    <ul class="gro-grid">
+        @foreach (var good in goods.Products) { <GroceryCard @key="good.Id" Id="@($"gro-in-{good.Id}")" Good="good" /> }
+    </ul>
+    @if (goods.Products.Length == 0) { <p class="gro-empty">@L["Nothing here today."]</p> }
+}
+else if (failed)
+{
+    <p class="gro-empty" role="status">@L["The shelves could not be loaded."]</p>
+    <button id="gro-aisle-retry" type="button" class="gro-back" @onclick="Load">@L["Try again"]</button>
+}
+else { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the shelves..."]</p> }
+<GroceryBar Items="Items" />
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public GroceryModels.Item[] Items { get; set; } = [];
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private bool failed;
+    private Kind[] kinds = [];
+
+    private RenderFragment KindButton(int id, string label) => @<button @key="id" id="@($"gro-kind-{id}")" type="button" aria-pressed="@(Host.Kinds.GetValueOrDefault(Id) == id ? "true" : "false")" @onclick="() => Choose(id)">@label</button>;
+
+    protected override Task OnInitializedAsync()
+    {
+        kinds = Host.AisleOf(Id)?.Kinds ?? [];
+        return Load();
+    }
+
+    private async Task Load()
+    {
+        failed = false;
+        failed = !await Host.LoadAisle(Id);
+        kinds = Host.AisleOf(Id)?.Kinds ?? kinds;
+    }
+
+    private Task Choose(int kind)
+    {
+        Host.Kinds[Id] = kind;
+        return Load();
+    }
+}

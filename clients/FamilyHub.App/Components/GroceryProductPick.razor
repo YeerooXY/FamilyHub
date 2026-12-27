@@ -21,11 +21,11 @@
         }
         @foreach (var group in answer!.Groups)
         {
-            @Option($"group:{group.Group}", L["Any {0}", Language.Hungarian ? group.Label.Hu : group.Label.En].Value, L["Cheapest at each shop"].Value, group.Cost, UnitPrice(group.UnitPrice, group.Unit))
+            @Option($"group:{group.Group}", L["Any {0}", Language.Hungarian ? group.Label.Hu : group.Label.En].Value, L["Cheapest at each shop"].Value, group.Cost, UnitPrice(group.UnitPrice, group.Unit, Language.Hungarian))
         }
         @foreach (var product in answer.Products)
         {
-            @Option($"product:{product.Product}", product.Name, ShopName(Prices, product.Shop), product.Cost, UnitPrice(product.UnitPrice, product.Unit))
+            @Option($"product:{product.Product}", product.Name, ShopName(Prices, product.Shop), product.Cost, UnitPrice(product.UnitPrice, product.Unit, Language.Hungarian))
         }
         @if (search.Trim().Length > 0 && answer.Groups.Length + answer.Products.Length == 0)
         {

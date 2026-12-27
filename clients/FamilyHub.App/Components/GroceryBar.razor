@@ -1,0 +1,21 @@
+@using static FamilyHub.App.Components.GroceryModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* What is on the list and what it costs at this shop, at the window's lower edge while someone fills it. *@
+
+@if (Items.Where(item => !item.Done).ToArray() is { Length: > 0 } items)
+{
+    <div class="gro-bar">
+        <button id="gro-bar" type="button" @onclick="Host.OpenList">
+            <span>@(items.Length == 1 ? L["1 item"] : L["{0} items", items.Length])</span>
+            @if (Total is { } total) { <span class="gro-bar-total">@Forints(total)</span> }
+        </button>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Item[] Items { get; set; } = [];
+
+    private int? Total => Host.Shop is { } shop && Host.Prices?.Totals.FirstOrDefault(total => total.Shop == shop.Id) is { Total: > 0 } entry ? entry.Total : null;
+}

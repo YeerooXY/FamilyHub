@@ -17,8 +17,10 @@ from urllib.request import Request, urlopen
 
 from .groceries_aisles import fold, format_amount, parse_amount
 from .grocery_groups import GROUPS, TINNED, guess_group
+from .grocery_shelves import BASICS
 
 SOURCE = "https://arfigyelo.gvh.hu/api/"
+PICTURES = "https://cdnarfigyeloprodweu.azureedge.net/"
 PAGE, DAY = 100, 24 * 3600
 MAX_AGE, RETRY, PAUSE = 20 * 3600, 1800, 0.15
 AGAIN, KEEP, EMPTY = 3 * 3600, 14 * DAY, 12
@@ -30,6 +32,10 @@ MEASURES = {"cup": 200, "cups": 200, "bogre": 200, "gerezd": 5, "clove": 5, "clo
 TINS = {"tin", "tins", "can", "cans", "konzerv"}
 PIECES = TINS | {"", "db", "pcs", "piece", "pieces", "csomag", "doboz", "pack", "packs", "fej", "szal", "csokor", "uveg", "tasak", "zacsko", "tabla", "pohar",
                  "head", "heads", "jar", "jars", "stick", "sticks", "szem"}
+FIELDS = "id, category, name, search, pack, unit, loose, price, unit_price, picture, was"
+# A branch near someone is read for three days after they last looked, the twelve latest at most.
+VISIT, VISITS = 3 * DAY, 12
+ONE_PRICE = {"Aldi", "Lidl", "Penny"}
 log = logging.getLogger(__name__)
 
 
@@ -41,22 +47,23 @@ def fetch_json(path, **query):
 
 def tidy(name):
     """Tracker names as people read them: no stray commas, codes or capitals ('TESCO TEJFÖL 12% QQ')."""
-    name = re.sub(r"\bQQ\b|^\d+\.\s", "", " ".join(re.sub(r'[\\"¨„”]', "", name).split())).replace(" ,", ",")
-    name = re.sub(r",(?=[^\s\d])", ", ", name).strip(" ,.")
+    name = re.sub(r"\bQQ\b|^\d+\.\s", "", " ".join(re.sub(r'[\\"¨„”*]', "", name).split())).replace(" ,", ",")
+    name = re.sub(r",(?=[^\s\d])", ", ", re.sub(r",(?:\s*,)+", ",", name)).strip(" ,.")
+    name = re.sub(r"(\d)\s?(kg|dkg|g|l|ml|cl|dl|db|lap)\b", lambda found: f"{found[1]} {found[2].lower()}", name, flags=re.IGNORECASE)
     letters = [letter for letter in name if letter.isalpha()]
     if letters and sum(letter.isupper() for letter in letters) > 0.7 * len(letters):
         name = name.capitalize()
-    return name
+    return re.sub(r"\bs-budget\b", "S-Budget", name[:1].upper() + name[1:], flags=re.IGNORECASE)
 
 
-# Meat, fish, fruit and vegetables: a one-kilo entry there is a price per kilo, unless its name says "1 kg".
-FRESH = {*range(15, 22), *range(28, 46), 64, 85, 86, 87, 91, 92, 97, 118, 119}
+# Meat, fish, cheese, cold cuts, fruit and vegetables: a one-kilo entry there is a price per kilo, unless its name says "1 kg".
+FRESH = {10, *range(15, 22), *range(24, 46), 64, *range(85, 94), 97, *range(105, 116), 118, 119}
 
 
 def is_loose(name, unit, pack, category):
     """Sold by weight at the counter or the scales, so half a kilo costs half."""
     folded = fold(name)
-    return unit == "kg" and pack == 1 and ("ledig" in folded or category in FRESH and not re.search(r"\b1\s*kg", folded))
+    return unit == "kg" and pack == 1 and ("ledig" in folded or category in FRESH and not re.search(r"\b(?:1\s*kg|1000\s*g)", folded))
 
 
 def read_product(raw, category):
@@ -73,8 +80,13 @@ def read_product(raw, category):
     if best["amount"] <= 0:
         return None
     unit = (raw.get("unit") or "db").lower()
-    name = tidy(raw["name"])
-    return (raw["id"], category, name, fold(name), pack, unit, int(is_loose(raw["name"], unit, pack, category)), best["amount"], best["unitAmount"])
+    name, loose = tidy(raw["name"]), is_loose(raw["name"], unit, pack, category)
+    if loose:
+        name = re.sub(r"[\s,/]*\b(?:(?:1\s*)?kg|l[eé]dig|kimért)$", "", re.sub(r"[\s,/]*\b(?:1\s*)?kg$", "", name)) or name  # its price already says "a kilo"
+    usual = kinds["NORMAL"]["amount"] if "NORMAL" in kinds else 0
+    picture = raw.get("imageUrl") or ""
+    return (raw["id"], category, name, fold(name), pack, unit, int(loose), best["amount"], best["unitAmount"],
+            picture if picture.startswith(PICTURES) else "", usual if usual > best["amount"] else None)
 
 
 class PriceStore:
@@ -87,7 +99,17 @@ class PriceStore:
             db.execute("CREATE TABLE IF NOT EXISTS products (shop TEXT NOT NULL, id TEXT NOT NULL, category INTEGER NOT NULL, name TEXT NOT NULL, search TEXT NOT NULL, "
                        "pack REAL NOT NULL, unit TEXT NOT NULL, loose INTEGER NOT NULL, price REAL NOT NULL, unit_price REAL NOT NULL, PRIMARY KEY (shop, id))")
             db.execute("CREATE INDEX IF NOT EXISTS products_by_group ON products (shop, category)")
+            db.execute("CREATE INDEX IF NOT EXISTS products_by_id ON products (id)")
             db.execute("CREATE TABLE IF NOT EXISTS fetched (name TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS coordinates (id TEXT PRIMARY KEY, lat REAL, lon REAL)")
+            db.execute("CREATE TABLE IF NOT EXISTS visits (shop TEXT PRIMARY KEY, at REAL NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS borrowed (shop TEXT PRIMARY KEY)")
+            if "picture" not in {row[1] for row in db.execute("PRAGMA table_info(products)")}:  # 27 Dec 2026: read again for them, with the prices kept
+                db.execute("ALTER TABLE products ADD COLUMN picture TEXT NOT NULL DEFAULT ''")
+                db.execute("ALTER TABLE products ADD COLUMN was REAL")
+                db.execute("INSERT OR IGNORE INTO borrowed SELECT name FROM fetched WHERE name != 'branches'")
+            if not db.execute("SELECT 1 FROM coordinates LIMIT 1").fetchone():
+                db.execute("DELETE FROM fetched WHERE name = 'branches'")  # a list of branches from before their places were kept
 
     @contextmanager
     def connect(self):
@@ -113,7 +135,6 @@ class PriceStore:
         if not rows:
             raise ValueError("The price tracker listed no shops")
         with self.lock, self.connect() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS coordinates (id TEXT PRIMARY KEY, lat REAL, lon REAL)")
             db.execute("DELETE FROM coordinates")
             db.executemany("INSERT OR REPLACE INTO coordinates VALUES (?, ?, ?)",
                            [(s["uuid"], s["location"]["latitude"], s["location"]["longitude"])
@@ -123,13 +144,52 @@ class PriceStore:
             db.execute("INSERT OR REPLACE INTO fetched VALUES ('branches', ?)", (int(time.time()),))
 
     def nearby(self, lat, lon):
-        import math
+        """Every branch with a known place as (metres, id), the nearest first."""
         with self.lock, self.connect() as db:
-            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='coordinates'").fetchone():
-                return []
-            distances = [((y-lat)**2 + ((x-lon)*math.cos(math.radians(lat)))**2, key)
-                         for key,y,x in db.execute("SELECT id,lat,lon FROM coordinates WHERE lat IS NOT NULL AND lon IS NOT NULL")]
-        return self.branches(ids=[key for _,key in sorted(distances)[:20]]) if distances else []
+            places = db.execute("SELECT id, lat, lon FROM coordinates WHERE lat IS NOT NULL AND lon IS NOT NULL").fetchall()
+        return sorted((round(111_320 * math.hypot(y - lat, (x - lon) * math.cos(math.radians(lat)))), id) for id, y, x in places)
+
+    def centre(self, text):
+        """The middle of the branches in a town, postcode or street: (lat, lon), or None when there is none."""
+        ids = [shop["id"] for shop in self.branches(search=text, limit=2000)]
+        with self.lock, self.connect() as db:
+            places = [place for id in ids for place in db.execute("SELECT lat, lon FROM coordinates WHERE id = ? AND lat IS NOT NULL AND lon IS NOT NULL", (id,))]
+        # The middle one of each, so a namesake at the other end of the country does not pull the place away.
+        return tuple(sorted(values)[len(values) // 2] for values in zip(*places)) if places else None
+
+    def visit(self, ids):
+        """Branches someone looks at from where they are now: read like the family's own while they are of use.
+        False when all of them were noted within the hour."""
+        now = time.time()
+        with self.lock, self.connect() as db:
+            recent = {row[0] for row in db.execute("SELECT shop FROM visits WHERE at > ?", (now - 3600,))}
+            if recent.issuperset(ids):
+                return False
+            db.executemany("INSERT OR REPLACE INTO visits VALUES (?, ?)", [(id, now - place / 1000) for place, id in enumerate(ids)])
+            db.execute("DELETE FROM visits WHERE at < ?", (now - VISIT,))
+            for id in ids:
+                self._borrow(db, id)
+        return True
+
+    def visited(self):
+        with self.lock, self.connect() as db:
+            return [row[0] for row in db.execute("SELECT shop FROM visits WHERE at > ? ORDER BY at DESC LIMIT ?", (time.time() - VISIT, VISITS))]
+
+    def _borrow(self, db, shop):
+        """A branch that was never read shows another one's prices until it is, where a chain has one price list for all."""
+        row = db.execute("SELECT chain FROM branches WHERE id = ?", (shop,)).fetchone()
+        if row is None or row[0] not in ONE_PRICE or db.execute("SELECT 1 FROM fetched WHERE name = ?", (shop,)).fetchone():
+            return
+        other = db.execute("SELECT name, at FROM fetched JOIN branches ON branches.id = name WHERE chain = ? ORDER BY at DESC LIMIT 1", row).fetchone()
+        if other:
+            db.execute("DELETE FROM products WHERE shop = ?", (shop,))
+            db.execute(f"INSERT INTO products (shop, {FIELDS}) SELECT ?, {FIELDS} FROM products WHERE shop = ?", (shop, other[0]))
+            db.execute("INSERT INTO fetched VALUES (?, ?)", (shop, other[1]))
+            db.execute("INSERT OR IGNORE INTO borrowed VALUES (?)", (shop,))
+
+    def borrowed(self):
+        with self.lock, self.connect() as db:
+            return {row[0] for row in db.execute("SELECT shop FROM borrowed")}
 
     def branches(self, ids=None, search="", limit=20):
         with self.lock, self.connect() as db:
@@ -153,13 +213,36 @@ class PriceStore:
         with self.lock, self.connect() as db:
             db.execute("DELETE FROM products WHERE shop = ?", (shop,))
             db.execute("DELETE FROM fetched WHERE name = ?", (shop,))
-            db.executemany("INSERT OR REPLACE INTO products VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(shop, *row) for row in rows])
+            db.execute("DELETE FROM borrowed WHERE shop = ?", (shop,))
+            self._insert(db, shop, rows)
             if rows:
                 db.execute("INSERT INTO fetched VALUES (?, ?)", (shop, int(time.time())))
 
     @staticmethod
+    def _insert(db, shop, rows):
+        db.executemany(f"INSERT OR REPLACE INTO products (shop, {FIELDS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(shop, *row) for row in rows])
+
+    def add_products(self, shop, rows):
+        """The first part of a branch that is being read for the first time; its prices count once all of it is here."""
+        with self.lock, self.connect() as db:
+            self._insert(db, shop, rows)
+
+    @staticmethod
     def _product(row):
-        return dict(zip(("shop", "id", "category", "name", "pack", "unit", "loose", "price", "unit_price"), row))
+        return dict(zip(("shop", *FIELDS.split(", ")), row))
+
+    def all(self, shop):
+        return self._select([shop], "1", [], 20000)
+
+    def anywhere(self, ids):
+        """{id: product} as any branch lists it, for a product that the shops at hand may not sell."""
+        with self.lock, self.connect() as db:
+            rows = db.execute(f"SELECT shop, {FIELDS} FROM products WHERE id IN ({','.join('?' * len(ids))})", list(ids)).fetchall()
+        return {product["id"]: product for product in map(self._product, rows)}
+
+    def drop_picture(self, id):
+        with self.lock, self.connect() as db:
+            db.execute("UPDATE products SET picture = '' WHERE id = ?", (id,))
 
     def group(self, shops, category):
         return self._select(shops, "category = ?", [category])
@@ -175,18 +258,21 @@ class PriceStore:
         if not shops:
             return []
         with self.lock, self.connect() as db:
-            rows = db.execute(f"SELECT shop, id, category, name, pack, unit, loose, price, unit_price FROM products WHERE shop IN ({','.join('?' * len(shops))}) "
+            rows = db.execute(f"SELECT shop, {FIELDS} FROM products WHERE shop IN ({','.join('?' * len(shops))}) "
                               f"AND {where} ORDER BY price LIMIT ?", [*shops, *values, limit]).fetchall()
         return [self._product(row) for row in rows]
 
 
-def read_branch(fetch, shop, categories, pause=PAUSE):
+def read_branch(fetch, shop, categories, pause=PAUSE, partly=None):
     """Everything one branch sells in the tracker, a page at a time with a short pause between requests.
 
     The tracker lists some chains only at the shops that are open that day: on 24 Dec 2026 the one Spar with prices was
     at the airport. A branch with nothing in the first groups (milk, butter, eggs) is not asked for the other hundred."""
-    rows = {}
+    rows, told = {}, 0
     for number, category in enumerate(categories):
+        if partly and number % 5 == 4 and len(rows) > told:
+            partly(list(rows.values())[told:])
+            told = len(rows)
         if number == EMPTY and not rows:
             break
         offset = 0
@@ -308,7 +394,7 @@ def price_item(store, shops, name, amount, choice):
         total = round(total)
         if product["shop"] not in best or total < best[product["shop"]]["cost"]:
             best[product["shop"]] = {"cost": total, "product": product["id"], "name": product["name"], "unit_price": round(product["unit_price"], 1),
-                                     "unit": product["unit"], "for": assumed(product, need, group)}
+                                     "unit": product["unit"], "for": assumed(product, need, group), "picture": bool(product["picture"])}
     return best
 
 
@@ -358,7 +444,9 @@ class Refresher:
 
     def due(self, now=None):
         now, fetched = now or time.time(), self.store.fetched()
-        return [shop for shop in self.chosen() if now - fetched.get(shop, 0) > MAX_AGE and now >= self.later.get(shop, 0)]
+        borrowed = self.store.borrowed()
+        shops = [shop for shop in dict.fromkeys(self.chosen()) if (now - fetched.get(shop, 0) > MAX_AGE or shop in borrowed) and now >= self.later.get(shop, 0)]
+        return sorted(shops, key=lambda shop: shop in fetched)  # one without any prices first
 
     def keep(self, shop, rows):
         """Saves what a branch listed. One that is closed today lists nothing or next to nothing, so its last prices stay
@@ -379,12 +467,15 @@ class Refresher:
 
     def run_once(self):
         """Reads every branch that is due. A failure keeps the prices already here."""
-        self.failed = False
-        for shop in self.due():
+        self.failed, tried = False, set()
+        while shop := next((shop for shop in self.due() if shop not in tried), None):  # one that was chosen meanwhile does not wait for the rest
+            tried.add(shop)
             try:
                 if self.categories is None:
-                    self.categories = sorted(set(leaf_categories(self.fetch("categories"))))
-                self.keep(shop, read_branch(self.fetch, shop, self.categories, self.pause))
+                    # What most lists hold comes first, so a branch read for the first time soon has something to show.
+                    self.categories = sorted(set(leaf_categories(self.fetch("categories"))), key=lambda id: (BASICS.index(id) if id in BASICS else len(BASICS), id))
+                partly = None if self.store.held(shop)[0] else lambda rows, shop=shop: self.store.add_products(shop, rows)
+                self.keep(shop, read_branch(self.fetch, shop, self.categories, self.pause, partly))
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                 log.exception("Shop prices could not be read")
                 self.failed = True

@@ -82,7 +82,9 @@ class MatchingTests(unittest.TestCase):
         self.assertIsNone(cost(product("db", 10, 500), wanted("1 kg"), GROUPS[14]))
 
     def test_products_read_as_people_read_them(self):
-        self.assertEqual(tidy("Pilos Friss Tej 2,8%,  1l,"), "Pilos Friss Tej 2,8%, 1l")
+        self.assertEqual(tidy("Pilos Friss Tej 2,8%,  1l,"), "Pilos Friss Tej 2,8%, 1 l")
+        self.assertEqual([tidy(name) for name in ("S-BUDGET citrom 500G", "s-budget körte,, 1KG", "Dárdás virsli**")], ["S-Budget citrom 500 g", "S-Budget körte, 1 kg", "Dárdás virsli"])
+        self.assertEqual([read_product(raw("b", name, "kg", "1", 699), 31)[2] for name in ("Banán lédig", "Banán kg", "Banán lédig 1kg")], ["Banán"] * 2 + ["Banán"])
         self.assertEqual(tidy("TESCO TEJFÖL 12% 175 g QQ"), "Tesco tejföl 12% 175 g")
         row = read_product(raw("k", "Karaj kg", "kg", "1", 1500, discounted=1200), 16)
         self.assertEqual((row[6], row[7]), (1, 1200), "a loyalty price is not everyone's price")
@@ -244,7 +246,7 @@ class PriceRouteTests(Base):
 
     def test_a_smaller_list_is_saved_when_it_is_still_a_list(self):
         store, refresher = self.app.extensions["grocery_prices"]
-        rows = [(f"p{n}", 1, "x", "x", 1.0, "l", 0, 100.0, 100.0) for n in range(90)]
+        rows = [(f"p{n}", 1, "x", "x", 1.0, "l", 0, 100.0, 100.0, "", None) for n in range(90)]
         refresher.keep(LIDL, rows)
         refresher.keep(LIDL, rows[:40])
         self.assertEqual((store.held(LIDL)[0], refresher.later), (40, {}))

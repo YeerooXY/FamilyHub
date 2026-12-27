@@ -1,0 +1,25 @@
+@inject MusicSession Session
+@* A product's photo on its white tile (27 Dec 2026). Without one, or when it does not load, a quiet tile with a bag. *@
+
+<span class="@($"gro-pic {Class}".TrimEnd())" data-none="@(Shown ? null : "true")" aria-hidden="true">
+    @if (Shown)
+    {
+        @* The small one is there already when a product's page opens; the large one covers it once it is loaded. *@
+        <img src="@Address("?small=1")" alt="" loading="@(Large ? null : "lazy")" decoding="async" @onerror="() => failed = Product" />
+        @if (Large) { <img src="@Address("")" alt="" decoding="async" /> }
+    }
+    else { <svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1" /></svg> }
+</span>
+
+@code {
+    [Parameter] public string? Product { get; set; }
+    [Parameter] public bool Has { get; set; }
+    [Parameter] public bool Large { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+
+    private string? failed;
+
+    private bool Shown => Has && Product is { Length: > 0 } && Product != failed && Session.Offline is not null;
+
+    private string Address(string size) => MusicSession.ArtworkUrl(Session.ArtworkScope, $"/api/groceries/products/{Uri.EscapeDataString(Product!)}/picture{size}");
+}

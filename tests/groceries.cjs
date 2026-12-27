@@ -32,6 +32,7 @@ async function check(name, engine, options) {
         await noSideways(page, name + ' hub');
         if (capture) await page.screenshot({path: path.join(capture, name + '-hub.png')});
         await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await page.locator('#gro-tab-list').click();
         const screen = page.locator('.gro-page');
         const row = text => screen.locator('.gro-item', {hasText: text});
         await row('Bananas').waitFor();

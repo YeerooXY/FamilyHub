@@ -20,6 +20,7 @@
                 <li @key="item.Id" data-done="@(item.Done ? "true" : null)">
                     <button id="@($"gro-take-{item.Id}")" type="button" role="checkbox" class="gro-take" aria-checked="@(item.Done ? "true" : "false")" @onclick="() => Host.Tick(item)">
                         <span class="gro-check" aria-checked="@(item.Done ? "true" : "false")" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+                        @if (photos) { <GroceryPhoto Product="@Host.PhotoOf(item)" Has="Host.PhotoOf(item) is not null" /> }
                         <span class="gro-name-text">@item.Name</span>
                         @if (item.Amount.Length > 0) { <span class="gro-amount">@item.Amount</span> }
                         @if (item.Done && item.DoneBy is { } other && other != Host.Me && Host.Profiles.FirstOrDefault(profile => profile.Id == other) is { } buyer)
@@ -43,7 +44,9 @@
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
 
-    private bool finishing;
+    private bool finishing, photos;
+
+    protected override void OnParametersSet() => photos = Items.Any(item => Host.PhotoOf(item) is not null);
 
     private string Part => (Items.Count == 0 ? 0 : (double)Items.Count(item => item.Done) / Items.Count).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
