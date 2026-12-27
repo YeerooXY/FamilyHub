@@ -113,9 +113,23 @@ class PriceStore:
         if not rows:
             raise ValueError("The price tracker listed no shops")
         with self.lock, self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS coordinates (id TEXT PRIMARY KEY, lat REAL, lon REAL)")
+            db.execute("DELETE FROM coordinates")
+            db.executemany("INSERT OR REPLACE INTO coordinates VALUES (?, ?, ?)",
+                           [(s["uuid"], s["location"]["latitude"], s["location"]["longitude"])
+                            for s in shops if s.get("location") and {"latitude", "longitude"} <= s["location"].keys()])
             db.execute("DELETE FROM branches")
             db.executemany("INSERT OR REPLACE INTO branches VALUES (?, ?, ?, ?, ?)", rows)
             db.execute("INSERT OR REPLACE INTO fetched VALUES ('branches', ?)", (int(time.time()),))
+
+    def nearby(self, lat, lon):
+        import math
+        with self.lock, self.connect() as db:
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='coordinates'").fetchone():
+                return []
+            distances = [((y-lat)**2 + ((x-lon)*math.cos(math.radians(lat)))**2, key)
+                         for key,y,x in db.execute("SELECT id,lat,lon FROM coordinates WHERE lat IS NOT NULL AND lon IS NOT NULL")]
+        return self.branches(ids=[key for _,key in sorted(distances)[:20]]) if distances else []
 
     def branches(self, ids=None, search="", limit=20):
         with self.lock, self.connect() as db:

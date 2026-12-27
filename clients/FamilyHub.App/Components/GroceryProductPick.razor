@@ -15,6 +15,10 @@
     }
     else
     {
+        @if (original?.StartsWith("product:") == true)
+        {
+            @Option("flexible", L["Allow another pack"].Value, Item.Name, null, "")
+        }
         @foreach (var group in answer!.Groups)
         {
             @Option($"group:{group.Group}", L["Any {0}", Language.Hungarian ? group.Label.Hu : group.Label.En].Value, L["Cheapest at each shop"].Value, group.Cost, UnitPrice(group.UnitPrice, group.Unit))

@@ -11,11 +11,17 @@
 <div class="gro-columns" data-side="@(Loaded && Items.Count > 0 ? "true" : null)">
 <form class="gro-add" @onsubmit="Add" @onsubmit:preventDefault>
     <label class="sr" for="gro-add-field">@L["Add an item"]</label>
-    <input id="gro-add-field" @bind="Host.Entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
+    <input id="gro-add-field" list="gro-usual" @bind="Host.Entry" @bind:event="oninput" placeholder="@L["Add an item"].Value" maxlength="120" autocomplete="off" enterkeyhint="done" />
     <button id="gro-add-button" type="submit" aria-label="@L["Add to the list"].Value" title="@L["Add to the list"].Value" data-sending="@(sending > 0 ? "true" : null)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         @if (sending > 0) { <span class="fh-spinner" aria-hidden="true"></span> }
     </button>
+    <datalist id="gro-usual">
+        @foreach (var name in Host.Usual.Where(name => !Items.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))))
+        {
+            <option value="@name"></option>
+        }
+    </datalist>
 </form>
 
 @if (!Loaded)
@@ -233,7 +239,7 @@ else
         }
         if (pick?.Changed is { } choice)
         {
-            object data = choice.Split(':', 2) switch { ["group", var id] => new { group = int.Parse(id) }, ["product", var id] => new { product = id }, _ => new { } };
+            object data = choice.Split(':', 2) switch { ["flexible"] => new { flexible = true }, ["group", var id] => new { group = int.Parse(id) }, ["product", var id] => new { product = id }, _ => new { } };
             if (await Host.Send((api, token) => api.RequestJsonAsync<RevisionResponse>(HttpMethod.Put, $"/api/groceries/items/{item.Id}/product", data, token), "The product could not be saved. Try again.") is null) return;
             _ = Host.LoadPrices();
         }

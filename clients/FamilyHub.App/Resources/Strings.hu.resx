@@ -5326,4 +5326,8 @@
   <data name="What equipment is there?" xml:space="preserve"><value>Milyen felszerelés van itt?</value></data>
   <data name="Edit {0}" xml:space="preserve"><value>{0} szerkesztése</value></data>
   <data name="Home (place)" xml:space="preserve"><value>Otthon</value></data>
+  <data name="Find nearby shops" xml:space="preserve"><value>K?zeli ?zletek keres?se</value></data>
+  <data name="Enter a postcode to find shops." xml:space="preserve"><value>Adj meg egy ir?ny?t?sz?mot az ?zletek keres?s?hez.</value></data>
+  <data name="Nearest shops first" xml:space="preserve"><value>T?vols?g szerint</value></data>
+  <data name="Allow another pack" xml:space="preserve"><value>M?s kiszerel?s is megfelel</value></data>
 </root>

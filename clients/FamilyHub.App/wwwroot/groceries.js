@@ -80,3 +80,12 @@ export function keptList(profile) {
 export function keepList(profile, list) {
     keep(LIST(profile), list);
 }
+
+export function locateShops() {
+    return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => resolve([coords.latitude, coords.longitude]),
+            () => resolve(null), { timeout: 10000, maximumAge: 0 });
+    });
+}

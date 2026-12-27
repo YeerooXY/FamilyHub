@@ -14,7 +14,7 @@ public static partial class GroceryModels
         [property: JsonPropertyName("done_at")] long? DoneAt,
         [property: JsonPropertyName("done_by")] string? DoneBy = null);
 
-    public sealed record ListResponse(long Revision, bool Changed, Item[]? Items, Shopper[]? Shoppers = null, Ask[]? Asks = null);
+    public sealed record ListResponse(long Revision, bool Changed, Item[]? Items, Shopper[]? Shoppers = null, Ask[]? Asks = null, string[]? Usual = null);
 
     // Who is at the shop, and who was asked to go. Times are in milliseconds.
     public sealed record Shopper(string User, long Started);

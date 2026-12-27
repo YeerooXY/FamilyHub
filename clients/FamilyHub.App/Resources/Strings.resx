@@ -5326,4 +5326,8 @@
   <data name="What equipment is there?" xml:space="preserve"><value>What equipment is there?</value></data>
   <data name="Edit {0}" xml:space="preserve"><value>Edit {0}</value></data>
   <data name="Home (place)" xml:space="preserve"><value>Home</value></data>
+  <data name="Find nearby shops" xml:space="preserve"><value>Find nearby shops</value></data>
+  <data name="Enter a postcode to find shops." xml:space="preserve"><value>Enter a postcode to find shops.</value></data>
+  <data name="Nearest shops first" xml:space="preserve"><value>Nearest shops first</value></data>
+  <data name="Allow another pack" xml:space="preserve"><value>Allow another pack</value></data>
 </root>

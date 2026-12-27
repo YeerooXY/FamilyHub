@@ -104,6 +104,20 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         revision, items = groceries.items()
         return fresh(jsonify(revision=revision, **price_rows(items)))
 
+    @app.post("/api/groceries/nearby")
+    def grocery_nearby():
+        require_family()
+        point = body(limit=256)
+        lat, lon = point.get("lat"), point.get("lon")
+        if type(lat) not in (int, float) or type(lon) not in (int, float) or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise api_error("Invalid location.")
+        try:
+            refresher.load_branches()
+        except (OSError, ValueError, KeyError, TypeError):
+            if not prices.fetched().get("branches"):
+                raise api_error("Try searching by postcode.", 503) from None
+        return fresh(jsonify(chosen=chosen(), found=prices.nearby(lat, lon)))
+
     @app.get("/api/groceries/shops")
     def grocery_shops():
         require_family()
@@ -177,6 +191,8 @@ def register(app, cfg, groceries, require_family, body, api_error, fresh, item_i
         require_family()
         item, data = find_item(raw_id), body(limit=1024)
         group, product = data.get("group"), data.get("product")
+        if data == {"flexible": True}:
+            return fresh(jsonify(revision=choices.remember(item["name"], None)))
         if set(data) - {"group", "product"} or (group is not None and group not in GROUPS) or (group and product):
             raise api_error("Invalid choice.")
         if product is not None and (not isinstance(product, str) or not prices.product(choices.shops(), product)):

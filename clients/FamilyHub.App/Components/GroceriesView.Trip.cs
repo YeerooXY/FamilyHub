@@ -45,9 +45,12 @@ public partial class GroceriesView
 
     private Task Keep() => Script("keepList", Me, JsonSerializer.Serialize(new KeptList(items, new(ticks), shoppers, startOwed)));
 
+    public string[] Usual { get; private set; } = [];
+
     private async Task Received(ListResponse answer)
     {
         var before = items.Select(item => item.Id).ToHashSet();
+        Usual = answer.Usual ?? [];
         items = WithTicks(answer.Items ?? items);
         (shoppers, asks) = (answer.Shoppers ?? [], answer.Asks ?? []);
         await InvokeAsync(async () =>

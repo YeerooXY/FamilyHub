@@ -27,11 +27,22 @@ class GroceryStore:
         with self.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount TEXT NOT NULL, aisle TEXT NOT NULL, "
                        "added_by TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, done_at INTEGER)")
+            db.execute("CREATE TABLE IF NOT EXISTS purchases (name TEXT PRIMARY KEY COLLATE NOCASE, times INTEGER NOT NULL)")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS record_purchase AFTER DELETE ON items
+                          WHEN OLD.done = 1 BEGIN
+                          INSERT INTO purchases VALUES (OLD.name, 1)
+                          ON CONFLICT(name) DO UPDATE SET times = times + 1;
+                          END""")
             db.execute("CREATE TABLE IF NOT EXISTS aisle_memory (name TEXT PRIMARY KEY, aisle TEXT NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS revision (id INTEGER PRIMARY KEY CHECK (id = 0), value INTEGER NOT NULL)")
             db.execute("INSERT OR IGNORE INTO revision VALUES (0, 0)")
             if "done_by" not in {row[1] for row in db.execute("PRAGMA table_info(items)")}:  # who put it in the basket, 27 Dec 2026
                 db.execute("ALTER TABLE items ADD COLUMN done_by TEXT")
+
+    def usual(self):
+        with self.lock, self.connect() as db:
+            return [row[0] for row in db.execute(
+                "SELECT name FROM purchases ORDER BY times DESC, name LIMIT 8")]
 
     @contextmanager
     def connect(self):
@@ -139,7 +150,7 @@ def register(app, cfg, require_family, body, api_error, resources=None, profile_
         if since is not None and since == store.revision():
             return fresh(jsonify(revision=since, changed=False))
         revision, items = store.items()
-        return fresh(jsonify(revision=revision, changed=True, items=items, aisles=list(AISLES), **trips.state()))
+        return fresh(jsonify(revision=revision, changed=True, items=items, usual=store.usual(), aisles=list(AISLES), **trips.state()))
 
     @app.post("/api/groceries/items")
     def groceries_add():
