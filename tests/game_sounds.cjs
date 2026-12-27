@@ -54,15 +54,15 @@ runWithFixture(async () => {
         await load();
         const board = page.locator('.daily-wordle');
         await board.focus();
-        await page.keyboard.press('c'); await heard('Wordle, a letter', 'type');
-        await page.keyboard.press('Backspace'); await heard('Wordle, delete', 'delete');
+        await page.keyboard.press('c'); await heard('Wordle, a letter', 'word-type');
+        await page.keyboard.press('Backspace'); await heard('Wordle, delete', 'word-delete');
         await page.keyboard.press('Enter'); await heard('Wordle, not enough letters', 'not-word');
         await page.keyboard.type('zzzzz', {delay: 70}); await clear();
         await page.keyboard.press('Enter'); await heard('Wordle, not a word', 'not-word');
         for (let at = 0; at < 5; at++) await page.keyboard.press('Backspace');
         await page.keyboard.type('eerie', {delay: 70}); await clear();
         await page.keyboard.press('Enter'); await heard('Wordle, a guess', 'word-new-word tile tile tile tile tile', 1900);
-        await page.locator('.dw-key', {hasText: /^C$/}).click(); await heard('Wordle, a key on the screen', 'type');
+        await page.locator('.dw-key', {hasText: /^C$/}).click(); await heard('Wordle, a key on the screen', 'word-type');
         await page.keyboard.type('rate', {delay: 70}); await clear();
         await page.keyboard.press('Enter'); {
             await page.waitForTimeout(2300);
@@ -118,14 +118,21 @@ runWithFixture(async () => {
         const box = at => Math.floor(at / 27) * 3 + Math.floor(at % 9 / 3), units = [at => Math.floor(at / 9), at => at % 9, box];
         const last = empty.at(-1), third = empty.findLast(at => units.every(unit => unit(at) !== unit(last)));
         const now = [...grid], sizes = new Set();
-        for (const at of [...empty.filter(at => at !== last && at !== third), third]) {
+        // A wrong number that repeats nothing stays on the board for the first half: what it is part of is not cheered.
+        const bad = empty.find(at => at !== last && at !== third && [1, 2, 3, 4, 5, 6, 7, 8, 9].some(digit => digit !== solution[at] && allowed(at, digit)));
+        const order = [...empty.filter(at => at !== last && at !== third && at !== bad), bad, third];
+        const lie = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(digit => digit !== solution[bad] && allowed(bad, digit));
+        await cells.nth(bad).click(); await page.waitForTimeout(110); await clear();
+        await page.keyboard.press(String(lie)); now[bad] = lie;
+        await heard('Sudoku, a wrong number', 'pencil-write');
+        for (const at of order) {
             await cells.nth(at).click(); await page.waitForTimeout(110); await clear();
             await page.keyboard.press(String(solution[at]));
             now[at] = solution[at];
-            const size = units.filter(unit => now.every((value, other) => value || unit(other) !== unit(at))).length;
-            const nine = now.filter(value => value === solution[at]).length === 9;
-            await page.waitForTimeout(size || nine ? 420 : 260);
-            const sounds = (await page.evaluate(() => played.splice(0))).join(' '), expected = 'pencil-write' + (size ? ' line-' + size : nine ? ' nine' : '');
+            const size = units.filter(unit => now.every((value, other) => value === solution[other] || unit(other) !== unit(at))).length;
+            const nine = solution.every((value, other) => value !== solution[at] || now[other] === value), repeats = !allowed(at, solution[at], now);
+            await page.waitForTimeout(size || nine || repeats ? 420 : 260);
+            const sounds = (await page.evaluate(() => played.splice(0))).join(' '), expected = 'pencil-write' + (repeats ? ' wrong' : size ? ' line-' + size : nine ? ' nine' : '');
             sizes.add(size);
             if (sounds !== expected) wrong.push(`Sudoku, square ${at}: ${sounds}, expected ${expected}`);
         }
@@ -134,7 +141,8 @@ runWithFixture(async () => {
         await cells.nth(last).click(); await page.keyboard.press(String(solution[last]));
         await page.waitForTimeout(900);
         const end = (await page.evaluate(() => played.splice(0))).slice(-1)[0];
-        if (end !== 'solved') wrong.push('Sudoku, solved: ' + end);
+        console.log('     Sudoku, solved:', end);
+        if (!/^sudoku-(easy|medium|hard)$/.test(end)) wrong.push('Sudoku, solved: ' + end);
         await page.locator('#sd-new-open').click(); await heard('the start window', 'open');
         await page.locator('.pc-free button').first().click(); await heard('a new board', 'new-board', 900);
 
@@ -206,7 +214,7 @@ runWithFixture(async () => {
             await load();
             await board.focus();
             for (const word of [...words, 'abode']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'abode' ? 2600 : 1900); }
-            const end = await page.evaluate(() => played.splice(0).filter(name => name.startsWith('word-') && name !== 'word-new-word').join(' '));
+            const end = await page.evaluate(() => played.splice(0).filter(name => name.startsWith('word-') && !/new-word|type/.test(name)).join(' '));
             const left = await page.locator('.dw-row-grade').last().evaluate(node => node.style.getPropertyValue('--from'));
             console.log(`     Wordle, ${left} words left: ${end}`);
             if (end !== 'word-' + ending) wrong.push(`Wordle, ${ending}: ${end}, ${left} left`);

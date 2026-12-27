@@ -83,6 +83,18 @@ def glitter(at, count, span, loud):
     return [(at + span * i / count + random.uniform(0, .02), loud * (1 - .6 * i / count), glass(int(random.choice(notes)), .5)) for i in range(count)]
 
 
+def pad(notes, length, swell=.12):
+    """A soft held chord underneath, so a big ending has a body between the strokes."""
+    t = np.arange(int(length * RATE)) / RATE
+    sound = sum(np.sin(2 * np.pi * hertz(n) * (1 + off) * t) * loud + .3 * np.sin(4 * np.pi * hertz(n) * (1 + off) * t) * loud
+                for n in notes for off, loud in ((-.0018, .5), (.0021, .5)))
+    return sound / len(notes) * np.minimum(1, t / swell) * np.minimum(1, (length - t) / (length * .7)) ** 1.5
+
+
+def roll(voice, start, step, loud, notes):
+    return [(start + i * step, loud * (.6 + .4 * i / len(notes)), voice(note)) for i, note in enumerate(notes)]
+
+
 def save(path, sound):
     with wave.open(str(path), 'wb') as file:
         file.setnchannels(1)

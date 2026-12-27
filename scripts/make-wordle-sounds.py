@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 
-from game_synth import RATE, chord, glass, glitter, hertz, marimba, mix, modes, save, thump
+from game_synth import chord, glass, glitter, marimba, mix, modes, pad, roll, save, thump
 
 HIT = .56
 
@@ -21,18 +21,6 @@ def harp(note):
 
 def music_box(note):
     return modes(note, 1.3, [(1, 1, 1.2), (2, .12, .7), (4.1, .1, .3), (6.27, .16, .12), (11, .05, .04)])
-
-
-def pad(notes, length, swell=.12):
-    """A soft held chord underneath, so a big ending has a body between the strokes."""
-    t = np.arange(int(length * RATE)) / RATE
-    sound = sum(np.sin(2 * np.pi * hertz(n) * (1 + off) * t) * loud + .3 * np.sin(4 * np.pi * hertz(n) * (1 + off) * t) * loud
-                for n in notes for off, loud in ((-.0018, .5), (.0021, .5)))
-    return sound / len(notes) * np.minimum(1, t / swell) * np.minimum(1, (length - t) / (length * .7)) ** 1.5
-
-
-def roll(voice, start, step, loud, notes):
-    return [(start + i * step, loud * (.6 + .4 * i / len(notes)), voice(note)) for i, note in enumerate(notes)]
 
 
 FIVE = [60, 64, 67, 72, 76]  # one note for each tile
@@ -76,7 +64,6 @@ def endings(voice):
     yield 'lost', mix(1.9, [(at, .6 - .05 * i, voice(note)) for i, (at, note) in enumerate([(0, 67), (.17, 63), (.34, 60), (.55, 56)])]
                       + chord(voice, .85, .5, [48, 55, 60], .05) + [(.55, .35, pad([44, 56, 60], .6)), (1.15, .32, voice(67))], .22)
 
-    yield 'land', mix(1.1, [(0, .35, thump())] + chord(voice, 0, .7, [60, 67, 72, 76], .035), .18)
     yield 'badge', mix(.8, chord(voice, 0, .6, [84, 91], .07) + glitter(.12, 3, .15, .12), .16)
     yield 'badge-top', mix(1.4, chord(voice, 0, .6, [79, 84, 88, 91, 96], .06) + [(.3, .3, thump())] + glitter(.32, 9, .5, .2), .22)
     yield 'new-word', mix(.45, chord(voice, 0, .6, [76, 83], .06), .08)

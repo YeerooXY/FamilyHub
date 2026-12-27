@@ -97,8 +97,8 @@
     {
         if (status != "playing" || busy) return;
         message = null; error = false;
-        if (key == "Backspace") { if (draft.Length > 0) { draft = draft[..^1]; JS.PlayGameSound("delete"); } return; }
-        if (key != "Enter") { if (draft.Length < 5) { draft += key.ToLowerInvariant(); JS.PlayGameSound("type"); } return; }
+        if (key == "Backspace") { if (draft.Length > 0) { draft = draft[..^1]; JS.PlayTile("delete", draft.Length); } return; }
+        if (key != "Enter") { if (draft.Length < 5) { draft += key.ToLowerInvariant(); JS.PlayTile("type", draft.Length - 1); } return; }
         if (draft.Length != 5) { message = "Enter five letters."; error = true; JS.PlayGameSound("notword"); return; }
         if (guesses.Any(g => g.Word == draft)) { message = "Already guessed."; error = true; JS.PlayGameSound("notword"); return; }
         busy = true;

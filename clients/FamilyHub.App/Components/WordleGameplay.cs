@@ -313,7 +313,7 @@ public partial class DailyWordle
             foreach (var letter in word.ToUpperInvariant())
             {
                 draft += letter;
-                JS.PlayGameSound("type");
+                JS.PlayTile("type", draft.Length - 1);
                 StateHasChanged();
                 await Task.Delay(90, lifetime.Token);
             }
@@ -331,12 +331,12 @@ public partial class DailyWordle
         if (key == "Enter") { await Submit(); return; }
         if (key == "Backspace")
         {
-            if (draft.Length > 0) { draft = draft[..^1]; JS.PlayGameSound("delete"); }
+            if (draft.Length > 0) { draft = draft[..^1]; JS.PlayTile("delete", draft.Length); }
         }
         else if (key.Length == 1 && key[0] is >= 'A' and <= 'Z' && draft.Length < 5)
         {
             draft += key;
-            JS.PlayGameSound("type");
+            JS.PlayTile("type", draft.Length - 1);
         }
         else return;
         message = null; shake = false;

@@ -32,14 +32,13 @@ public static class Sudoku
         return conflicts;
     }
 
-    // How many of the row, column and box of a cell are full, with nothing in them repeating: 0 to 3.
-    public static int FilledAround(ReadOnlySpan<char> grid, int cell)
+    // How many of the row, column and box of a cell are full and right: 0 to 3. A mistake anywhere in one of them leaves it out.
+    public static int FilledAround(ReadOnlySpan<char> grid, string solution, int cell)
     {
-        var conflicts = Conflicts(grid);
         bool row = true, column = true, box = true;
         for (var at = 0; at < Cells; at++)
         {
-            if (grid[at] != '0' && !conflicts[at]) continue;
+            if (grid[at] == solution[at]) continue;
             if (at / 9 == cell / 9) row = false;
             if (at % 9 == cell % 9) column = false;
             if (at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3) box = false;

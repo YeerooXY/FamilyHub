@@ -332,7 +332,7 @@ public partial class SudokuView : IAsyncDisposable
             solved = celebrate = true;
             noteMode = false;
             checkpoints = [];
-            Sound(Best(puzzle.Level) is { } best && activeMs < best ? "best" : "solved");
+            Sound(Best(puzzle.Level) is { } best && activeMs < best ? "sudokubest" : "sudoku" + puzzle.Level.ToString().ToLowerInvariant(), 140);
             RecordBest();
             _ = SubmitResultAsync();
             announcement = L["Solved in {0}.", Time(activeMs)].Value;
@@ -344,12 +344,13 @@ public partial class SudokuView : IAsyncDisposable
     private void Sound(string name, int after = 0) => JS.PlayGameSound(name, after);
 
     // What a number did, right after the pencil: it repeats, it filled a row, column or box (better for two at once,
-    // best for all three), or its nine are all placed.
+    // best for all three), or its nine are all placed. Only right numbers are cheered (owner, 28 Dec 2026).
     private void AfterNumber(int cell)
     {
         if (conflicts[cell]) { Sound("wrong", 150); return; }
-        if (Sudoku.FilledAround(values, cell) is > 0 and var filled) Sound("line" + filled, 140);
-        else if (Remaining(values[cell]) == 0) Sound("nine", 220);
+        if (values[cell] != puzzle.Solution[cell]) return;
+        if (Sudoku.FilledAround(values, puzzle.Solution, cell) is > 0 and var filled) Sound("line" + filled, 140);
+        else if (Enumerable.Range(0, Sudoku.Cells).All(at => puzzle.Solution[at] != values[cell] || values[at] == values[cell])) Sound("nine", 220);
     }
 
     private int Remaining(char digit) => 9 - values.Count(value => value == digit);
