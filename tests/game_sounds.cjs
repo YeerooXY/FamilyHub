@@ -61,10 +61,15 @@ runWithFixture(async () => {
         await page.keyboard.press('Enter'); await heard('Wordle, not a word', 'not-word');
         for (let at = 0; at < 5; at++) await page.keyboard.press('Backspace');
         await page.keyboard.type('eerie', {delay: 70}); await clear();
-        await page.keyboard.press('Enter'); await heard('Wordle, a guess', 'new-word tile tile tile tile tile', 1900);
+        await page.keyboard.press('Enter'); await heard('Wordle, a guess', 'word-new-word tile tile tile tile tile', 1900);
         await page.locator('.dw-key', {hasText: /^C$/}).click(); await heard('Wordle, a key on the screen', 'type');
         await page.keyboard.type('rate', {delay: 70}); await clear();
-        await page.keyboard.press('Enter'); await heard('Wordle, found', 'new-word tile tile tile tile tile solved', 2300);
+        await page.keyboard.press('Enter'); {
+            await page.waitForTimeout(2300);
+            const found = await page.evaluate(() => played.splice(0).join(' '));
+            console.log('     Wordle, found:', found);
+            if (!/^word-new-word tile tile tile tile tile word-win-\d$/.test(found)) wrong.push('Wordle, found: ' + found);
+        }
 
         // Word Families.
         await open('word-families');
@@ -191,7 +196,22 @@ runWithFixture(async () => {
         for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'party' ? 6500 : 1900); }
         const lost = (await page.evaluate(() => played.splice(0))).filter((name, at, all) => name !== all[at - 1]).join(' ');
         console.log('     Wordle, lost:', lost);
-        if (!/^new-word tile (lost open|open lost)( wheel)? land/.test(lost)) wrong.push('Wordle, lost: ' + lost);
+        if (!/^word-new-word tile (word-lost open|open word-lost)( wheel)? word-land/.test(lost)) wrong.push('Wordle, lost: ' + lost);
+
+        // The luckier the win, the bigger its sound: five steps by the words that were left, and the last guess has its own.
+        for (const [ending, words] of [['win-1', ['above']], ['win-2', ['bound']], ['win-3', ['stood']], ['win-4', ['bursa']], ['win-5', []], ['last', ['bound', 'abuse', 'adobe', 'roods', 'oaken']]]) {
+            await post('/fixture/wordle-reset/86400');
+            await post('/fixture/startup/wordle-badges-abode');
+            await open('wordle');
+            await load();
+            await board.focus();
+            for (const word of [...words, 'abode']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'abode' ? 2600 : 1900); }
+            const end = await page.evaluate(() => played.splice(0).filter(name => name.startsWith('word-') && name !== 'word-new-word').join(' '));
+            const left = await page.locator('.dw-row-grade').last().evaluate(node => node.style.getPropertyValue('--from'));
+            console.log(`     Wordle, ${left} words left: ${end}`);
+            if (end !== 'word-' + ending) wrong.push(`Wordle, ${ending}: ${end}, ${left} left`);
+        }
+        await post('/fixture/wordle-reset/86400');
         await post('/fixture/startup/default');
 
         // Off means silent.

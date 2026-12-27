@@ -114,7 +114,7 @@
             answer = result.Answer;
             remaining = result.Review?.Remaining;
             draft = "";
-            JS.PlayGameSound(status switch { "won" => "solved", "lost" => "lost", _ => "tile" });
+            JS.PlayGameSound(status switch { "won" => guesses.Length == 6 ? "lastguess" : "win1", "lost" => "wordlost", _ => "tile" });
             keyMarks = [];
             foreach (var guess in guesses)
                 for (var i = 0; i < 5 && i < guess.Marks.Length; i++)

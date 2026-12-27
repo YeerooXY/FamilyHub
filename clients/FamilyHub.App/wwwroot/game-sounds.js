@@ -42,7 +42,8 @@ function tone(at, from, to, length, volume) {
 const RECORDED = {
     tip: ['stone-tip', .5], stand: ['stone-stand', .4], crack: ['stone-crack', .5], fall: ['stone-fall', .35], bridge: ['bridge', .55], lift: ['lift', .4], hole: ['hole', .5],
     wood: ['wood-place', .8], pick: ['wood-pick', .5], back: ['wood-back', .6], flip: ['wood-flip', .5], sweep: ['wood-sweep', .6], nofit: ['wood-nofit', .5], hint: ['hint', .5], turn: ['wood-turn', .5], ring: ['ring', .35], write: ['pencil-write', .55], note: ['pencil-note', .55], erase: ['eraser', .45],
-    type: ['type', .3], delete: ['delete', .22], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['land', .5], brilliant: ['brilliant', .45], newword: ['new-word', .4],
+    type: ['type', .3], delete: ['delete', .22], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['word-land', .32], brilliant: ['word-badge', .33], legendary: ['word-badge-top', .31], newword: ['word-new-word', .27],
+    win1: ['word-win-1', .42], win2: ['word-win-2', .47], win3: ['word-win-3', .62], win4: ['word-win-4', .76], win5: ['word-win-5', .87], lastguess: ['word-last', .43], wordlost: ['word-lost', .36],
     cardpick: ['card-pick', .5], carddrop: ['card-drop', .5], cardsweep: ['card-sweep', .45], cardshuffle: ['card-shuffle', 1], group: ['group', .5], almost: ['almost', .4],
     notes: ['notes-switch', .4], flag: ['flag', .5], goback: ['go-back', .9], undo: ['undo', .35], wipe: ['wipe', .45], line1: ['line-1', .45], line2: ['line-2', .71], line3: ['line-3', .84], nine: ['nine', .4],
     gold: ['gold', .4], show: ['show', .4], next: ['next', .7], learned: ['learned', .5], missing: ['missing', .4], takeoff: ['take-off', .5],
@@ -59,7 +60,7 @@ const load = file => {
 export function ready(...names) { if (audio()) for (const name of names) load(RECORDED[name][0]); }
 
 // Melodies keep their pitch.
-const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'newword', 'group', 'almost', 'line1', 'line2', 'line3', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
+const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'legendary', 'newword', 'win1', 'win2', 'win3', 'win4', 'win5', 'lastguess', 'wordlost', 'group', 'almost', 'line1', 'line2', 'line3', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
 const timers = new Set();
 
 /** Forgets the sounds that were still to come: the screen they belong to has closed. */
