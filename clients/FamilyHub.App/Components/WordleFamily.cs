@@ -44,7 +44,7 @@ public partial class DailyWordle
         pastOpen = false;
         StateHasChanged();
         await Task.Yield();
-        await JS.InvokeVoidAsync("familyhub.focus", "dw-past-open");
+        await JS.InvokeVoidAsync("familyhub.focus", "dw-menu-open");
     }
 
     // Every finished board of the day, with its words, for the full-screen results.

@@ -74,6 +74,8 @@ async function check(name, engine, options) {
         assert.equal(new Set(all).size, 192);
         assert.deepEqual(await window.locator('li.is-answer').allTextContents(), ['REACT']);
         assert.equal(await window.locator('.dw-words-letters').count(), 0, name + ': 192 words need no letters');
+        const gold = await window.locator('.dw-words-list').last().locator('li:not(.is-answer)').evaluateAll(nodes => nodes.every(node => node.classList.contains('is-rare')));
+        assert(gold && await window.locator('.dw-words-list').first().locator('.is-rare').count() === 0, name + ': only the rare words are gold');
         await fits('192 words', window);
         const seen = () => window.evaluate(node => { const box = node.getBoundingClientRect(), head = node.querySelector('h2').getBoundingClientRect(), shut = node.querySelector('.dw-icon').getBoundingClientRect();
             return head.top >= box.top && shut.top >= box.top && shut.bottom <= box.bottom; });

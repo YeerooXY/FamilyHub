@@ -62,6 +62,8 @@ runWithFixture(async () => {
         for (let at = 0; at < 5; at++) await page.keyboard.press('Backspace');
         await page.keyboard.type('eerie', {delay: 70}); await clear();
         await page.keyboard.press('Enter'); await heard('Wordle, a guess', 'word-new-word tile tile tile tile tile', 1900);
+        await page.keyboard.type('slove', {delay: 70}); await clear();
+        await page.keyboard.press('Enter'); await heard('Wordle, a rare word', 'word-rare-word tile tile tile tile tile', 1900);
         await page.locator('.dw-key', {hasText: /^C$/}).click(); await heard('Wordle, a key on the screen', 'word-type');
         await page.keyboard.type('rate', {delay: 70}); await clear();
         await page.keyboard.press('Enter'); {
@@ -144,7 +146,7 @@ runWithFixture(async () => {
         console.log('     Sudoku, solved:', end);
         if (!/^sudoku-(easy|medium|hard)$/.test(end)) wrong.push('Sudoku, solved: ' + end);
         await page.locator('#sd-new-open').click(); await heard('the start window', 'open');
-        await page.locator('.pc-free button').first().click(); await heard('a new board', 'new-board', 900);
+        await page.locator('.pc-free button').first().click(); await heard('a new board', 'new-game', 900);
 
         // Shapes.
         await open('shapes');
@@ -201,7 +203,10 @@ runWithFixture(async () => {
         await open('wordle');
         await load();
         await board.focus();
-        for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'party' ? 6500 : 1900); }
+        for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'party' ? 6500 : 2600);
+            // The badge of a guess is heard during the game, once its last tile has turned (owner, 28 Dec 2026).
+            if (word !== 'party') { const live = await page.evaluate(() => played.join(' ')); console.log('     Wordle, badge:', live); if (!/tile tile tile tile tile (badge-[a-z]+|word-badge(-top)?)$/.test(live)) wrong.push(`Wordle, the badge of ${word}: ${live}`); }
+        }
         const lost = (await page.evaluate(() => played.splice(0))).filter((name, at, all) => name !== all[at - 1]).join(' ');
         console.log('     Wordle, lost:', lost);
         if (!/^word-new-word tile (word-lost open|open word-lost)( wheel)? word-land/.test(lost)) wrong.push('Wordle, lost: ' + lost);
@@ -213,8 +218,8 @@ runWithFixture(async () => {
             await open('wordle');
             await load();
             await board.focus();
-            for (const word of [...words, 'abode']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'abode' ? 2600 : 1900); }
-            const end = await page.evaluate(() => played.splice(0).filter(name => name.startsWith('word-') && !/new-word|type/.test(name)).join(' '));
+            for (const word of [...words, 'abode']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'abode' ? 2600 : 2400); }
+            const end = await page.evaluate(() => played.splice(0).filter(name => name.startsWith('word-') && !/new-word|rare-word|type|badge/.test(name)).join(' '));
             const left = await page.locator('.dw-row-grade').last().evaluate(node => node.style.getPropertyValue('--from'));
             console.log(`     Wordle, ${left} words left: ${end}`);
             if (end !== 'word-' + ending) wrong.push(`Wordle, ${ending}: ${end}, ${left} left`);

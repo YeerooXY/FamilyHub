@@ -31,7 +31,7 @@ async function check(name, engine, options) {
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         const board = panel.locator('.dw-board');
         const width = () => board.evaluate(node => node.getBoundingClientRect().width);
-        const stats = panel.getByRole('button', {name: 'Free play stats'});
+        const stats = panel.locator('#dw-practice-stats-open');
         const freePlay = panel.locator('#dw-practice-open');
         const keys = panel.getByRole('group', {name: 'On-screen keyboard'});
         const play = async word => {
@@ -59,21 +59,23 @@ async function check(name, engine, options) {
             console.log(name, await panel.getAttribute('data-playing'), await panel.locator('.dw-message').textContent().catch(() => ''));
             throw error;
         });
-        await stats.waitFor();
+        await stats.waitFor({state: 'attached'});
 
         // Empty state, then a finished random word fills the stats.
+        await panel.locator('#dw-menu-open').click();
         await stats.click();
         const dialog = page.getByRole('dialog', {name: 'Free play stats'});
         await dialog.getByText(/^Finish a random word after the daily puzzle/).waitFor();
         if (capture) await page.screenshot({path: path.join(capture, `${name}-empty.png`)});
         await page.keyboard.press('Escape');
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-practice-stats-open');
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
 
         await freePlay.click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         await play('crate');
         await page.waitForFunction(() => document.querySelector('.dw-explanation-dialog')?.open, null, {timeout: 20000});
         await page.keyboard.press('Escape');
+        await panel.locator('#dw-menu-open').click();
         await stats.click();
         await dialog.getByText('Guess distribution').waitFor();
         assert.equal(await dialog.locator('.dw-practice-tiles dd').allTextContents().then(v => v.join(',')), '14,85,5,7');

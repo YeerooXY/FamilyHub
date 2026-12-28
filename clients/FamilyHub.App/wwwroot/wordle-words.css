@@ -2,7 +2,21 @@
    New word pill where the warnings show; the collection opens from the header. */
 .daily-wordle .dw-toast.is-found { background: var(--dw-green); color: var(--dw-mark-ink); animation: dw-found-in 260ms var(--fh-ease, ease-out); }
 @keyframes dw-found-in { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-toast.is-found { animation: none; } }
+/* A rare word: gold, a little larger, it settles after a small tilt and one gleam runs across it. */
+.daily-wordle .dw-toast.is-rare {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--fh-space-2); padding-inline: var(--fh-space-4) var(--fh-space-5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fh-warning) 60%, var(--fh-ink)), var(--fh-warning)); color: var(--fh-bg); font-size: var(--fh-text-md);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--fh-warning) 55%, transparent); animation: dw-rare-in 520ms var(--fh-ease, ease-out);
+}
+.daily-wordle .dw-toast.is-rare svg { flex: none; width: 1.25em; height: 1.25em; fill: currentColor; animation: dw-rare-star 700ms var(--fh-ease, ease-out); }
+.daily-wordle .dw-toast.is-rare::after {
+  content: ""; position: absolute; inset: 0; translate: -110% 0; animation: dw-rare-gleam 700ms 380ms ease-in-out;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--fh-ink) 75%, transparent) 50%, transparent 65%);
+}
+@keyframes dw-rare-in { 0% { opacity: 0; transform: translateY(10px) scale(.7) rotate(-4deg); } 45% { opacity: 1; transform: scale(1.16) rotate(2deg); } 75% { transform: scale(.98); } 100% { transform: none; } }
+@keyframes dw-rare-star { from { transform: rotate(-120deg) scale(.3); } to { transform: none; } }
+@keyframes dw-rare-gleam { to { translate: 110% 0; } }
+@media (prefers-reduced-motion: reduce) { .daily-wordle .dw-toast:is(.is-found, .is-rare), .daily-wordle .dw-toast.is-rare svg, .daily-wordle .dw-toast.is-rare::after { animation: none; } }
 
 .daily-wordle .dw-words { outline: none; }
 .daily-wordle .dw-practice-tiles.dw-words-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -37,5 +51,7 @@
 .daily-wordle .dw-possible h3 small { margin-inline-start: var(--fh-space-1); color: var(--dw-muted); font-size: var(--fh-text-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
 .daily-wordle .dw-possible-dialog .dw-words-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
 .daily-wordle .dw-possible-dialog .dw-words-list li { padding-inline: 0; text-align: center; }
+/* Rare words wear the gold of their pill. */
+.daily-wordle .dw-words-list li.is-rare { background: color-mix(in srgb, var(--fh-warning) 38%, var(--dw-paper)); }
 .daily-wordle .dw-words-list li.is-answer { background: var(--dw-green); color: var(--dw-mark-ink); }
 .daily-wordle .dw-inspect .dw-possible { grid-column: 2 / -1; margin: 0 0 var(--fh-space-3); }

@@ -18,11 +18,12 @@ async function check(name, engine, options, admin) {
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
         const panel = page.locator('.daily-wordle');
-        const opener = panel.getByRole('button', {name: 'Try tomorrow’s puzzle'});
+        const opener = panel.locator('#dw-preview-open');
         if (!admin) {
             assert.equal(await opener.count(), 0, name + ' only administrators see the button');
             return;
         }
+        await panel.locator('#dw-menu-open').click();
         await opener.click();
         const dialog = panel.getByRole('dialog', {name: 'Tomorrow’s puzzle'});
         await dialog.waitFor();
@@ -56,7 +57,7 @@ async function check(name, engine, options, admin) {
         await page.waitForFunction(() => document.querySelectorAll('.dw-preview-dialog .dw-tile span:not(:empty)').length === 0);
         await page.keyboard.press('Escape');
         await dialog.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-preview-open');
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
         console.log(name + ': tomorrow’s puzzle preview passed');
     } finally { await browser.close(); }
 }

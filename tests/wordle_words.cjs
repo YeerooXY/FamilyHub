@@ -45,10 +45,24 @@ async function check(name, engine, options) {
         await found.waitFor({timeout: 2000});
         assert.equal((await found.textContent()).trim(), 'New word');
         if (capture) await page.screenshot({path: path.join(capture, `${name}-new-word.png`)});
+        // A word outside the everyday list, which the original Wordle accepts too.
+        await page.waitForTimeout(2200);
+        await play('slove');
+        const rare = panel.locator('.dw-toast.is-rare');
+        await rare.waitFor({timeout: 2000});
+        assert.equal((await rare.textContent()).trim(), 'Rare word');
+        await page.waitForTimeout(260);
+        if (capture) await page.screenshot({path: path.join(capture, `${name}-rare-word.png`)});
+        await page.waitForTimeout(500);
+        const pill = await rare.boundingBox(), top = await panel.locator('.dw-row').first().boundingBox();
+        assert(pill.x >= 0 && pill.x + pill.width <= page.viewportSize().width && pill.y + pill.height <= top.y + 1, `${name}: the pill keeps clear of the letters ${JSON.stringify([pill, top])}`);
+        const title = await panel.locator('#daily-wordle-title').boundingBox();
+        assert(pill.y >= title.y + title.height - 2 && pill.height >= 28, `${name}: the pill keeps clear of the title ${JSON.stringify([pill, title])}`);
         const header = panel.locator('.dw-header');
         assert(await header.evaluate(node => node.scrollWidth <= node.clientWidth + 1), name + ': header spills sideways');
 
         const open = panel.getByRole('button', {name: 'Your words'});
+        await panel.locator('#dw-menu-open').click();
         await open.click();
         const dialog = page.getByRole('dialog', {name: 'Your words'});
         await dialog.locator('.dw-words-tiles').waitFor();
@@ -74,7 +88,7 @@ async function check(name, engine, options) {
         assert(await content.evaluate(node => node.scrollWidth <= node.clientWidth + 1), name + ': dialog spills sideways');
         if (capture) await page.screenshot({path: path.join(capture, `${name}-your-words.png`)});
         await page.keyboard.press('Escape');
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-words-open');
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
         assert.deepEqual(errors, [], name + ': page errors');
         console.log(name, 'ok');
     } finally {

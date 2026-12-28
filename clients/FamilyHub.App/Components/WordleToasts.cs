@@ -4,29 +4,29 @@ namespace FamilyHub.App.Components;
 // the player has never typed before.
 public partial class DailyWordle
 {
-    private const int MaxToasts = 3, ToastMilliseconds = 1800;
-    private readonly List<(int Id, string Text, bool Found)> toasts = [];
+    private const int MaxToasts = 3, ToastMilliseconds = 1800, RareToastMilliseconds = 2800;
+    private readonly List<(int Id, string Text, string? Look)> toasts = [];
     private int toastId;
 
     private void Warn(string text)
     {
         shake = true;
         JS.PlayGameSound("notword");
-        ShowToast(text, false);
+        ShowToast(text);
     }
 
-    private void ShowToast(string text, bool found)
+    private void ShowToast(string text, string? look = null)
     {
         if (toasts.Any(toast => toast.Text == text)) return;
         var id = ++toastId;
-        toasts.Add((id, text, found));
+        toasts.Add((id, text, look));
         if (toasts.Count > MaxToasts) toasts.RemoveAt(0);
-        _ = ExpireToast(id);
+        _ = ExpireToast(id, look?.Contains("is-rare") == true ? RareToastMilliseconds : ToastMilliseconds);
     }
 
-    private async Task ExpireToast(int id)
+    private async Task ExpireToast(int id, int shown)
     {
-        try { await Task.Delay(ToastMilliseconds, lifetime.Token); }
+        try { await Task.Delay(shown, lifetime.Token); }
         catch (OperationCanceledException) { return; }
         await InvokeAsync(() =>
         {

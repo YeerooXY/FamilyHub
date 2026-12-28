@@ -31,49 +31,12 @@
     </aside>
     <div class="dw-shell">
         <header class="dw-header">
-            @* The header splits its icons between both sides (owner, 18 Dec 2026): help and the word lists at the left. *@
-            <div class="dw-actions dw-actions-start">
-                <button class="dw-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg>
-                </button>
-                <button id="dw-past-open" class="dw-icon" type="button" aria-label="@L["Past words"].Value" title="@L["Past words"].Value" @onclick="OpenPastWords">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg>
-                </button>
-                <button id="dw-words-open" class="dw-icon" type="button" aria-label="@L["Your words"].Value" title="@L["Your words"].Value" @onclick="OpenGuessedWords">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6m-3-3h6"/></svg>
+            <div>
+                <button id="dw-menu-open" class="dw-icon" type="button" aria-label="@L["Menu"].Value" title="@L["Menu"].Value" aria-haspopup="dialog" @onclick="OpenMenu">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>
             </div>
             <h1 id="daily-wordle-title" tabindex="-1">@L["Wordle"]</h1>
-            <div class="dw-actions">
-                @if (familyRevealed && Finished && ResultBoards.Count > 1)
-                {
-                    <button id="dw-results-open" class="dw-icon" type="button" aria-label="@L["Everyone’s results"].Value" title="@L["Everyone’s results"].Value" @onclick="OpenResults">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg>
-                    </button>
-                }
-                @if (practice || (Finished && GradesShown))
-                {
-                    <button id="dw-practice-stats-open" class="dw-icon" type="button" aria-label="@L["Free play stats"].Value" title="@L["Free play stats"].Value" @onclick="OpenPracticeStats">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V5m7 15v-6M3 20h18"/></svg>
-                    </button>
-                }
-                @if (explanationReady)
-                {
-                    <button id="dw-explanation-open" class="dw-icon" type="button" aria-label="@L["About the word"].Value" title="@L["About the word"].Value" @onclick="OpenExplanation">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h10"/></svg>
-                    </button>
-                }
-                @if (Session.ServerHealthAdmin && puzzle is not null)
-                {
-                    <button id="dw-preview-open" class="dw-icon" type="button" aria-label="@L["Try tomorrow’s puzzle"].Value" title="@L["Try tomorrow’s puzzle"].Value" @onclick="OpenPreview">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-8 4v4m0 0 2-2m-2 2-2-2"/></svg>
-                    </button>
-                }
-                <button class="dw-icon dw-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
-                    <svg class="dw-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
-                    <svg class="dw-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-                </button>
-            </div>
         </header>
         @* The note helps while guessing; once the word is found it only takes room from the board. *@
         @if (puzzle?.Special == true && !Finished)
@@ -102,12 +65,6 @@
             }
         </div>
         <div class="dw-play-area">
-        <div class="dw-toasts" role="status">
-            @foreach (var toast in toasts)
-            {
-                <div class="dw-toast @(toast.Found ? "is-found" : null)" @key="toast.Id">@L[toast.Text]</div>
-            }
-        </div>
         <div class="dw-visually-hidden" role="status">
             @if (puzzle is not null && !familyRevealed)
             {
@@ -116,6 +73,12 @@
         </div>
         <ServiceStatus Active="syncFailed" Detail="@L["Your guesses are saved on this device."].Value"
                        RetryLabel="@L["Retry guess sync"].Value" Retry="SyncGuesses" Busy="syncing" AutoRetry="true" FocusTarget=".daily-wordle" />
+        <div class="dw-toasts" role="status">
+            @foreach (var toast in toasts)
+            {
+                <div class="dw-toast @toast.Look" @key="toast.Id">@if (toast.Look?.Contains("is-rare") == true) { <MusicIcon Name="sparkle" /> }@L[toast.Text]</div>
+            }
+        </div>
         @{ var grades = RowGrades; var gradeStart = revealRow >= 0 ? RevealMilliseconds + 1100 : 300; }
         <div class="dw-board @(grades.Length > 0 ? (revealRow >= 0 ? "dw-graded" : "dw-graded dw-graded-now") : "") @(boardEntering ? "dw-board-new" : "") @(settledBoard == BoardKey ? "dw-settled" : "")" @key="practiceGame" role="group" aria-label="@L["Five-letter puzzle"].Value" tabindex="-1" @ref="boardFocus">
             @for (var row = 0; row < 6; row++)
@@ -283,6 +246,37 @@
             {
                 <WordleWordsFound @ref="guessedWordsView" Loaded="GuessedWordsLoaded" />
             }
+        </div>
+    </dialog>
+    @* Everything the header used to hold (owner, 28 Dec 2026): one button, one menu, a colour and a picture for each. *@
+    <dialog class="dw-dialog dw-menu-dialog" aria-labelledby="dw-menu-title" @ref="menuDialog" data-dismiss-backdrop data-return-focus data-sheet>
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-menu-title">@L["Menu"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close menu"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            <form method="dialog" class="dw-menu">
+                @if (explanationReady)
+                {
+                    <button id="dw-explanation-open" class="dw-menu-item" data-colour="purple" type="submit" @onclick="OpenExplanation"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h10"/></svg></span>@L["About the word"]</button>
+                }
+                @if (familyRevealed && Finished && ResultBoards.Count > 1)
+                {
+                    <button id="dw-results-open" class="dw-menu-item" data-colour="red" type="submit" @onclick="OpenResults"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span>@L["Everyone’s results"]</button>
+                }
+                <button id="dw-past-open" class="dw-menu-item" data-colour="yellow" type="submit" @onclick="OpenPastWords"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/></svg></span>@L["Past words"]</button>
+                <button id="dw-words-open" class="dw-menu-item" data-colour="green" type="submit" @onclick="OpenGuessedWords"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 14v6m-3-3h6"/></svg></span>@L["Your words"]</button>
+                @if (practice || (Finished && GradesShown))
+                {
+                    <button id="dw-practice-stats-open" class="dw-menu-item" data-colour="teal" type="submit" @onclick="OpenPracticeStats"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V5m7 15v-6M3 20h18"/></svg></span>@L["Free play stats"]</button>
+                }
+                @if (Session.ServerHealthAdmin && puzzle is not null)
+                {
+                    <button id="dw-preview-open" class="dw-menu-item" data-colour="orange" type="submit" @onclick="OpenPreview"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-8 4v4m0 0 2-2m-2 2-2-2"/></svg></span>@L["Try tomorrow’s puzzle"]</button>
+                }
+                <button id="dw-help-open" class="dw-menu-item" data-colour="blue" type="submit" @onclick="OpenHelp"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .6-1.6 1.3-1.6 2.6m0 2.5h.01"/></svg></span>@L["How to play"]</button>
+                <button class="dw-menu-item dw-theme" data-colour="gray" type="button" aria-pressed="false"><span><svg class="dw-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg><svg class="dw-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></span>@L["Dark theme"]</button>
+            </form>
         </div>
     </dialog>
     <dialog class="dw-dialog dw-preview-dialog" aria-labelledby="dw-preview-title" @ref="previewDialog" data-dismiss-backdrop data-return-focus

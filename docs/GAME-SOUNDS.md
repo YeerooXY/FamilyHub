@@ -4,12 +4,12 @@ Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/g
 
 | Game | Family of sounds |
 | --- | --- |
-| Wordle | Marimba notes that climb with the letters, ceramic for the tiles (higher from grey to yellow to green), a wooden wheel after a lost word. Seven endings: five wins that grow with the luck of the last word (the steps of its glow), a win with the last guess, a loss |
+| Wordle | Marimba notes that climb with the letters, ceramic for the tiles (higher from grey to yellow to green), a wooden wheel after a lost word. Seven endings: five wins that grow with the luck of the last word (the steps of its glow), a win with the last guess, a loss. A new word rings two notes; a rare one climbs on into glass. Every badge of a guess has its own sound (`scripts/make-wordle-badge-sounds.py`), heard as soon as the last tile has turned and again at the end of the game |
 | Word Families | Paper cards |
 | Sudoku | Pencil, eraser, paper; a run up for a full row, column or box, richer for two at once and richest for all three, only when every number in it is right; a finish for easy, medium, hard and a new best time; a short note for the ninth of a number |
 | Topple | Stone |
 | Shapes | Wood |
-| Every game | Buttons, windows, a new board, a puzzle sent or received, right, wrong, solved, a new best |
+| Every game | Buttons, windows, a new board (`scripts/make-new-game-sound.py`: a breath of air, notes that run up and a chord), a puzzle sent or received, right, wrong, solved, a new best |
 
 - C# plays one with `JS.PlayGameSound("name", afterMs)`. Scripts call `play(name, afterMs, pitch)`.
 - A button without a sound of its own ticks softly. `quiet` waits 90 ms and stays out when anything else was heard, so a press makes one sound.

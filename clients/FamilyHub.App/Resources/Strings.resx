@@ -4692,6 +4692,9 @@
   <data name="Turn on Tailscale" xml:space="preserve"><value>Turn on Tailscale</value></data>
   <data name="Turning on Tailscale..." xml:space="preserve"><value>Turning on Tailscale...</value></data>
   <data name="New word" xml:space="preserve"><value>New word</value></data>
+  <data name="Rare word" xml:space="preserve"><value>Rare word</value></data>
+  <data name="Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="Close menu" xml:space="preserve"><value>Close menu</value></data>
   <data name="Your words" xml:space="preserve"><value>Your words</value></data>
   <data name="Close your words" xml:space="preserve"><value>Close your words</value></data>
   <data name="Your words could not load. Check the connection and try again." xml:space="preserve"><value>Your words could not load. Check the connection and try again.</value></data>

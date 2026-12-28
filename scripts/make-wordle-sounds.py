@@ -67,6 +67,10 @@ def endings(voice):
     yield 'badge', mix(.8, chord(voice, 0, .6, [84, 91], .07) + glitter(.12, 3, .15, .12), .16)
     yield 'badge-top', mix(1.4, chord(voice, 0, .6, [79, 84, 88, 91, 96], .06) + [(.3, .3, thump())] + glitter(.32, 9, .5, .2), .22)
     yield 'new-word', mix(.45, chord(voice, 0, .6, [76, 83], .06), .08)
+    # The same two notes, then up to the top, where glass answers.
+    yield 'rare-word', mix(1.25, [(0, .3, thump())] + chord(voice, 0, .6, [76, 83], .06) + roll(voice, .15, .062, .5, [84, 88, 91])
+                           + chord(voice, .35, .6, [72, 84, 95, 96], .02) + [(.35, .25, pad([60, 67, 72, 76], .8))]
+                           + roll(glass, .42, .07, .17, [100, 103, 108]) + glitter(.5, 9, .45, .15), .2)
 
 
 def main():

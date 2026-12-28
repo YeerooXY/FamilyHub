@@ -183,6 +183,7 @@ async function check(name, engine, options) {
 
         // A past day's boards explain their badges in the same way.
         panel = await open(page, 'wordle-results');
+        await press(panel.locator('#dw-menu-open'));
         await press(panel.locator('#dw-past-open'));
         const day = panel.locator('.dw-past-day').first();
         await day.waitFor();

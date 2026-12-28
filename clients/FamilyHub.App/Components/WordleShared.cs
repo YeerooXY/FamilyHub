@@ -127,7 +127,7 @@ public partial class DailyWordle
     {
         newWordsOnly = !NewWordsOnly;
         Preferences.Default.Set(NewWordsKey, newWordsOnly.Value);
-        ShowToast(newWordsOnly.Value ? "Only words the family hasn't guessed" : "Any word from the list", false);
+        ShowToast(newWordsOnly.Value ? "Only words the family hasn't guessed" : "Any word from the list");
         StateHasChanged();
         // Safari does not focus a button on click; keep focus on the toggle.
         try { await newOnlyButton.FocusAsync(preventScroll: true); } catch (Exception error) when (error is JSException or InvalidOperationException) { }

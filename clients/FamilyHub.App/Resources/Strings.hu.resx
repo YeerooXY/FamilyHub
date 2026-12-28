@@ -4692,6 +4692,9 @@
   <data name="Turn on Tailscale" xml:space="preserve"><value>Tailscale bekapcsolása</value></data>
   <data name="Turning on Tailscale..." xml:space="preserve"><value>Tailscale bekapcsolása...</value></data>
   <data name="New word" xml:space="preserve"><value>Új szó</value></data>
+  <data name="Rare word" xml:space="preserve"><value>Ritka szó</value></data>
+  <data name="Menu" xml:space="preserve"><value>Menü</value></data>
+  <data name="Close menu" xml:space="preserve"><value>Menü bezárása</value></data>
   <data name="Your words" xml:space="preserve"><value>Szavaid</value></data>
   <data name="Close your words" xml:space="preserve"><value>Szavaid bezárása</value></data>
   <data name="Your words could not load. Check the connection and try again." xml:space="preserve"><value>A szavaid nem töltődtek be. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>

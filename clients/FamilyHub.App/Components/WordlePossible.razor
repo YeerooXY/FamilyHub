@@ -9,7 +9,7 @@
         @if (Count <= Inline)
         {
             <p id="@(IdPrefix + "-title")">@L[Before ? "Possible before the answer" : "Still possible"]</p>
-            <ul class="dw-words-list" aria-labelledby="@(IdPrefix + "-title")">@Words(words.Common.Concat(words.Rare))</ul>
+            <ul class="dw-words-list" aria-labelledby="@(IdPrefix + "-title")">@Words(words.Common)@Words(words.Rare, true)</ul>
         }
         else
         {
@@ -28,13 +28,13 @@
                             {
                                 <WordleLetters IdPrefix="@(IdPrefix + "-")" Counts="letters" @bind-Shown="shown" />
                             }
-                            @foreach (var (title, list) in new[] { ("Common words", words.Common), ("Rare words", words.Rare) })
+                            @foreach (var (title, list, rare) in new[] { ("Common words", words.Common, false), ("Rare words", words.Rare, true) })
                             {
                                 var seen = Count > ByLetter ? Array.FindAll(list, word => char.ToUpperInvariant(word[0]) == shown) : list;
                                 if (seen.Length > 0)
                                 {
                                     <h3>@L[title] <small>@seen.Length.ToString("N0", Language.Culture)</small></h3>
-                                    <ul class="dw-words-list">@Words(seen)</ul>
+                                    <ul class="dw-words-list">@Words(seen, rare)</ul>
                                 }
                             }
                         </div>
@@ -90,6 +90,6 @@
     }
 
     // One piece of markup: the longest letter has 1,600 words. They hold the letters a to z only.
-    private MarkupString Words(IEnumerable<string> list) => new(string.Concat(list.Select(word =>
-        (word == Answer ? "<li class=\"is-answer\">" : "<li>") + word.ToUpperInvariant() + "</li>")));
+    private MarkupString Words(IEnumerable<string> list, bool rare = false) => new(string.Concat(list.Select(word =>
+        (word == Answer ? "<li class=\"is-answer\">" : rare ? "<li class=\"is-rare\">" : "<li>") + word.ToUpperInvariant() + "</li>")));
 }

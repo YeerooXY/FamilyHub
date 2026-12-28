@@ -20,6 +20,7 @@ public partial class DailyWordle
     }
 
     // Every accepted guess, the extra words included. Grading counts all of them as still possible, as the server does.
+    private static readonly Lazy<HashSet<string>> EverydayWords = new(() => ReadWords("FamilyHub.Wordle.Guesses"));
     private static readonly Lazy<HashSet<string>> AllowedWords = new(() => ReadWords("FamilyHub.Wordle.Guesses", "FamilyHub.Wordle.ExtraGuesses"));
 
     private sealed record SavedGuesses(string Date, string[] Words, long?[]? Times = null);

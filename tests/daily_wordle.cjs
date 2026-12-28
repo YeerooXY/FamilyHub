@@ -31,7 +31,7 @@ async function dailyPlay(name, engine, options) {
         await waiting.waitFor();
         assert.equal(await june.count(), 0);
         const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});
-        const theme = panel.getByRole('button', {name: 'Dark theme'});
+        const theme = panel.locator('.dw-theme'), menuButton = panel.locator('#dw-menu-open'), menu = panel.getByRole('dialog', {name: 'Menu'});
         const status = panel.locator('.dw-message');
         const row = number => panel.locator('.dw-row').nth(number - 1);
         const typed = async word => {
@@ -62,29 +62,33 @@ async function dailyPlay(name, engine, options) {
         assert(await panel.getByRole('button', {name: /^Alex \(you\),/}).evaluate(node => node === document.activeElement));
         const member = panel.getByRole('dialog', {name: 'June'});
         await page.keyboard.press('Tab');
-        const helpButton = panel.getByRole('button', {name: 'How to play'});
-        assert(await helpButton.evaluate(node => node === document.activeElement));
+        // One button opens the menu, which holds everything the header used to (owner, 28 Dec 2026).
+        assert(await menuButton.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Space');
+        await menu.waitFor();
+        assert.deepEqual((await menu.locator('.dw-menu-item').allTextContents()).map(text => text.trim()), ['Past words', 'Your words', 'How to play', 'Dark theme']);
+        assert(await menu.evaluate(node => [...node.querySelectorAll('.dw-menu-item')].every(item => item.offsetHeight >= 44 && item.scrollWidth <= item.clientWidth)), name + ' the menu fits');
+        for (const id of ['dw-past-open', 'dw-words-open', 'dw-help-open']) {
+            await page.keyboard.press('Tab');
+            assert.equal(await page.evaluate(() => document.activeElement.id), id);
+        }
+        if (capture) await page.screenshot({path: path.join(capture, name + '-menu.png')});
+        await page.keyboard.press('Enter');
         const help = panel.getByRole('dialog', {name: 'How to play'});
         await help.waitFor();
         await page.keyboard.press('Escape');
         await help.waitFor({state: 'hidden'});
-        assert(await helpButton.evaluate(node => node === document.activeElement));
-        // Past words sits between How to play and the theme button (11 Dec 2026).
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(() => document.activeElement.id), 'dw-past-open');
-        // Your words follows Past words (17 Dec 2026).
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(() => document.activeElement.id), 'dw-words-open');
-        await page.keyboard.press('Tab');
-        assert(await theme.evaluate(node => node === document.activeElement));
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Shift+Tab');
-        assert(await helpButton.evaluate(node => node === document.activeElement));
+        assert(await menuButton.evaluate(node => node === document.activeElement), name + ' what the menu opened gives the focus back to its button');
+        await menuButton.press('Enter');
+        await menu.waitFor();
+        await page.keyboard.type('q');
         await theme.press('Enter');
         assert.equal(await theme.getAttribute('aria-pressed'), 'true');
         assert(await theme.evaluate(node => node === document.activeElement));
+        await page.keyboard.press('Escape');
+        await menu.waitFor({state: 'hidden'});
+        assert(await menuButton.evaluate(node => node === document.activeElement));
+        assert.equal(await panel.locator('.dw-board .dw-filled').count(), 0, name + ' a letter typed in the menu reached the board');
         await checkKeyboard();
         if (capture) await panel.screenshot({path: path.join(capture, name + '-dark.png')});
         assert.equal(await panel.locator('.dw-stats-page').count(), 0, name + ' statistics moved to Leaderboard');
@@ -98,12 +102,10 @@ async function dailyPlay(name, engine, options) {
             await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
         } else {
             assert.equal(await familyWord.isVisible(), true, name + ' family word button before the first guess');
-            await theme.press('Space');
-            const selectedTheme = await theme.getAttribute('aria-pressed');
-            assert(await theme.evaluate(node => node === document.activeElement));
+            await menuButton.focus();
             await page.keyboard.type('slate');
             await page.keyboard.press('Enter');
-            assert.equal(await theme.getAttribute('aria-pressed'), selectedTheme);
+            assert.equal(await menu.isVisible(), false, name + ' Enter sends the word instead of opening the menu');
         }
         await row(1).getByText('S').waitFor();
         await row(1).locator('.dw-reveal').first().waitFor();
@@ -117,8 +119,9 @@ async function dailyPlay(name, engine, options) {
         await typed('zzzzz');
         await page.keyboard.press('Enter');
         await panel.locator('.dw-toast', {hasText: 'Not in word list'}).waitFor();
-        // The pill sits in the gap above the board, never over the first row of letters (owner, 13 Dec 2026).
-        const pill = await panel.locator('.dw-toast').first().boundingBox();
+        // The pill stands between the title and the board: not over the letters (owner, 13 Dec 2026), not over the title (28 Dec 2026).
+        const pill = await panel.locator('.dw-toast').first().boundingBox(), title = await panel.locator('#daily-wordle-title').boundingBox();
+        assert.ok(pill.y >= title.y + title.height - 2 && pill.height >= 28, `${name}: the warning covers the title or is squeezed (${JSON.stringify([pill, title])})`);
         const firstRow = await panel.locator('.dw-row').first().boundingBox();
         assert.ok(pill.y + pill.height <= firstRow.y + 1, `${name}: the warning covers the first row (${pill.y + pill.height} > ${firstRow.y})`);
         if (capture) await page.screenshot({path: path.join(capture, name + '-not-in-list.png')});
@@ -296,11 +299,11 @@ async function privateFamilyProgress() {
         await member(-1);
         const panel = await openWordle(page);
         const june = panel.getByRole('button', {name: /^June,/});
-        const theme = panel.getByRole('button', {name: 'Dark theme'});
-        await theme.focus();
+        const menuButton = panel.locator('#dw-menu-open');
+        await menuButton.focus();
         await member(3, true);
         assert.equal(await june.count(), 0);
-        assert(await theme.evaluate(node => node === document.activeElement));
+        assert(await menuButton.evaluate(node => node === document.activeElement));
 
         await panel.focus();
         const outgoing = count => page.waitForFunction(async ({ origin, count }) => {
@@ -390,7 +393,7 @@ async function resultsPopup(scenario, reducedMotion) {
             await about.getByText('crate', {exact: true}).waitFor();
             await page.keyboard.press('Escape');
             await about.waitFor({state: 'hidden'});
-            await page.waitForFunction(() => document.activeElement?.id === 'dw-explanation-open');
+            await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
         } else await page.waitForFunction(() => document.activeElement?.classList.contains('dw-board'));
         if (lucky) {
             assert.equal(await panel.locator('.dw-family-card').first().getAttribute('id'), 'dw-board-june');
@@ -530,8 +533,10 @@ async function wordleExplanation(engine, profile, scenario, word, {effectsOff = 
         assert(await popup.evaluate(node => node.contains(document.activeElement)), 'the popup holds the focus');
         await page.keyboard.press('Escape');
         await popup.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-explanation-open');
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
         await page.keyboard.press('Enter');
+        await panel.locator('#dw-explanation-open').waitFor();
+        await panel.locator('#dw-explanation-open').press('Enter');
         await popup.waitFor();
         assert(await page.evaluate(() => document.activeElement !== document.body));
     } finally { await browser.close(); }

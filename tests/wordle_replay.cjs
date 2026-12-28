@@ -81,6 +81,7 @@ async function check(name, engine, options) {
         await page.keyboard.press('Escape');
         await meaning.waitFor({state: 'detached'});
 
+        await panel.locator('#dw-menu-open').click();
         await panel.locator('#dw-past-open').click();
         await panel.locator('.dw-past').waitFor();
         await panel.locator('.dw-past button').first().click();

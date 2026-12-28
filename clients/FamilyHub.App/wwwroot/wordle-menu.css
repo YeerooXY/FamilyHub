@@ -1,0 +1,28 @@
+/* The menu (owner, 28 Dec 2026): one card for each place, with its own colour and picture. */
+.daily-wordle .dw-menu-dialog { width: min(480px, calc(100vw - 24px)); }
+.daily-wordle .dw-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--fh-space-2); max-width: none; margin: var(--fh-space-3) 0 0; }
+.daily-wordle button.dw-menu-item {
+  --item: var(--fh-tile-gray); display: grid; justify-items: start; align-content: start; gap: var(--fh-space-2); min-height: 92px; padding: var(--fh-space-3);
+  border-radius: var(--fh-radius-md); background: color-mix(in srgb, var(--item) 16%, var(--dw-paper)); color: var(--dw-ink);
+  font-size: var(--fh-text-md); font-weight: 700; line-height: 1.25; text-align: start; cursor: pointer;
+  transition: background-color var(--fh-fast) var(--fh-ease), scale var(--fh-fast) var(--fh-ease), box-shadow var(--fh-fast) var(--fh-ease);
+}
+.daily-wordle .dw-menu-item > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--fh-radius-md); background: var(--item); color: var(--fh-ink); }
+.daily-wordle button.dw-menu-item:is(:hover, [aria-pressed="true"]) { background: color-mix(in srgb, var(--item) 32%, var(--dw-paper)); }
+.daily-wordle button.dw-menu-item:focus-visible { outline: none; scale: 1.03; box-shadow: 0 0 14px color-mix(in srgb, var(--item) 60%, transparent); }
+.daily-wordle button.dw-menu-item[data-colour="blue"] { --item: var(--fh-tile-blue); }
+.daily-wordle button.dw-menu-item[data-colour="yellow"] { --item: color-mix(in srgb, var(--fh-tile-yellow) 82%, var(--fh-bg)); }
+.daily-wordle button.dw-menu-item[data-colour="green"] { --item: var(--fh-tile-green); }
+.daily-wordle button.dw-menu-item[data-colour="red"] { --item: var(--fh-tile-red); }
+.daily-wordle button.dw-menu-item[data-colour="teal"] { --item: color-mix(in srgb, var(--fh-level-moderate) 72%, var(--fh-bg)); }
+.daily-wordle button.dw-menu-item[data-colour="orange"] { --item: color-mix(in srgb, var(--fh-level-hard) 82%, var(--fh-bg)); }
+.daily-wordle button.dw-menu-item[data-colour="purple"] { --item: color-mix(in srgb, var(--fh-quick-play-deep) 72%, var(--fh-ink)); }
+.daily-wordle button.dw-menu-item[data-colour="gray"] { --item: var(--dw-muted); }
+.daily-wordle .dw-menu-item[data-colour="gray"] > span { color: var(--dw-paper); }
+/* A phone on its side: three columns with the picture beside the name, so all eight fit without scrolling. */
+@media (max-height: 480px) {
+  .daily-wordle .dw-dialog.dw-menu-dialog { width: min(660px, calc(100vw - 24px)); max-width: none; }
+  .daily-wordle .dw-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--fh-space-2); }
+  .daily-wordle button.dw-menu-item { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; min-height: 60px; padding: var(--fh-space-2); }
+}
+@media (prefers-reduced-motion: reduce) { .daily-wordle button.dw-menu-item { transition: none; } .daily-wordle button.dw-menu-item:focus-visible { scale: none; } }

@@ -29,7 +29,12 @@ public partial class DailyWordle
 
     private void NoteGuessedWord(string guess)
     {
-        if (guessedWords?.Add(guess.ToLowerInvariant()) == true) { ShowToast("New word", true); JS.PlayGameSound("newword", 60); }
+        var word = guess.ToLowerInvariant();
+        if (guessedWords?.Add(word) != true) return;
+        // A word outside the everyday list is a find: a gold pill and a longer sound (owner, 28 Dec 2026).
+        var rare = !EverydayWords.Value.Contains(word);
+        ShowToast(rare ? "Rare word" : "New word", rare ? "is-found is-rare" : "is-found");
+        JS.PlayGameSound(rare ? "rareword" : "newword", 60);
     }
 
     private void OpenGuessedWords() { guessedWordsOpen = true; showGuessedWords = true; }

@@ -18,7 +18,7 @@ async function check(name, engine, options) {
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('button', {name: 'Submit guess', exact: true}).waitFor();
         const panel = page.locator('.daily-wordle');
-        assert.equal(await panel.getByRole('button', {name: 'Everyone’s results'}).count(), 0, name + ' no results button before finishing');
+        assert.equal(await panel.locator('#dw-results-open').count(), 0, name + ' no results button before finishing');
         const keys = panel.getByRole('group', {name: 'On-screen keyboard'});
         for (const word of ['slate', 'audio', 'crate']) {
             for (const letter of word.toUpperCase()) await keys.getByRole('button', {name: new RegExp('^' + letter + '(,|$)')}).click();
@@ -41,7 +41,8 @@ async function check(name, engine, options) {
         }, null, {timeout: 3000}).catch(() => assert.fail(name + ' a family member is cut off in the top row'));
         if (capture) await page.screenshot({path: path.join(capture, name + '-family-row.png')});
         const opener = panel.getByRole('button', {name: 'Everyone’s results'});
-        await opener.waitFor();
+        await panel.locator('#dw-results-open').waitFor({state: 'attached'});
+        await panel.locator('#dw-menu-open').click();
         await opener.click();
         const dialog = panel.getByRole('dialog', {name: 'Today’s results'});
         await dialog.waitFor();
@@ -76,7 +77,7 @@ async function check(name, engine, options) {
 
         await page.keyboard.press('Escape');
         await dialog.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-results-open');
+        await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
         console.log(name + ': group results passed');
     } finally { await browser.close(); }
 }

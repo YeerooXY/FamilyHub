@@ -57,13 +57,15 @@ function tone(at, from, to, length, volume) {
 const RECORDED = {
     tip: ['stone-tip', .5], stand: ['stone-stand', .4], crack: ['stone-crack', .5], fall: ['stone-fall', .35], bridge: ['bridge', .55], lift: ['lift', .4], hole: ['hole', .5],
     wood: ['wood-place', .8], pick: ['wood-pick', .5], back: ['wood-back', .6], flip: ['wood-flip', .5], sweep: ['wood-sweep', .6], nofit: ['wood-nofit', .5], hint: ['hint', .5], turn: ['wood-turn', .5], ring: ['ring', .35], write: ['pencil-write', .55], note: ['pencil-note', .55], erase: ['eraser', .45],
-    type: ['word-type', .22], delete: ['word-delete', .13], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['word-land', .31], brilliant: ['word-badge', .33], legendary: ['word-badge-top', .31], newword: ['word-new-word', .27],
+    type: ['word-type', .22], delete: ['word-delete', .13], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['word-land', .31], brilliant: ['word-badge', .33], legendary: ['word-badge-top', .31], newword: ['word-new-word', .27], rareword: ['word-rare-word', .33],
     win1: ['word-win-1', .42], win2: ['word-win-2', .47], win3: ['word-win-3', .62], win4: ['word-win-4', .76], win5: ['word-win-5', .87], lastguess: ['word-last', .43], wordlost: ['word-lost', .36],
+    // One for each badge of a guess; brilliant and legendary stand above.
+    'badge-good': ['badge-good', .3], 'badge-excellent': ['badge-excellent', .27], 'badge-best': ['badge-best', .33], 'badge-great': ['badge-great', .36], 'badge-book': ['badge-book', .27], 'badge-opener': ['badge-opener', .26], 'badge-inaccuracy': ['badge-inaccuracy', .17], 'badge-mistake': ['badge-mistake', .17], 'badge-blunder': ['badge-blunder', .28], 'badge-miss': ['badge-miss', .18], 'badge-unlucky': ['badge-unlucky', .16], 'badge-dice': ['badge-dice', .4], 'badge-donut': ['badge-donut', .27], 'badge-zebra': ['badge-zebra', .5], 'badge-ebony': ['badge-ebony', .32], 'badge-bangi': ['badge-bangi', .18],
     cardpick: ['card-pick', .5], carddrop: ['card-drop', .5], cardsweep: ['card-sweep', .45], cardshuffle: ['card-shuffle', 1], group: ['group', .5], almost: ['almost', .4],
     notes: ['notes-switch', .4], flag: ['flag', .5], goback: ['go-back', .9], undo: ['undo', .35], wipe: ['wipe', .45], line1: ['line-1', .45], line2: ['line-2', .71], line3: ['line-3', .84],
     sudokueasy: ['sudoku-easy', .76], sudokumedium: ['sudoku-medium', .83], sudokuhard: ['sudoku-hard', .94], sudokubest: ['sudoku-best', .93], nine: ['nine', .4],
     gold: ['gold', .4], show: ['show', .4], next: ['next', .7], learned: ['learned', .5], missing: ['missing', .4], takeoff: ['take-off', .5],
-    tap: ['tap', .13], open: ['open', .2], close: ['close', .2], newboard: ['new-board', .9], sent: ['sent', .8], received: ['received', .5],
+    tap: ['tap', .13], open: ['open', .2], close: ['close', .2], newboard: ['new-game', .42], sent: ['sent', .8], received: ['received', .5],
     right: ['right', 1], wrong: ['wrong', .35], solved: ['solved', .55], best: ['best', .55]
 };
 const loaded = new Map();
@@ -76,7 +78,7 @@ const load = file => {
 export function ready(...names) { if (audio()) for (const name of names) load(RECORDED[name][0]); }
 
 // Melodies keep their pitch.
-const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'legendary', 'newword', 'win1', 'win2', 'win3', 'win4', 'win5', 'lastguess', 'wordlost', 'group', 'almost', 'line1', 'line2', 'line3', 'sudokueasy', 'sudokumedium', 'sudokuhard', 'sudokubest', 'nine', 'gold', 'show', 'learned', 'missing', 'received']);
+const TUNES = new Set(['right', 'solved', 'best', 'ring', 'hint', 'lost', 'land', 'brilliant', 'legendary', 'newword', 'rareword', 'win1', 'win2', 'win3', 'win4', 'win5', 'lastguess', 'wordlost', 'group', 'almost', 'line1', 'line2', 'line3', 'sudokueasy', 'sudokumedium', 'sudokuhard', 'sudokubest', 'nine', 'gold', 'show', 'learned', 'missing', 'received', 'newboard']);
 const timers = new Set();
 
 /** Forgets the sounds that were still to come: the screen they belong to has closed. */
@@ -97,7 +99,7 @@ export async function play(name, after = 0, pitch = 0) {
     if (!sound || performance.now() - asked > 250) return;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
     source.buffer = sound;
-    source.playbackRate.value = pitch || (TUNES.has(name) ? 1 : .96 + Math.random() * .08);
+    source.playbackRate.value = pitch || (TUNES.has(name) || name.startsWith('badge-') ? 1 : .96 + Math.random() * .08);
     gain.gain.value = volume;
     source.connect(gain).connect(output);
     source.start();

@@ -23,6 +23,7 @@ async function check(name, engine, options, phone) {
         const focused = id => page.waitForFunction(id => document.activeElement?.id === id, id);
 
         await page.locator('.startup-screen').waitFor({state: 'detached', timeout: 15000});
+        await panel.locator('#dw-menu-open').click();
         await panel.getByRole('button', {name: 'Past words'}).click();
         const past = panel.locator('.dw-past');
         await past.waitFor();
@@ -80,7 +81,7 @@ async function check(name, engine, options, phone) {
         }
         await past.locator('#dw-past-back').click();
         await past.waitFor({state: 'detached'});
-        await focused('dw-past-open');
+        await focused('dw-menu-open');
         assert.equal(await panel.locator('.dw-row').first().locator('.dw-filled').count(), 0, 'No letter was typed into the game');
         assert.deepEqual(errors, []);
         console.log(name + ': past words passed');

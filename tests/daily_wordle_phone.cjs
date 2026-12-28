@@ -67,7 +67,11 @@ async function check(name, engine, profile) {
             if (game === 'Wordle') await page.locator('.dw-family-card').first().waitFor();
             const surface = page.locator(game === 'Wordle' ? '.daily-wordle' : '.sudoku');
             await page.waitForFunction(selector => document.querySelector(selector)?.dataset.theme, await surface.evaluate(el => '.' + el.classList[0]));
-            if (await surface.getAttribute('data-theme') !== 'dark') await page.getByRole('button', {name:'Dark theme'}).click();
+            if (await surface.getAttribute('data-theme') !== 'dark') {
+                if (game === 'Wordle') await page.locator('#dw-menu-open').click();
+                await page.getByRole('button', {name:'Dark theme'}).click();
+                if (game === 'Wordle') await page.keyboard.press('Escape');
+            }
             await page.waitForFunction(selector => document.querySelector(selector)?.dataset.theme === 'dark',
                 await surface.evaluate(el => '.' + el.classList[0]));
             await page.mouse.move(0, 0);

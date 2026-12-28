@@ -1,5 +1,5 @@
 import {hush, play, quiet} from './game-sounds.js';
-export {reveal, wheel} from './wordle-sounds.js';
+export {grade, reveal, wheel} from './wordle-sounds.js';
 
 const handles = new WeakMap();
 const themeKey = 'familyhub:wordle-theme';
@@ -150,9 +150,15 @@ function followSwipe(sheet, signal) {
     sheet.addEventListener('touchcancel', () => end(false), {signal});
 }
 
+// A choice in the closed menu cannot take the focus back, so the menu button does.
+function openerFor(id) {
+    const node = id ? document.getElementById(id) : null, menu = node?.closest('.dw-menu-dialog');
+    return menu && !menu.open ? document.getElementById('dw-menu-open') : node;
+}
+
 export function open(dialog, openerId) {
     if (!dialog || dialog.open) return;
-    const opener = document.getElementById(openerId) ?? document.activeElement;
+    const opener = openerFor(openerId) ?? document.activeElement;
     // Safari does not focus a button on click, so on close it returns focus to whatever held it before the click.
     const before = document.activeElement;
     const backdrop = new AbortController();
@@ -184,7 +190,7 @@ export function open(dialog, openerId) {
         if (document.activeElement === document.body || dialog.contains(document.activeElement) || restoredByBrowser
             || dialog.hasAttribute('data-return-focus')) {
             // Look the opener up again: a button that appeared while the dialog was open is a better destination.
-            const later = openerId ? document.getElementById(openerId) : null;
+            const later = openerFor(openerId);
             const target = later?.isConnected ? later : opener;
             const destination = target?.isConnected && target !== document.body ? target : dialog.closest('.daily-wordle');
             destination?.focus({preventScroll: true});
