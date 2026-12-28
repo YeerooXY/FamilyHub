@@ -65,11 +65,12 @@
 .sudoku .sd-chip.sd-level-easy { background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-chip.sd-level-medium { background:var(--sd-yellow); color:var(--fh-surface); }
 .sudoku .sd-chip.sd-level-hard { background:#b5513b; color:var(--fh-ink); }
+.sudoku .sd-chip.sd-level-impossible { background:var(--fh-level-impossible); color:var(--fh-ink); }
 
 /* The board is as large as the space allows and always square. */
 .sudoku .sd-play { display:grid; place-items:center; min-height:0; }
 .sudoku .sd-grid {
-    width:min(100%, calc(100cqh - 280px)); min-width:min(100%, 252px); aspect-ratio:1; box-sizing:border-box;
+    width:min(100%, calc(100cqh - var(--sd-rest, 280px))); min-width:min(100%, 252px); aspect-ratio:1; box-sizing:border-box;
     display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr);
     border:3px solid var(--sd-ink); border-radius:var(--fh-radius-md); overflow:hidden; background:var(--sd-paper);
 }
@@ -77,7 +78,7 @@
 .sudoku .sd-cell {
     position:relative; display:grid; place-items:center; min-width:0; min-height:0; border-radius:0;
     border-right:1px solid var(--sd-line); border-bottom:1px solid var(--sd-line);
-    font-size:clamp(17px, calc((100cqh - 280px) / 9 * .55), 30px); font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
+    font-size:clamp(17px, calc((100cqh - var(--sd-rest, 280px)) / 9 * .55), 30px); font-weight:700; line-height:1; font-variant-numeric:tabular-nums;
     transition:background-color 160ms ease, box-shadow 200ms ease, color 160ms ease;
 }
 .sudoku .sd-gridcell:nth-child(3n):not(:last-child) > .sd-cell { border-right:2px solid var(--sd-ink); }
@@ -100,7 +101,7 @@
    grew the cell and broke the board). */
 .sudoku .sd-notes { position:absolute; inset:0; display:grid; grid-template:repeat(3,minmax(0,1fr)) / repeat(3,minmax(0,1fr));
     padding:2px; box-sizing:border-box; line-height:1; overflow:hidden;
-    font-size:clamp(8px, calc((100cqh - 280px) / 9 * .22), 12px); font-weight:600; color:var(--sd-muted); }
+    font-size:clamp(8px, calc((100cqh - var(--sd-rest, 280px)) / 9 * .22), 12px); font-weight:600; color:var(--sd-muted); }
 .sudoku .sd-notes i { display:grid; place-items:center; font-style:normal; }
 @keyframes sd-pop { from { transform:scale(.6); } 70% { transform:scale(1.15); } to { transform:none; } }
 
@@ -178,3 +179,83 @@ body[data-effects="off"] .sudoku :is(.sd-cell, .sd-digit) { animation:none; tran
 .sudoku .sd-bar { display:block; height:8px; width:max(4px, calc(var(--share) * 0.7)); border-radius:var(--fh-radius-sm); background:var(--sd-green); transition:width .3s ease; }
 .sudoku .sd-stat-small { color:var(--sd-muted); font-size:var(--fh-text-sm); }
 @media(prefers-reduced-motion:reduce) { .sudoku .sd-bar { transition:none; } }
+
+/* Solved (owner's pick A, 28 Dec 2026): the time and how it stands against the best. The board stays where it was: the result takes the
+   line of the status, and on a tall phone the free space above the board. */
+.sudoku { --sd-gold:var(--fh-gold-ink); }
+.sudoku[data-theme="dark"] { --sd-gold:var(--fh-gold); }
+/* The row under the title: the kind and level in the middle, Share and the next puzzle as squares at its end. */
+.sd-game { --sd-rest:294px; --sd-tool:44px; }
+@media (max-width:560px) { .sd-game { --sd-tool:54px; } }
+.sudoku .sd-bar-row { align-items:center; gap:var(--fh-space-2); padding:var(--fh-space-1) 0; }
+.sudoku .sd-kind { flex:1; min-width:0; display:flex; justify-content:center; gap:var(--fh-space-1); white-space:nowrap; }
+.sudoku .sd-bar-row :is(button.sd-square, button.gm-share) { flex:none; display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:var(--fh-radius-md); background:var(--sd-soft); color:var(--sd-ink); transition:scale 160ms ease, background-color 160ms ease; }
+.sudoku .sd-bar-row :is(button.sd-square, button.gm-share) svg { width:20px; height:20px; }
+@media (hover:hover) { .sudoku .sd-bar-row button.sd-square:hover { background:color-mix(in srgb, var(--fh-accent) 22%, var(--sd-soft)); } }
+.sudoku .sd-bar-row button.sd-square:focus-visible { outline:none; scale:1.06; box-shadow:0 0 14px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
+@media (prefers-reduced-motion:reduce) { .sudoku .sd-bar-row button { transition:none; } .sudoku .sd-bar-row button.sd-square:focus-visible { scale:1; } }
+
+.sd-game .sd-play { grid-area:3 / 1; }
+.sudoku .sd-result { grid-area:4 / 1; display:flex; justify-content:center; align-items:baseline; gap:var(--fh-space-2); height:22px; line-height:22px; white-space:nowrap; }
+.sudoku .sd-result-title { font-size:var(--fh-text-lead); font-weight:750; }
+.sudoku .sd-result-time { font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:normal; }
+.sudoku .sd-finish { grid-area:5 / 1; align-content:end; gap:var(--fh-space-2); min-height:calc(var(--sd-tool) + 12px + clamp(48px, 7dvh, 60px)); box-sizing:border-box; padding:0; }
+.sudoku .sd-finish .sd-primary { margin:0; }
+.sudoku .sd-compare { display:flex; justify-content:center; gap:var(--fh-space-6); margin:0; }
+.sudoku .sd-compare > div { display:grid; justify-items:center; }
+.sudoku .sd-compare dt { color:var(--sd-muted); font-size:var(--fh-text-sm); }
+.sudoku .sd-compare dd { margin:0; font-size:var(--fh-text-lg); font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; }
+.sudoku .sd-compare .sd-best dd { color:var(--sd-gold); }
+.sudoku .sd-compare .sd-beaten dd { position:relative; color:var(--sd-muted); }
+.sudoku .sd-compare .sd-beaten dd::after { content:""; position:absolute; inset:calc(50% - 1px) -3px auto; height:2px; background:currentColor; }
+.sudoku[data-solved] .sd-cell.sd-selected:not(:focus-visible) { box-shadow:none; }
+@container (max-aspect-ratio:21/40) and (min-height:760px) {
+    .sudoku .sd-result { --sd-room:calc((100cqh - 246px - min(100cqw, 520px)) / 2); grid-area:3 / 1; align-self:start; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1.05; height:var(--sd-room); }
+    .sudoku .sd-result-title { font-size:var(--fh-text-lg); }
+    .sudoku .sd-result-time { font-size:clamp(var(--fh-text-3xl), calc(var(--sd-room) - var(--fh-space-5)), var(--fh-text-5xl)); }
+    .sudoku .sd-finish { min-height:calc(var(--sd-tool) + 34px + clamp(48px, 7dvh, 60px)); }
+    .sudoku .sd-compare dd { font-size:var(--fh-text-xl); }
+}
+
+/* A new best: the cells turn over into gold in rings from the last number, a light crosses the board, and paper flies (sudoku.js). */
+.sudoku[data-best] { position:relative; }
+.sudoku .sd-confetti { position:absolute; inset:0; z-index:3; width:100%; height:100%; pointer-events:none; }
+.sudoku[data-best] .sd-result { color:var(--sd-gold); }
+.sudoku[data-best] .sd-cell { --sd-gild:color-mix(in srgb, var(--fh-gold-cell) calc(100% - var(--sd-at) * 5%), var(--fh-gold-deep)); }
+.sudoku[data-best] .sd-grid { position:relative; border-color:var(--fh-gold); box-shadow:0 0 34px color-mix(in srgb, var(--fh-gold) 36%, transparent); }
+.sudoku[data-best][data-solved] .sd-grid:not(.sd-celebrate) .sd-cell { background:var(--sd-gild); }
+.sudoku[data-best] .sd-celebrate { animation:sd-glow 900ms 500ms ease-out backwards; }
+.sudoku[data-best] .sd-celebrate .sd-cell { animation:sd-gild 620ms var(--sd-wave) ease-in-out both; }
+.sudoku[data-best] .sd-celebrate::after { content:""; position:absolute; inset:0; pointer-events:none; translate:110%; animation:sd-gleam 850ms 1250ms ease-in-out backwards;
+    background:linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--fh-ink) 60%, transparent) 50%, transparent 65%); }
+.sudoku[data-best]:has(.sd-celebrate) .sd-result-title { animation:sd-land 420ms 120ms cubic-bezier(.2,1.5,.4,1) backwards; }
+.sudoku[data-best]:has(.sd-celebrate) .sd-result-time { animation:sd-thud 460ms 1100ms cubic-bezier(.2,1.5,.4,1); }
+.sudoku[data-best]:has(.sd-celebrate) .sd-beaten dd::after { transform-origin:left; animation:sd-strike 320ms 1100ms ease-out backwards; }
+.sudoku[data-best]:has(.sd-celebrate) .sd-compare .sd-best { animation:sd-land 420ms 1250ms cubic-bezier(.2,1.5,.4,1) backwards; }
+@keyframes sd-gild { 0% { transform:none; } 50% { transform:perspective(260px) rotateX(-88deg); background:var(--fh-gold); color:var(--fh-ink); } 75% { transform:scale(1.1); background:var(--fh-gold); color:var(--fh-ink); } 100% { transform:none; background:var(--sd-gild); color:var(--fh-ink); } }
+@keyframes sd-glow { from { border-color:var(--sd-ink); box-shadow:0 0 0 transparent; } 60% { box-shadow:0 0 60px color-mix(in srgb, var(--fh-gold) 75%, transparent); } }
+@keyframes sd-gleam { from { translate:-110%; } }
+@keyframes sd-land { from { opacity:0; scale:.6; } }
+@keyframes sd-thud { 40% { scale:1.18; } }
+@keyframes sd-strike { from { transform:scaleX(0); } }
+@media (prefers-reduced-motion:reduce) { .sudoku[data-best] :is(.sd-grid, .sd-grid::after, .sd-cell, .sd-result-title, .sd-result-time, .sd-best, dd::after) { animation:none; } .sudoku[data-best] .sd-celebrate .sd-cell { animation:none; background:var(--sd-gild); color:var(--fh-ink); } }
+body[data-effects="off"] .sudoku[data-best] :is(.sd-grid, .sd-cell, .sd-result-title, .sd-result-time, .sd-best) { animation:none; }
+body[data-effects="off"] .sudoku[data-best] :is(.sd-grid, dd)::after { animation:none; }
+body[data-effects="off"] .sudoku[data-best] .sd-celebrate .sd-cell { background:var(--sd-gild); color:var(--fh-ink); }
+body[data-effects="off"] .sudoku:not([data-best]) .sd-celebrate .sd-cell { background:var(--sd-green); color:var(--fh-ink); }
+
+/* A phone on its side (29 Dec 2026: the board lay over the number pad): the board takes the height, everything else stands beside it. */
+@container (max-height:440px) and (min-width:560px) {
+    .sd-game { --sd-rest:12px; padding-top:var(--fh-space-1); }
+    .sd-game .sd-shell { width:min(100%, 860px); height:calc(100cqh - var(--fh-space-1) - var(--sd-bottom)); grid-template:auto auto minmax(0,1fr) auto / auto minmax(0,1fr); column-gap:var(--fh-space-4); }
+    .sd-game .sd-play { grid-area:1 / 1 / -1 / 2; width:calc(100cqh - var(--sd-rest)); }
+    .sd-game .sd-grid { width:100%; min-width:0; }
+    .sd-game .sd-header { grid-area:1 / 2; min-height:44px; }
+    .sd-game .sd-header h1 { font-size:var(--fh-text-xl); }
+    .sd-game .sd-context { grid-area:2 / 2; }
+    .sd-game .sd-status, .sudoku.sd-game .sd-result { grid-area:3 / 2; align-self:center; }
+    .sd-game .sd-pad, .sudoku.sd-game .sd-finish { grid-area:4 / 2; min-height:0; }
+    .sd-game .sd-tools { display:grid; grid-template-columns:repeat(var(--tools), minmax(0,1fr)); gap:0; }
+    .sd-game .sd-tools .sd-tool { flex-direction:column; justify-content:center; gap:0; padding:0; font-size:var(--fh-text-xs); }
+    .sd-game .sd-tools svg { width:20px; height:20px; }
+}

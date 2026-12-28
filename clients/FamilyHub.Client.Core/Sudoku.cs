@@ -1,6 +1,6 @@
 namespace FamilyHub.Client.Core;
 
-public enum SudokuLevel { Easy, Medium, Hard }
+public enum SudokuLevel { Easy, Medium, Hard, Impossible }
 
 // A puzzle as two 81-character strings: the givens with '0' for an empty cell, and the solution.
 public sealed record SudokuPuzzle(string Givens, string Solution, SudokuLevel Level, string Seed);
@@ -68,6 +68,7 @@ public static class Sudoku
 
     public static SudokuPuzzle Generate(string seed, SudokuLevel level)
     {
+        if (level == SudokuLevel.Impossible) return SudokuImpossible.Make(seed);
         var random = new Random(StableHash(seed + ":" + level));
         var grid = new int[Cells];
         Fill(grid, 0, random);
@@ -112,7 +113,7 @@ public static class Sudoku
         return found;
     }
 
-    private static int Candidates(int[] grid, int cell)
+    internal static int Candidates(int[] grid, int cell)
     {
         var mask = 0b11_1111_1110;
         int row = cell / Side, column = cell % Side, boxRow = row / 3 * 3, boxColumn = column / 3 * 3;

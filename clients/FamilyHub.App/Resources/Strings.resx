@@ -2788,7 +2788,6 @@
   <data name="Sudoku grid" xml:space="preserve"><value>Sudoku grid</value></data>
   <data name="Solved in {0}" xml:space="preserve"><value>Solved in {0}</value></data>
   <data name="Solved in {0}." xml:space="preserve"><value>Solved in {0}.</value></data>
-  <data name="Best {0} time: {1}. Puzzles solved at this level: {2}." xml:space="preserve"><value>Best {0} time: {1}. Puzzles solved at this level: {2}.</value></data>
   <data name="Play a new puzzle" xml:space="preserve"><value>Play a new puzzle</value></data>
   <data name="Erase" xml:space="preserve"><value>Erase</value></data>
   <data name="Notes" xml:space="preserve"><value>Notes</value></data>
@@ -2803,7 +2802,6 @@
   <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once.</value></data>
   <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red.</value></data>
   <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes.</value></data>
-  <data name="Each day has an easy, a medium and a hard puzzle." xml:space="preserve"><value>Each day has an easy, a medium and a hard puzzle.</value></data>
   <data name="Row {0}, column {1}" xml:space="preserve"><value>Row {0}, column {1}</value></data>
   <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, given</value></data>
   <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, repeats</value></data>
@@ -4615,7 +4613,6 @@
   <data name="You can make four mistakes. When three of your four words belong together, the game tells you." xml:space="preserve"><value>You can make four mistakes. When three of your four words belong together, the game tells you.</value></data>
   <data name="{0}: {1}. {2}" xml:space="preserve"><value>{0}: {1}. {2}</value></data>
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Average solve {0}, fastest {1}. Solved with the red group first: {2}.</value></data>
-  <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Best time at {0}: {1}. Boards solved at this level: {2}.</value></data>
   <data name="Board" xml:space="preserve"><value>Board</value></data>
   <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Fastest</value></data>
@@ -5157,7 +5154,6 @@
   <data name="{0} was not removed from {1}." xml:space="preserve"><value>{0} was not removed from {1}.</value></data>
   <data name="A selected playlist is unavailable. Reopen Add to playlist to see the current list." xml:space="preserve"><value>A selected playlist is unavailable. Reopen Add to playlist to see the current list.</value></data>
   <data name="The daily download limit of this source is reached. Try again tomorrow." xml:space="preserve"><value>The daily download limit of this source is reached. Try again tomorrow.</value></data>
-  <data name="Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.</value></data>
   <data name="Put two dots next to each ring." xml:space="preserve"><value>Put two dots next to each ring.</value></data>
   <data name="No piece goes on a ring. Put two dots next to it." xml:space="preserve"><value>No piece goes on a ring. Put two dots next to it.</value></data>
   <data name="Every piece is down, but a ring is still empty. Each ring needs two dots next to it." xml:space="preserve"><value>Every piece is down, but a ring is still empty. Each ring needs two dots next to it.</value></data>
@@ -5500,4 +5496,22 @@
   <data name="No recipe was found in this text. It is under Method; add the ingredients below." xml:space="preserve"><value>No recipe was found in this text. It is under Method; add the ingredients below.</value></data>
   <data name="The recipe could not be read. Try again." xml:space="preserve"><value>The recipe could not be read. Try again.</value></data>
   <data name="{0} loaded" xml:space="preserve"><value>{0} loaded</value></data>
+  <data name="New best time" xml:space="preserve"><value>New best time</value></data>
+  <data name="Best before" xml:space="preserve"><value>Best before</value></data>
+  <data name="Faster by" xml:space="preserve"><value>Faster by</value></data>
+  <data name="Slower by" xml:space="preserve"><value>Slower by</value></data>
+  <data name="Same as your best" xml:space="preserve"><value>Same as your best</value></data>
+  <data name="Your first time at this level" xml:space="preserve"><value>Your first time at this level</value></data>
+  <data name="Last guess" xml:space="preserve"><value>Last guess</value></data>
+  <data name="You got it" xml:space="preserve"><value>You got it</value></data>
+  <data name="{0} words in the hat, and it picked yours: {1}." xml:space="preserve"><value>{0} words in the hat, and it picked yours: {1}.</value></data>
+  <data name="Best before {0}, faster by {1}" xml:space="preserve"><value>Best before {0}, faster by {1}</value></data>
+  <data name="Best time {0}, slower by {1}" xml:space="preserve"><value>Best time {0}, slower by {1}</value></data>
+  <data name="Best time {0}" xml:space="preserve"><value>Best time {0}</value></data>
+  <data name="The fewest possible, {0} fewer than before" xml:space="preserve"><value>The fewest possible, {0} fewer than before</value></data>
+  <data name="New best, {0} fewer than before" xml:space="preserve"><value>New best, {0} fewer than before</value></data>
+  <data name="{0} more than your best" xml:space="preserve"><value>{0} more than your best</value></data>
+  <data name="Impossible" xml:space="preserve"><value>Impossible</value></data>
+  <data name="Each day has a puzzle at every level." xml:space="preserve"><value>Each day has a puzzle at every level.</value></data>
+  <data name="Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.</value></data>
 </root>

@@ -12,28 +12,41 @@ internal static class ShapesHard
     public const int Rows = 7, Columns = 8;
     // The first boards are the daily ones, in order; free play takes the others.
     private const int Daily = 1000;
-    private static readonly Lazy<string[]> Boards = new(Read);
+    private static readonly Lazy<string[]> Boards = new(() => BoardLists.Read("FamilyHub.Shapes.Hard")), Sevens = new(() => BoardLists.Read("FamilyHub.Shapes.Seven"));
 
     public static int Count => Boards.Value.Length;
+    public static IReadOnlyList<string> AllSevens => Sevens.Value;
 
-    public static ShapesPuzzle Board(string seed)
+    /// <summary>One of the large boards. They were called hard until the end of 2026 and are impossible since; an impossible daily starts
+    /// halfway through the list, clear of those that were hard dailies.</summary>
+    public static ShapesPuzzle Board(string seed, ShapesLevel level)
     {
         var (number, first, count) = Shapes.TryParseDaily(seed, out var day)
-            ? (day.DayNumber - HardBoards.From.DayNumber, 0, Daily)
+            ? (day.DayNumber - HardBoards.From.DayNumber + (level == ShapesLevel.Impossible ? Daily / 2 : 0), 0, Daily)
             : (Shapes.StableHash(seed), Daily, Count - Daily);
-        return Board(seed, first + number % count, number / count);
+        return Board(seed, level, Boards.Value[first + number % count], Columns, number / count);
+    }
+
+    /// <summary>A hard board since 2027: seven by seven, nine pieces, one or two rings and one solution (BoardMaker found them).</summary>
+    public static ShapesPuzzle Seven(string seed)
+    {
+        var all = Sevens.Value;
+        var (number, first, count) = Shapes.TryParseDaily(seed, out var day)
+            ? (day.DayNumber - HardBoards.Levels.DayNumber, 0, Daily)
+            : (Shapes.StableHash(seed), Daily, all.Length - Daily);
+        return Board(seed, ShapesLevel.Hard, all[first + number % count], 7, number / count);
     }
 
     /// <summary>A board of the list as it is, mirrored, upside down or both.</summary>
-    public static ShapesPuzzle Board(string seed, int index, int turn)
+    public static ShapesPuzzle Board(string seed, ShapesLevel level, string line, int columns, int turn)
     {
-        var line = Boards.Value[index];
+        var rows = line.Length / columns;
         var (regions, dots, blocked, rings) = (new SortedDictionary<char, List<Square>>(), new Dictionary<char, Square>(), new List<Square>(), new List<Square>());
         for (var at = 0; at < line.Length; at++)
         {
-            var cell = new Square(at / Columns, at % Columns);
-            if ((turn & 1) == 1) cell = cell with { Column = Columns - 1 - cell.Column };
-            if ((turn & 2) == 2) cell = cell with { Row = Rows - 1 - cell.Row };
+            var cell = new Square(at / columns, at % columns);
+            if ((turn & 1) == 1) cell = cell with { Column = columns - 1 - cell.Column };
+            if ((turn & 2) == 2) cell = cell with { Row = rows - 1 - cell.Row };
             if (line[at] == '#') { blocked.Add(cell); continue; }
             if (line[at] == 'o') { rings.Add(cell); continue; }
             var piece = char.ToLowerInvariant(line[at]);
@@ -56,16 +69,6 @@ internal static class ShapesHard
                 Dot = dots.TryGetValue(piece, out var dot) && Shapes.Transform(dot, orientation) is var at ? new Square(at.Row - top, at.Column - left) : null
             });
         }
-        return new(seed, ShapesLevel.Hard, Rows, Columns, pieces, blocked) { Rings = rings };
-    }
-
-    private static string[] Read()
-    {
-        using var stream = typeof(ShapesHard).Assembly.GetManifestResourceStream("FamilyHub.Shapes.Hard")
-            ?? throw new InvalidOperationException("The hard Shapes boards are missing.");
-        using var reader = new StreamReader(stream);
-        var lines = new List<string>();
-        while (reader.ReadLine() is { } line) if (line.Length > 0) lines.Add(line);
-        return [.. lines];
+        return new(seed, level, rows, columns, pieces, blocked) { Rings = rings };
     }
 }

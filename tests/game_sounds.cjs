@@ -172,6 +172,22 @@ runWithFixture(async () => {
         await page.locator('[id^="tp-train-"]').first().click(); await page.waitForTimeout(1600);
         assert.match((await page.evaluate(() => played.splice(0))).join(' '), /gold/, 'the way lights up');
 
+        // The fewest moves: the block hits the bottom of the hole with a blow.
+        const topple = await (await page.request.get(origin + '/fixture/topple/today')).json();
+        await post('/fixture/preferences/forget/topple-');
+        await open('topple');
+        await load();
+        await page.locator('.tp-board').focus();
+        for (const [step, move] of topple.path.entries()) {
+            await page.keyboard.press(['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'][move]);
+            await page.waitForFunction(at => document.querySelector('.tp-board').dataset.at === at, topple.places[step].join(','), {timeout: 6000}).catch(() => null);
+        }
+        await page.locator('.topple[data-fewest]').waitFor({timeout: 15000});
+        await page.waitForTimeout(1500);
+        const fewest = await page.evaluate(() => played.splice(0).filter(name => ['hole', 'gold', 'slam', 'best'].includes(name)).join(' '));
+        console.log('     Topple, the fewest moves:', fewest);
+        if (!/^hole gold (best slam|slam best)$/.test(fewest)) wrong.push('Topple, the fewest moves: ' + fewest);
+
         // A strategy of Sudoku to its end.
         await open('sudoku');
         await load();
@@ -198,18 +214,18 @@ runWithFixture(async () => {
         const sent = await page.evaluate(() => played.splice(0).at(-1));
         if (sent !== 'sent') wrong.push('sent: ' + sent);
 
-        // A lost word: the notes, then the reel ticks and rings.
+        // A lost word: the reel covers the board, ticks and rings, and only then come the notes of the end.
         await post('/fixture/startup/wordle-unlucky');
         await open('wordle');
         await load();
         await board.focus();
-        for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); await page.waitForTimeout(word === 'party' ? 6500 : 2600);
+        for (const word of ['eerie', 'geese', 'bound', 'light', 'flown', 'party']) { await page.keyboard.type(word, {delay: 60}); await clear(); await page.keyboard.press('Enter'); word === 'party' ? await page.waitForFunction(() => document.querySelector('.dw-roulette-dialog')?.dataset.stage === 'done', null, {timeout: 20000}).then(() => page.waitForTimeout(1500)) : await page.waitForTimeout(2600);
             // The badge of a guess is heard during the game, once its last tile has turned (owner, 28 Dec 2026).
             if (word !== 'party') { const live = await page.evaluate(() => played.join(' ')); console.log('     Wordle, badge:', live); if (!/tile tile tile tile tile (badge-[a-z]+|word-badge(-top)?)$/.test(live)) wrong.push(`Wordle, the badge of ${word}: ${live}`); }
         }
         const lost = (await page.evaluate(() => played.splice(0))).filter((name, at, all) => name !== all[at - 1]).join(' ');
         console.log('     Wordle, lost:', lost);
-        if (!/^word-new-word tile (word-lost open|open word-lost)( wheel)? word-land/.test(lost)) wrong.push('Wordle, lost: ' + lost);
+        if (!/^(open word-new-word|word-new-word open) wheel word-land word-lost$/.test(lost)) wrong.push('Wordle, lost: ' + lost);
 
         // The luckier the win, the bigger its sound: five steps by the words that were left, and the last guess has its own.
         for (const [ending, words] of [['win-1', ['above']], ['win-2', ['bound']], ['win-3', ['stood']], ['win-4', ['bursa']], ['win-5', []], ['last', ['bound', 'abuse', 'adobe', 'roods', 'oaken']]]) {

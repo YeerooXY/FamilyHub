@@ -16,6 +16,7 @@ class ShapesKind(unittest.TestCase):
         self.assertEqual(clean_shapes(dict(free)), free)
 
     def test_rejects_bad_values(self):
+        self.assertIsNotNone(clean_shapes({**GOOD, "level": "Impossible"}))
         for change in ({"level": "Expert"}, {"seed": "x"}, {"daily": False}, {"active_ms": 0}, {"moves": -1}, {"turns": 9999},
                        {"moves": "3"}, {"unknown": 1}):
             self.assertIsNone(clean_shapes({**GOOD, **change}), change)

@@ -42,7 +42,7 @@ static class ToppleChecks
                 Check(level != ToppleLevel.Easy || !made.Floor.Any(row => row.Any(tile => "~o=".Contains(tile))), "Easy boards have only floor");
                 if (made.HasBridge) bridges++;
             }
-            Check(level == ToppleLevel.Hard ? bridges is > 20 and < 60 : bridges == 0, $"{level}: {bridges} boards with a bridge");
+            Check(level >= ToppleLevel.Hard ? bridges is > 20 and < 60 : bridges == 0, $"{level}: {bridges} boards with a bridge");
         }
         // A year of family boards; the numbers pin them, so phones and computers (and later versions) agree.
         var print = 17L;
@@ -99,13 +99,22 @@ static class ToppleChecks
 
         Check(!Topple.Daily(HardBoards.From.AddDays(-1), ToppleLevel.Hard).Floor.Any(row => row.Contains('O')) && !Topple.Generate("0123456789abcdef", ToppleLevel.Hard).Floor.Any(row => row.Contains('O')),
             "Hard boards from before changed");
-        Check(Topple.Generate(Topple.NewSeed(ToppleLevel.Hard), ToppleLevel.Hard).Best >= 40 && Topple.Generate("1101456789abcdef", ToppleLevel.Medium).Best < 40, "Only hard boards are long");
+        Check(Topple.Generate("1101456789abcdef", ToppleLevel.Hard).Best >= 40 && Topple.Daily(HardBoards.Levels.AddDays(-1), ToppleLevel.Hard).Best >= 40 && Topple.Generate("1101456789abcdef", ToppleLevel.Medium).Best < 40, "Only hard boards are long");
+
+        // Four levels since 2027: those boards are impossible, and hard lies between them and medium.
+        for (var i = 0; i < 60; i++)
+        {
+            var hard = i < 40 ? Topple.Daily(HardBoards.Levels.AddDays(i), ToppleLevel.Hard) : Topple.Generate(Topple.NewSeed(ToppleLevel.Hard), ToppleLevel.Hard);
+            Check(hard is { Best: >= 28 and <= 35, Level: ToppleLevel.Hard } && Topple.Solve(hard, hard.Start)!.Count == hard.Best, $"{hard.Seed} takes {hard.Best} moves");
+            var impossible = i < 40 ? Topple.Daily(HardBoards.From.AddDays(i), ToppleLevel.Impossible) : Topple.Generate(Topple.NewSeed(ToppleLevel.Impossible), ToppleLevel.Impossible);
+            Check(impossible is { Best: >= 40, Level: ToppleLevel.Impossible }, $"{impossible.Seed} takes {impossible.Best} moves");
+        }
 
         var print = 17L;
         var bridges = 0;
         for (var i = 0; i < 160; i++)
         {
-            var made = i < 120 ? Topple.Daily(HardBoards.From.AddDays(i), ToppleLevel.Hard) : Topple.Generate("1101-check-" + i, ToppleLevel.Hard);
+            var made = i < 120 ? ToppleHard.Build(Shapes.DailySeed(HardBoards.From.AddDays(i), "hard"), ToppleLevel.Hard, false) : Topple.Generate("1101-check-" + i, ToppleLevel.Hard);
             var way = Topple.Solve(made, made.Start)!;
             Check(made.Best >= 40 && way.Count == made.Best, $"{made.Seed} takes {way.Count} moves, not {made.Best}");
             var lifts = Enumerable.Range(0, made.Floor.Count).SelectMany(row => Enumerable.Range(0, made.Floor[row].Length).Where(column => made.Floor[row][column] == 'O').Select(column => (row, column))).ToList();

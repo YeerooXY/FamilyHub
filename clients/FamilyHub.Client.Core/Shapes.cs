@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FamilyHub.Client.Core;
 
-public enum ShapesLevel { Easy, Medium, Hard }
+public enum ShapesLevel { Easy, Medium, Hard, Impossible }
 
 /// <summary>A cell of a piece or the board: row, then column.</summary>
 public readonly record struct Square(int Row, int Column);
@@ -95,7 +95,7 @@ public static class Shapes
         day = default;
         const int length = 16; // "daily-yyyy-MM-dd"
         return seed.StartsWith("daily-", StringComparison.Ordinal) && seed.Length >= length
-            && (seed.Length == length || seed[length] == '-' && seed[(length + 1)..] is "easy" or "medium" or "hard")
+            && (seed.Length == length || seed[length] == '-' && seed[(length + 1)..] is "easy" or "medium" or "hard" or "impossible")
             && DateOnly.TryParseExact(seed["daily-".Length..length], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
     }
 
@@ -128,7 +128,8 @@ public static class Shapes
 
     public static ShapesPuzzle Generate(string seed, ShapesLevel level)
     {
-        if (level == ShapesLevel.Hard && HardBoards.Has(seed)) return ShapesHard.Board(seed);
+        if (level == ShapesLevel.Impossible || level == ShapesLevel.Hard && HardBoards.Has(seed)) return ShapesHard.Board(seed, level);
+        if (level == ShapesLevel.Hard && HardBoards.Between(seed)) return ShapesHard.Seven(seed);
         var (rows, columns, smallest, largest) = Size(level);
         var random = new SeededRandom(StableHash(seed + ":" + level));
         for (var attempt = 0; attempt < 5000; attempt++)
@@ -173,7 +174,7 @@ public static class Shapes
     }
 
     // Grows regions one at a time from the emptiest corner of what is left, so no cell is cut off on its own.
-    private static List<List<Square>>? Cut(int rows, int columns, int smallest, int largest, IReadOnlyList<Square> blocked, SeededRandom random)
+    internal static List<List<Square>>? Cut(int rows, int columns, int smallest, int largest, IReadOnlyList<Square> blocked, SeededRandom random)
     {
         // -1 is an empty square; a barrier belongs to no region and is never free.
         var owner = new int[rows, columns];
@@ -244,7 +245,7 @@ public static class Shapes
         return false;
     }
 
-    private static IEnumerable<Square> Neighbours(Square cell, int rows, int columns)
+    internal static IEnumerable<Square> Neighbours(Square cell, int rows, int columns)
     {
         if (cell.Row > 0) yield return cell with { Row = cell.Row - 1 };
         if (cell.Row < rows - 1) yield return cell with { Row = cell.Row + 1 };

@@ -380,7 +380,7 @@ async function check(name, engine, options, reducedMotion) {
         await screen.getByRole('button', {name: 'Play a new puzzle'}).click();
         const choose = page.getByRole('dialog', {name: 'New puzzle'});
         await choose.waitFor();
-        await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 3);
+        await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 4);
         await shot('9-new-puzzle');
         await choose.getByRole('button', {name: 'Earlier boards'}).click();
         const earlier = page.getByRole('dialog', {name: 'Earlier boards'});

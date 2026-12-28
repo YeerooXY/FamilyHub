@@ -1,6 +1,7 @@
 // Sudoku screen: theme (shared with Wordle), keyboard input, cell focus and visibility for the play clock.
 export {open} from './daily-wordle.js';
 export {play} from './game-sounds.js';
+export {newBest} from './puzzle-best.js';
 import {ready} from './game-sounds.js';
 
 const themeKey = 'familyhub:wordle-theme';

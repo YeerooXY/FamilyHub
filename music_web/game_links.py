@@ -14,9 +14,9 @@ CODE = re.compile(r'[A-Za-z0-9_-]{4,200}')
 PUZZLES = {
     'wordle': r'[a-z]{5}',
     'word-families': r'[0-9a-f]{16}',
-    'sudoku': r'(easy|medium|hard)\.[0-9a-f]{32}',
-    'shapes': r'(easy|medium|hard)\.[0-9a-f]{16}',
-    'topple': r'(easy|medium|hard)\.[0-9a-f]{16}',
+    'sudoku': r'(easy|medium|hard|impossible)\.[0-9a-f]{32}',
+    'shapes': r'(easy|medium|hard|impossible)\.[0-9a-f]{16}',
+    'topple': r'(easy|medium|hard|impossible)\.[0-9a-f]{16}',
 }
 
 

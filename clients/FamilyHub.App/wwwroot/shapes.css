@@ -233,3 +233,20 @@ body[data-effects="off"] .shapes :is(.sh-cell, .sh-cell.sh-filled, .sh-cell.sh-h
 
 /* Games card colours; the picture is GameArt (games-art.css). */
 .hub-shapes { --card-glow:color-mix(in srgb, var(--fh-piece-3) 45%, var(--fh-bg)); --card-lit:color-mix(in srgb, var(--fh-piece-0) 40%, transparent); }
+
+/* A new best time: the title in gold and a golden light around the board, with paper over the screen (puzzle-best.js). */
+.shapes[data-best] .sh-done .sd-done-title { color:var(--sd-gold); }
+.shapes[data-best] .sh-done .sd-result-time { display:inline-block; font-size:var(--fh-text-xl); font-weight:900; font-variant-numeric:tabular-nums; }
+.shapes[data-best] .sh-board { box-shadow:0 0 0 3px var(--fh-gold), 0 0 34px color-mix(in srgb, var(--fh-gold) 45%, transparent); }
+.shapes[data-best] .sh-board.sh-celebrate { animation:sh-gold 1200ms ease-out; }
+.shapes[data-best]:has(.sh-celebrate) .sd-result-time { animation:sd-thud 460ms 1100ms cubic-bezier(.2,1.5,.4,1); }
+@keyframes sh-gold { from { box-shadow:0 0 0 0 transparent, 0 0 0 transparent; } 55% { box-shadow:0 0 0 4px var(--fh-gold), 0 0 64px color-mix(in srgb, var(--fh-gold) 85%, transparent); } }
+@media (prefers-reduced-motion:reduce) { .shapes[data-best] :is(.sh-board.sh-celebrate, .sd-result-time) { animation:none; } }
+body[data-effects="off"] .shapes[data-best] :is(.sh-board.sh-celebrate, .sd-result-time) { animation:none; }
+@media (orientation:landscape) and (max-height:500px) {
+    .shapes .sh-shell .sh-done { gap:2px; overflow:visible; }
+    .shapes .sh-shell .sh-done > p { line-height:1.2; }
+    .shapes .sh-shell .sh-done :is(.sd-done-title, .sd-result-time) { font-size:var(--fh-text-md); }
+    .shapes .sh-shell .sh-done .sd-primary { min-height:44px; margin-top:0; }
+    .shapes .sh-shell .sh-solvers { padding-block:0; }
+}

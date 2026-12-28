@@ -1,5 +1,5 @@
 @using FamilyHub.Client.Core
-<section class="sudoku" aria-labelledby="sudoku-title" @ref="surface" tabindex="-1" data-solved="@(solved ? "true" : null)">
+<section class="sudoku sd-game" aria-labelledby="sudoku-title" @ref="surface" tabindex="-1" data-solved="@(solved ? "true" : null)" data-best="@(GoldBoard ? "true" : null)">
     <div class="sd-shell">
         <header class="sd-header">
             <button id="sd-help-open" class="sd-icon" type="button" aria-label="@L["How to play"].Value" title="@L["How to play"].Value" @onclick="OpenHelp">
@@ -10,27 +10,30 @@
                 <button id="sd-stats-open" class="sd-icon" type="button" aria-label="@L["Statistics"].Value" title="@L["Statistics"].Value" aria-haspopup="dialog" @onclick="OpenStats">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10m7 10V4m7 16v-7"/></svg>
                 </button>
-                <button id="sd-new-open" class="sd-icon" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>
-                </button>
                 <button class="sd-icon sd-theme" type="button" aria-label="@L["Dark theme"].Value" title="@L["Dark theme"].Value" aria-pressed="false">
                     <svg class="sd-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
                     <svg class="sd-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
                 </button>
             </div>
         </header>
-        <p class="sd-context">
-            <span class="sd-chip">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : PastDay is { } past ? DayName(past) : L[daily ? "Today's puzzle" : "New puzzle"].Value)</span>
-            <span class="sd-chip sd-level-@puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(puzzle.Level)]</span>
+        @* The kind and level of the puzzle, with Share and the next puzzle beside them as in Wordle (owner, 28 Dec 2026). *@
+        <div class="sd-context sd-bar-row">
+            <p class="sd-kind">
+                <span class="sd-chip">@(SharedFrom is { } from ? SharedText.Puzzle(L, from) : PastDay is { } past ? DayName(past) : L[daily ? "Today's puzzle" : "Free play"].Value)</span>
+                <span class="sd-chip sd-level-@puzzle.Level.ToString().ToLowerInvariant()">@L[LevelName(puzzle.Level)]</span>
+                @if (daily && shares.Queued is { } waiting && !solved)
+                {
+                    <SharedNextChip From="@shares.Name(waiting)" />
+                }
+            </p>
             @if (!daily)
             {
-                <GameShareButton Game="sudoku" Puzzle="@SharePuzzle" Name="@L["Sudoku"].Value" />
+                <GameShareButton Game="sudoku" Puzzle="@SharePuzzle" Name="@L["Sudoku"].Value" Compact />
             }
-            else if (shares.Queued is { } waiting && !solved)
-            {
-                <SharedNextChip From="@shares.Name(waiting)" />
-            }
-        </p>
+            <button id="sd-new-open" class="sd-square" type="button" aria-label="@L["New puzzle"].Value" title="@L["New puzzle"].Value" aria-haspopup="dialog" @onclick="OpenNew">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+        </div>
         <div class="sd-play">
             <div class="sd-grid @(celebrate ? "sd-celebrate" : "")" role="grid" aria-label="@L["Sudoku grid"].Value" aria-readonly="@(solved ? "true" : null)">
                 @for (var row = 0; row < 9; row++)
@@ -47,7 +50,7 @@
                             <div role="gridcell" class="sd-gridcell" aria-selected="@(isSelected ? "true" : "false")">
                                 <button type="button" data-cell="@cell" tabindex="@(isSelected ? "0" : "-1")"
                                         class="sd-cell @(given ? "sd-given" : value == '0' ? "" : SinceCheckpoint(cell) ? "sd-entered sd-guess" : "sd-entered") @(isSelected ? "sd-selected" : related ? "sd-related" : "") @(same ? "sd-same" : "") @(conflicts[cell] && !given ? "sd-conflict" : "")"
-                                        style="--sd-wave:@((row + column) * 45)ms"
+                                        style="--sd-wave:@(Wave(row, column))ms;--sd-at:@(row + column)"
                                         aria-label="@CellLabel(cell, row, column, given)" @onclick="() => Tap(cell)">
                                     @if (value != '0')
                                     {
@@ -72,9 +75,19 @@
         <div class="sd-status" role="status">@announcement</div>
         @if (solved)
         {
-            <div class="sd-done">
-                <p class="sd-done-title">@L["Solved in {0}", Time(activeMs)]</p>
-                <p class="sd-done-note">@(BestMs(puzzle.Level) is { } best ? L["Best {0} time: {1}. Puzzles solved at this level: {2}.", L[LevelName(puzzle.Level)].Value, Time(best), stats?.Levels.FirstOrDefault(item => item.Level == puzzle.Level)?.Solved ?? SolvedCount(puzzle.Level)].Value : "")</p>
+            var finish = Finish;
+            <div class="sd-result">
+                <p class="sd-result-title">@FinishTitle(finish)</p>
+                <p class="sd-result-time">@Time(activeMs)</p>
+            </div>
+            <div class="sd-done sd-finish">
+                @if (finish is { AgainstMs: { } against, DifferenceMs: > 0 })
+                {
+                    <dl class="sd-compare">
+                        <div class="@(GoldBoard ? "sd-beaten" : "sd-best")"><dt>@L[GoldBoard ? "Best before" : "Best time"]</dt><dd>@Time(against)</dd></div>
+                        <div class="@(GoldBoard ? "sd-best" : "")"><dt>@L[GoldBoard ? "Faster by" : "Slower by"]</dt><dd>@Time(finish.DifferenceMs)</dd></div>
+                    </dl>
+                }
                 <div class="sd-done-actions">
                     @* A shared puzzle that waited for today's takes the button; the header's New puzzle stays for the rest. *@
                     @if (shares.Queued is { } next)
@@ -130,6 +143,10 @@
         }
     </div>
 
+    @if (GoldBoard)
+    {
+        <canvas class="sd-confetti" aria-hidden="true"></canvas>
+    }
     <PuzzleChooser @ref="chooser" Prefix="sd" Game="sudoku" Progress="progress" Lessons="lessons" Name="@L["Sudoku"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
                    OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Continue a puzzle"].Value" More="@(newOpen && unfinished.Count > 0 ? Waiting : null)" />
     <dialog class="sd-dialog" aria-labelledby="sd-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
@@ -182,7 +199,7 @@
             <p>@L["Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red."]</p>
             <p>@L["Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step."]</p>
             <p>@L["Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes."]</p>
-            <p>@L["Each day has an easy, a medium and a hard puzzle."]</p>
+            <p>@L["Each day has a puzzle at every level."]</p>
         </div>
     </dialog>
 </section>

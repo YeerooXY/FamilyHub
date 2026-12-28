@@ -254,13 +254,17 @@ async function check(name, engine, options, reducedMotion) {
         await focused('.tp-board');
         await moves(0);
         await page.waitForTimeout(500);
+        await page.evaluate(() => { const shell = document.querySelector('.topple .sd-shell'), animate = shell.animate; window.toppleShakes = []; shell.animate = function (frames, how) { window.toppleShakes.push(how.duration); return animate.call(this, frames, how); }; });
         for (let step = 0; step < today.path.length; step++) {
             await page.keyboard.press(KEYS[today.path[step]]);
             if (step % 5 === 0) await at(today.places[step]);
         }
         await focused('#tp-done-title');
         assert.equal(await screen.locator('#tp-done-title').textContent(), `${today.best} moves`);
-        await screen.locator('.tp-result').getByText('The fewest possible', {exact: true}).waitFor();
+        await screen.locator('.tp-result').getByText('The fewest possible, 1 fewer than before', {exact: true}).waitFor();
+        // The block hits the bottom with a blow that shakes the screen, and everything stands where it was afterwards.
+        if (reducedMotion !== 'reduce') await page.waitForFunction(() => window.toppleShakes.length && !document.querySelector('.topple .sd-shell').getAnimations().length, null, {timeout: 5000});
+        assert.deepEqual(await page.evaluate(() => window.toppleShakes), reducedMotion === 'reduce' ? [] : [420], name + ': one shake of the screen');
         assert.equal(await screen.locator('#tp-again').count(), 0, name + ': nothing left to improve');
         assert.equal(await fewest.count(), 0, name + ': your own way is the shortest');
         await june.waitFor();
@@ -343,7 +347,7 @@ async function check(name, engine, options, reducedMotion) {
         // Today's solved board is gold there, its pictures are drawn, and nothing scrolls (owner, 25 Dec 2026).
         const chooser = page.locator('dialog[open]');
         const whole2 = async label => assert.deepEqual(await chooser.evaluate(node => [node.scrollHeight - node.clientHeight, node.scrollWidth - node.clientWidth, node.getBoundingClientRect().bottom <= innerHeight + .5]), [0, 0, true], `${name}: ${label} scrolls`);
-        await page.waitForFunction(() => { const boards = [...document.querySelectorAll('dialog[open] .pc-board canvas')]; return boards.length === 3 && boards.every(canvas => canvas.width && canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value)); });
+        await page.waitForFunction(() => { const boards = [...document.querySelectorAll('dialog[open] .pc-board canvas')]; return boards.length === 4 && boards.every(canvas => canvas.width && canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(value => value)); });
         assert.equal(await choose.locator('.pc-row[data-solved][data-fewest]').count(), 1, name + ": today's hard board is gold");
         await page.waitForTimeout(400);
         await whole2('New puzzle');
@@ -396,7 +400,7 @@ async function check(name, engine, options, reducedMotion) {
         await page.waitForFunction(() => document.activeElement !== document.body && document.querySelector('.topple').contains(document.activeElement));
 
         // Today's other boards and free play at the other levels, in the light theme too.
-        assert.equal(await (async () => { await page.locator('#tp-new-open').click(); await choose.waitFor(); const n = await choose.getByRole('group', {name: "Today's puzzles"}).getByRole('button').count(); await page.keyboard.press('Escape'); await choose.waitFor({state: 'hidden'}); return n; })(), 3, name + ': three daily boards');
+        assert.equal(await (async () => { await page.locator('#tp-new-open').click(); await choose.waitFor(); const n = await choose.getByRole('group', {name: "Today's puzzles"}).getByRole('button').count(); await page.keyboard.press('Escape'); await choose.waitFor({state: 'hidden'}); return n; })(), 4, name + ': four daily boards');
         for (const level of ['Easy', 'Medium']) {
             await page.locator('#tp-new-open').click();
             await choose.waitFor();

@@ -6,7 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Data/word-families.txt" LogicalName="FamilyHub.WordFamilies.Bank" />
+    <InternalsVisibleTo Include="FamilyHub.Client.Core.Tests" />
     <EmbeddedResource Include="Data/shapes-hard.txt" LogicalName="FamilyHub.Shapes.Hard" />
+    <EmbeddedResource Include="Data/shapes-seven.txt" LogicalName="FamilyHub.Shapes.Seven" />
+    <EmbeddedResource Include="Data/sudoku-impossible.txt" LogicalName="FamilyHub.Sudoku.Impossible" />
     <EmbeddedResource Include="Data/word-families-daily.json" LogicalName="FamilyHub.WordFamilies.Daily" />
   </ItemGroup>
 </Project>

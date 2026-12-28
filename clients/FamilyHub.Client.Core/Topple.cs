@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace FamilyHub.Client.Core;
 
-public enum ToppleLevel { Easy, Medium, Hard }
+public enum ToppleLevel { Easy, Medium, Hard, Impossible }
 
 public enum ToppleMove { Up, Right, Down, Left }
 
@@ -139,7 +139,8 @@ public static class Topple
 
     public static ToppleBoard Generate(string seed, ToppleLevel level)
     {
-        if (level == ToppleLevel.Hard && HardBoards.Has(seed)) return ToppleHard.Build(seed);
+        var between = level == ToppleLevel.Hard && HardBoards.Between(seed);
+        if (between || level == ToppleLevel.Impossible || level == ToppleLevel.Hard && HardBoards.Has(seed)) return ToppleHard.Build(seed, level, between);
         var (rows, columns, fewest, most, gaps) = Size(level);
         var random = new SeededRandom(Shapes.StableHash("topple:" + Version + ":" + seed + ":" + level));
         for (var attempt = 0; attempt < 20000; attempt++)

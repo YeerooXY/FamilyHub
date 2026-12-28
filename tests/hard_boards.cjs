@@ -1,4 +1,4 @@
-// The hard boards of Shapes and Topple since 26 December 2026 (owner, 24 Dec 2026) on the four default browser profiles.
+// The large boards of Shapes and Topple, hard from 26 to 31 December 2026 and impossible since (owner, 24 and 29 Dec 2026), on the four default browser profiles.
 // Shapes: eleven pieces, rings and dots, a ring that lights up and fills, every piece down with a ring still empty, the one solution, looking
 // back at it, and a new hard board. Topple: at least forty moves and a pair of lifts. FAMILYHUB_LANGUAGE=hu runs it in Hungarian.
 // The start of a profile's name as an argument runs that one alone; HARD_CAPTURE keeps screenshots.
@@ -186,17 +186,25 @@ async function shapes(page, name, {options, shot, open, fits}) {
     // The rules name the rings, and a new hard board has some too; what they are for is not said again.
     await page.locator('#sh-help-open').click();
     const help = page.getByRole('dialog', {name: t('How to play')});
-    await help.getByText(t('Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.')).waitFor();
+    await help.getByText(t('Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.')).waitFor();
     await page.waitForTimeout(300);
     await shot('shapes-5-help');
     await page.keyboard.press('Escape');
     await help.waitFor({state: 'hidden'});
     await page.locator('#sh-new-open').click();
     const choose = page.getByRole('dialog', {name: t('New puzzle')});
-    await choose.getByRole('group', {name: t('Free play')}).getByRole('button', {name: new RegExp('^' + t('Hard'))}).click();
-    await choose.waitFor({state: 'hidden'});
-    await page.waitForFunction(() => document.querySelectorAll('.sh-piece').length === 11);
-    assert.ok(await screen.locator('.sh-ring').count() >= 2, name + ': a new hard board has rings');
+    // Hard is the middle step now: nine pieces. Impossible is as large as the boards above.
+    for (const [level, pieces, rings] of [['Hard', 9, 1], ['Impossible', 11, 2]]) {
+        if (level === 'Impossible') await page.locator('#sh-new-open').click();
+        await choose.getByRole('group', {name: t('Free play')}).getByRole('button', {name: new RegExp('^' + t(level))}).click();
+        await choose.waitFor({state: 'hidden'});
+        await page.waitForFunction(pieces => document.querySelectorAll('.sh-piece').length === pieces, pieces);
+        await screen.locator('.sd-chip.sd-level-' + level.toLowerCase()).getByText(t(level), {exact: true}).waitFor();
+        assert.ok(await screen.locator('.sh-ring').count() >= rings, `${name}: a new ${level} board has rings`);
+        await page.waitForTimeout(900); // the tray settles on its size
+        await fits(level + ' board');
+        await shot('shapes-6-' + level.toLowerCase());
+    }
     assert.equal(await note.count(), 0, name + ': the note stays after a ring was filled');
 }
 
@@ -217,7 +225,10 @@ async function topple(page, name, {options, shot, open, fits}) {
     const landed = ([row, column, lie], move) => [row + (move === 0 ? lie === 0 ? -2 : -1 : move === 2 ? lie === 2 ? 2 : 1 : 0), column + (move === 3 ? lie === 0 ? -2 : -1 : move === 1 ? lie === 1 ? 2 : 1 : 0)];
     const ride = today.path.findIndex((move, step) => String(landed(step ? today.places[step - 1] : today.start, move)) !== String(today.places[step].slice(0, 2)));
     assert.ok(ride >= 0, name + ': the way takes a lift');
-    for (let step = 0; step < ride; step++) await page.keyboard.press(KEYS[today.path[step]]);
+    for (let step = 0; step < ride; step++) {
+        await page.keyboard.press(KEYS[today.path[step]]);
+        if (step % 5 === 4) await at(today.places[step]);
+    }
     if (ride) await at(today.places[ride - 1]);
     await page.waitForTimeout(400);
     await page.keyboard.press(KEYS[today.path[ride]]);
@@ -260,7 +271,7 @@ async function check(name, engine, options, reducedMotion) {
         await post('/fixture/startup/default');
         await post('/fixture/fitness/reset');
         for (const game of ['shapes-', 'topple-']) await post('/fixture/preferences/forget/' + game);
-        await post('/fixture/word-families/time?utc=' + encodeURIComponent('2027-01-09T10:00:00Z'));
+        await post('/fixture/word-families/time?utc=' + encodeURIComponent('2026-12-27T10:00:00Z'));
         for (const game of ['shapes', 'topple']) await post(`/fixture/${game}/solve/june/0`);
         const with_ = {
             options,

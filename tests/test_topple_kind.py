@@ -14,6 +14,7 @@ class ToppleKind(unittest.TestCase):
         self.assertEqual(clean_topple(dict(free)), free)
 
     def test_rejects_bad_values(self):
+        self.assertIsNotNone(clean_topple({**GOOD, "level": "Impossible"}))
         for change in ({"level": "Expert"}, {"level": []}, {"seed": "x"}, {"seed": None}, {"daily": False}, {"active_ms": 0}, {"best": 6}, {"best": 0},
                        {"path": ""}, {"path": "URX"}, {"path": "U" * 2001}, {"path": ["U"]}, {"unknown": 1}):
             self.assertIsNone(clean_topple({**GOOD, **change}), change)

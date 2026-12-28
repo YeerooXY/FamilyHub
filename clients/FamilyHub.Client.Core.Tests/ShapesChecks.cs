@@ -170,11 +170,11 @@ internal static class ShapesChecks
         var stuck = 0;
         for (var i = 0; i < 90; i++)
         {
-            var level = (ShapesLevel)(i % 3);
+            var level = (ShapesLevel)(i % 4);
             var puzzle = Shapes.Daily(HardBoards.From.AddDays(i), level);
             var board = puzzle.Seed;
             var solutions = ShapesHints.Solutions(puzzle);
-            Check(solutions.Count is > 0 and < ShapesHints.Most && (level != ShapesLevel.Hard || solutions.Count == 1), $"{board} has {solutions.Count} solutions");
+            Check(solutions.Count is > 0 and < ShapesHints.Most && (level < ShapesLevel.Hard || solutions.Count == 1), $"{board} has {solutions.Count} solutions");
             Check(Follow(new(puzzle, true), solutions, board) == puzzle.Pieces.Count, "One hint for every piece solves " + board);
 
             // A picked piece gets a place of its own, the one that keeps the most solutions, and stays there once it lies there.
@@ -239,13 +239,15 @@ internal static class ShapesChecks
         var made = Shapes.NewSeed(ShapesLevel.Hard);
         Check(made.Length == 16 && made.All(char.IsAsciiHexDigitLower) && Shapes.Generate(made, ShapesLevel.Hard).Rings.Count > 0, "A new hard board has rings");
         Check(Shapes.NewSeed(ShapesLevel.Easy).Length == 16 && Shapes.Generate("1101456789abcdef", ShapesLevel.Medium).Rings.Count == 0, "Only hard boards have rings");
+        checks += Levels();
 
         var seen = new HashSet<string>();
         var print = 17L;
         for (var i = 0; i < 160; i++)
         {
             var seed = i < 120 ? Shapes.DailySeed(HardBoards.From.AddDays(i), "hard") : "1101-check-" + i;
-            var puzzle = Shapes.FromSeed(seed, ShapesLevel.Hard);
+            // The large boards of before, whatever day the smaller hard ones start on.
+            var puzzle = ShapesHard.Board(seed, ShapesLevel.Hard);
             Check(puzzle is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 2 or 3 }, "Size of " + seed);
             Check(puzzle.Pieces.Sum(p => p.Cells.Count) + puzzle.Blocked.Count + puzzle.Rings.Count == 56 && puzzle.Blocked.Concat(puzzle.Rings).Distinct().Count() == puzzle.Blocked.Count + puzzle.Rings.Count,
                 "Pieces cover all but barriers and rings on " + seed);
@@ -297,6 +299,33 @@ internal static class ShapesChecks
         var counts = Enumerable.Range(0, 12).Select(step => solved.Dots(first, step).Count).ToList();
         Check(counts[0] == 0 && counts[^1] == 2 && counts.SequenceEqual(counts.Order()), "Dots come one after the other");
         return checks;
+    }
+
+    // Four levels since 2027: the large boards are impossible, and hard has nine pieces, one or two rings and one solution.
+    private static int Levels()
+    {
+        var checks = 0;
+        void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
+        var last = HardBoards.Levels.AddDays(-1);
+        Check(Shapes.Daily(last, ShapesLevel.Hard) is { Columns: 8, Pieces.Count: 11 } && Shapes.Generate("1101456789abcdef", ShapesLevel.Hard).Pieces.Count == 11, "Hard boards of December changed");
+        Check(ShapesHard.AllSevens.Count == 2000 && ShapesHard.AllSevens.Distinct().Count() == 2000, "The list of hard boards");
+        var seen = Enumerable.Range(0, 1000).Select(i => Shapes.DailySeed(HardBoards.From.AddDays(i), "hard")).Take(6).Select(seed => Look(Shapes.FromSeed(seed, ShapesLevel.Hard))).ToHashSet();
+        for (var i = 0; i < 160; i++)
+        {
+            var hard = Shapes.FromSeed(i < 120 ? Shapes.DailySeed(HardBoards.Levels.AddDays(i), "hard") : Shapes.NewSeed(ShapesLevel.Hard), ShapesLevel.Hard);
+            Check(hard is { Rows: 7, Columns: 7, Pieces.Count: 9, Rings.Count: 1 or 2, Level: ShapesLevel.Hard } && hard.Blocked.Count > 0, "Size of " + hard.Seed);
+            Check(ShapesSolver.Solutions(hard, 2).Count == 1, hard.Seed + " has one solution");
+            Check(i >= 120 || seen.Add(Look(hard)), hard.Seed + " was there before");
+            var impossible = Shapes.FromSeed(i < 120 ? Shapes.DailySeed(new DateOnly(2026, 12, 29).AddDays(i), "impossible") : Shapes.NewSeed(ShapesLevel.Impossible), ShapesLevel.Impossible);
+            Check(impossible is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 2 or 3, Level: ShapesLevel.Impossible }, "Size of " + impossible.Seed);
+            Check(i >= 120 || seen.Add(Look(impossible)), impossible.Seed + " was there before");
+        }
+        // A result on one of the large boards counts as impossible, whatever it was called when it was played.
+        var stats = ShapesStatistics.From([new("daily-2026-12-27-hard", ShapesLevel.Hard, true, 900_000, 20, 5, DateTimeOffset.UtcNow), new("daily-2026-12-20-hard", ShapesLevel.Hard, true, 200_000, 20, 5, DateTimeOffset.UtcNow)], last);
+        Check(stats.Levels.Single(level => level.Level == ShapesLevel.Impossible) is { Solved: 1, BestMs: 900_000 } && stats.Levels.Single(level => level.Level == ShapesLevel.Hard) is { Solved: 1, BestMs: 200_000 }, "Statistics of the large boards");
+        return checks;
+
+        static string Look(ShapesPuzzle puzzle) => string.Join(" ", puzzle.Pieces.Select(piece => Shapes.Canonical(piece.Cells)).Order()) + string.Concat(puzzle.Rings) + string.Concat(puzzle.Blocked);
     }
 
     private const long HardPrint = 4125660504669838907;

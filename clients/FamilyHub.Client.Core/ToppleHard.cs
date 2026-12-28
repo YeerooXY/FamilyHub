@@ -10,25 +10,28 @@ namespace FamilyHub.Client.Core;
 internal static class ToppleHard
 {
     public const int Fewest = 40;
+    // Hard since 2027: clearly longer than medium's 21 moves, clearly shorter than impossible.
+    public const int FewestHard = 28, MostHard = 35;
     private const int Rows = 10, Columns = 8, Tiles = Rows * Columns, MostWeak = 8, MostGaps = 30;
     // Lifts side by side would take the block nowhere.
     private const int LiftsApart = 4;
     // A board takes a phone some time, and the screens ask for the day's boards again and again.
-    private static readonly ConcurrentDictionary<string, ToppleBoard> Built = new();
+    private static readonly ConcurrentDictionary<(string Seed, ToppleLevel Level, bool Between), ToppleBoard> Built = new();
 
-    public static ToppleBoard Build(string seed)
+    public static ToppleBoard Build(string seed, ToppleLevel level, bool between)
     {
         if (Built.Count > 24) Built.Clear();
-        return Built.GetOrAdd(seed, Make);
+        return Built.GetOrAdd((seed, level, between), board => Make(board.Seed, board.Level, board.Between));
     }
 
-    private static ToppleBoard Make(string seed)
+    private static ToppleBoard Make(string seed, ToppleLevel level, bool between)
     {
         var random = new SeededRandom(Shapes.StableHash("topple-hard:" + seed));
         for (var attempt = 0; attempt < 500; attempt++)
         {
             var floor = new Floor(random);
-            if (floor.Lengthen(random, Fewest + random.Next(11)) && floor.Finished() is { } board) return board(seed);
+            if (floor.Lengthen(random, between ? FewestHard + random.Next(5) : Fewest + random.Next(11), between ? MostHard : int.MaxValue)
+                && floor.Finished() is { } board) return board(seed) with { Level = level };
         }
         throw new InvalidOperationException("Could not build a long board.");
     }
@@ -94,7 +97,7 @@ internal static class ToppleHard
             }
         }
 
-        public bool Lengthen(SeededRandom random, int target)
+        public bool Lengthen(SeededRandom random, int target, int most)
         {
             const int changes = 6000, further = 600;
             var best = Walk(true);
@@ -115,7 +118,7 @@ internal static class ToppleHard
                     else if (kind != '#' && map[other] == '#' && (kind != 'O' || Lifts(tile, other))) { Set(other, kind); Set(tile, '#'); }
                 }
                 var now = weak <= MostWeak && gaps <= MostGaps ? Walk(best < target) : -1;
-                if (now > 0 && (best < target ? now >= best : now >= target && reached >= widest))
+                if (now > 0 && now <= most && (best < target ? now >= best : now >= target && reached >= widest))
                 {
                     if (best < target && now >= target) Walk(false);
                     if (now >= target) widest = reached;

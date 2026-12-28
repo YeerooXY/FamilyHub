@@ -68,7 +68,7 @@
                     @* The result above the board, and only what comes next below it (owner, 25 Dec 2026: the end screen was crowded). *@
                     <div class="tp-result">
                         <p id="tp-done-title" class="sd-done-title" tabindex="-1">@L["{0} moves", game.Moves]</p>
-                        <p>@(SolvedInFewest ? L["The fewest possible"] : L["{0} more than the fewest", game.Moves - game.Board.Best])</p>
+                        <p>@ResultNote</p>
                     </div>
                     @* A picture for everyone who solved it, and one for the shortest way; a press plays that solution on the board. *@
                     <div class="sh-solvers tp-solves" role="group" aria-label="@L["Watch a solution"].Value">
@@ -161,7 +161,7 @@
                 <li><i class="tp-bridge"></i><span>@L["Bridge: holds the block only while it is lowered"]</span></li>
                 <li><i class="tp-lift"></i><span>@L["Lift: a block standing upright on it comes out of the other lift"]</span></li>
             </ul>
-            <p>@L["Each day has an easy, a medium and a hard puzzle."]</p>
+            <p>@L["Each day has a puzzle at every level."]</p>
         </div>
     </dialog>
 </section>

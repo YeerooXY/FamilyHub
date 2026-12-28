@@ -3,7 +3,7 @@ import re
 
 from .fitness_kinds import _int
 
-LEVELS = ("Easy", "Medium", "Hard")
+LEVELS = ("Easy", "Medium", "Hard", "Impossible")
 SEED = re.compile(r"(?:daily-\d{4}-\d{2}-\d{2}|[A-Za-z0-9-]{8,64})")
 KEYS = {"seed", "level", "daily", "active_ms", "moves", "turns"}
 OPTIONAL = {"steps", "hints"}

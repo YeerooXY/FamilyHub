@@ -29,19 +29,3 @@ export function reveal(surface, marks, ending) {
 
 /** How good the guess was, once its last tile has turned (owner, 28 Dec 2026). */
 export function grade(kind) { if (GRADES.includes(kind)) play(sound(kind), Math.max(1, turned - performance.now())); }
-
-/** The reel after a lost word: a tick for every word that passes, and a bell when it stops. */
-export function wheel(dialog) {
-    const strip = dialog?.querySelector('.dw-reel-strip'), spin = strip?.getAnimations()[0];
-    if (!spin) return play('land', 200);
-    let word = null, ticked = 0;
-    const height = strip.firstElementChild.offsetHeight;
-    const watch = () => {
-        if (!strip.isConnected || !dialog.open) return;
-        if (spin.playState === 'finished') return play('land');
-        const now = performance.now(), at = Math.round(parseFloat(getComputedStyle(strip).translate.split(' ')[1] ?? 0) / height);
-        if (at !== word && now - ticked > 60) { if (word !== null) play('wheel'); word = at; ticked = now; }
-        requestAnimationFrame(watch);
-    };
-    requestAnimationFrame(watch);
-}

@@ -161,6 +161,10 @@ async function check(name, engine, options) {
         // A game with suggested words, the tallest badges there are.
         panel = await open(page, 'wordle-badges-learn');
         for (const [row, word] of ['hefts', 'tryst', 'moans', 'heady', 'banjo', 'learn'].entries()) await guess(word, row);
+        // The last guess goes through the full-screen reel first; the results follow once it is closed.
+        const reel = panel.locator('dialog.dw-roulette-dialog[open]');
+        await page.waitForFunction(() => document.querySelector('.dw-roulette-dialog')?.dataset.stage === 'done', null, {timeout: 20000});
+        await press(reel.getByRole('button', {name: t('Close'), exact: true}));
         await list().waitFor({timeout: 15000});
         await press(badge(5, 'Blunder'));
         await meaning.getByText(t('Suggested guess') + ' LEARN.').waitFor();

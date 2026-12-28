@@ -55,7 +55,8 @@ public partial class DailyWordle
             ? WordleKeyTurns.Plan(keysBefore, guess.Word, Enumerable.Range(0, guess.Word.Length).Select(column => GuessMark(guess, column)).ToArray())
             : null;
         keyTurnRound++;
-        _ = RevealSounds(status);
+        // Under the reel the tiles turn unseen, so they stay quiet too.
+        if (!covered) _ = RevealSounds(status);
         keyboardReleaseAt = release;
         if (status != "playing") explanationNotBefore = settled;
         _ = ReleaseKeyboard(release);
@@ -136,6 +137,8 @@ public partial class DailyWordle
             if (disposed) { await module.DisposeAsync(); return; }
             await module.InvokeVoidAsync("bind", surface, keyboardReference);
         }
+        // A redraw while the script still loads has nothing to call yet; the first render goes on with what is due.
+        if (module is null) return;
         if (Finished && puzzle is { } finished && resultRevealUntil != 0 &&
             (finished.Status == "won" || finished.Review is not null))
         {
@@ -375,7 +378,7 @@ public partial class DailyWordle
             if (Finished) resultRevealUntil = Environment.TickCount64 +
                 (updated.Status == "won" ? WinReviewMilliseconds : RevealMilliseconds);
             revealRow = updated.Guesses.Length - 1;
-            NoteLoss();
+            NoteEnding();
             HoldReveal(keysBefore, updated.Status);
             NoteGuessedWord(draft);
             draft = "";

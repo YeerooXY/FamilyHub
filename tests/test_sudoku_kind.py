@@ -17,6 +17,7 @@ class SudokuKind(unittest.TestCase):
         self.assertEqual(clean_sudoku(dict(random_puzzle)), random_puzzle)
 
     def test_rejects_bad_values(self):
+        self.assertIsNotNone(clean_sudoku({**GOOD, "level": "Impossible"}))
         for change in ({"level": "Expert"}, {"seed": "x"}, {"daily": False}, {"active_ms": 0}, {"active_ms": 10 ** 9},
                        {"moves": -1}, {"units": {"row": 10}}, {"units": {"diagonal": 1}}, {"unit_order": "z1"}, {"unit_order": "r1;r2"},
                        {"unknown": 1}, {"seed": "daily-2026-12-10 "}):

@@ -32,7 +32,7 @@ export function bind(surface, receiver) {
                 screen.queue.length = 0;
                 const landed = async () => { if (run === screen.run) await receiver.invokeMethodAsync('Landed'); };
                 if (reply.way) await celebrate(screen, run, reply.way, landed);
-                else await finish(screen, run, landed);
+                else await finish(screen, run, landed, reply.improved);
             }
         } catch { screen.queue.length = 0; }
         finally { screen.pumping = false; }
@@ -296,14 +296,23 @@ function quake(screen, run, power) {
     });
 }
 
+// The block hits the bottom hard (owner, 29 Dec 2026): a heavy blow, and the whole screen shakes for a moment.
+function slam(screen, power) {
+    sound(power < 1 ? 'slamsoft' : 'slam');
+    if (!motionAllowed() || document.hidden) return;
+    const push = [[0, 7], [-4, -5], [4, 3.5], [-2.5, -2], [1.5, 1], [0, 0]].map(([x, y]) => ({translate: `${x * power}px ${y * power}px`}));
+    screen.surface.querySelector('.sd-shell')?.animate([{translate: '0 0'}, ...push], {duration: 200 + 220 * power, easing: 'ease-out'});
+}
+
 // Solved: the block drops into the hole, hits the bottom and stands there. The blow throws the tiles up from the hole outwards, and
 // the result comes while the last ones land.
-async function finish(screen, run, landed) {
+async function finish(screen, run, landed, improved) {
     const {effects} = screen;
     sound('hole');
     await animate(screen, run, 230, t => { effects.sunk = t * t * SOCKET; effects.charge = t * .7; });
     if (run !== screen.run) return;
     thud(screen, screen.pose.at, DOWN, run, 1.5);
+    if (improved) slam(screen, .55);
     animate(screen, run, 320, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .07; });
     animate(screen, run, 900, t => { effects.charge = (1 - t) ** 2 * .7; });
     animate(screen, run, 260, t => { effects.sunk = SOCKET - Math.sin(t * Math.PI) * .12; });
@@ -341,6 +350,7 @@ async function leap(screen, run) {
     });
     if (run !== screen.run) return;
     thud(screen, screen.pose.at, DOWN, run, 1.5);
+    slam(screen, 1);
     animate(screen, run, 320, t => { effects.shake = Math.sin(t * Math.PI * 3) * (1 - t) ** 2 * .07; });
     quake(screen, run, 1.1);
     animate(screen, run, 950, t => { effects.gleam = t < 1 ? t : 0; });

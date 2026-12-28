@@ -32,6 +32,11 @@
   --fh-on-groceries: #111;
   --fh-danger: #ff6b6b;
   --fh-warning: #ffc861;
+  /* A new best in a game: gold on dark, as text on white, and as tiles under white digits. */
+  --fh-gold: #ffd36b;
+  --fh-gold-ink: #856000;
+  --fh-gold-cell: #a98020;
+  --fh-gold-deep: #7d5f18;
   --fh-success: #4fd18b;
   /* Wordle tile colours, shared by Wordle, Sudoku and the leaderboard. */
   --fh-tile-green: #538d4e;
@@ -40,6 +45,7 @@
   /* Group colours for word and shape games (13 Dec 2026): Sudoku's green and yellow, then blue and red. */
   --fh-tile-blue: #3f73b8;
   --fh-tile-red: #b5513b;
+  --fh-level-impossible: #6d4fc4;
   --fh-tile-green-light: #78c47d;
   --fh-tile-green-deep: #3f8a4a;
   --fh-tile-green-card: #2f5a3a;

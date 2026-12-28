@@ -1,5 +1,10 @@
-@* After a lost word: a reel spins through the words that still fitted on the last turn and stops on the answer (owner, 18 Dec 2026). *@
+@* The last guess: every word that still fitted stands on the screen, they drop into the roller, and it spins and stops on the answer
+   (owner, 18 and 29 Dec 2026). wordle-wheel.js moves it from one stage to the next. *@
 <div class="dw-roulette">
+    <ul class="dw-cloud" data-count="@Words.Count" aria-label="@L["Still possible"].Value">
+        @foreach (var word in cloud) { <li class="@(Same(word, Guess) ? "dw-mine" : null)" @key="@("cloud-" + word)">@word.ToUpperInvariant()</li> }
+        <li class="dw-more" hidden></li>
+    </ul>
     <div class="dw-reel" aria-hidden="true" style="--dw-reel-end:@(landing == 0 ? 0 : 1 - landing)">
         <ol class="dw-reel-strip @(landing > 1 ? "dw-reel-spinning" : "")">
             @if (landing == 0) { <li @key="@("reel-empty")"></li> }
@@ -20,7 +25,10 @@
     [Parameter, EditorRequired] public IReadOnlyList<string> Words { get; set; } = [];
     [Parameter, EditorRequired] public string Answer { get; set; } = "";
 
-    private string[] strip = [];
+    [Parameter] public string Guess { get; set; } = "";
+
+    private const int CloudLimit = 600;
+    private string[] strip = [], cloud = [];
     private int variant, landing;
 
     protected override void OnParametersSet()
@@ -35,11 +43,14 @@
         // One more word waits under the answer, so the reel stops with a word above and below it.
         strip = [.. reel.Take(29), Answer, .. decoys.Take(1)];
         landing = Math.Min(reel.Count, 29);
+        // More than the largest screen can hold: a fair draw of them, always with the player's own word.
+        cloud = [.. (Words.Count <= CloudLimit ? Words : Words.OrderBy(word => Same(word, Guess) ? -1 : random.Next()).Take(CloudLimit)).Order(StringComparer.Ordinal)];
     }
 
+    private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
     private string Word => Answer.ToUpperInvariant();
 
-    private string Line => Words.Count switch
+    private string Line => Same(Guess, Answer) ? L["{0} words in the hat, and it picked yours: {1}.", Words.Count, Word].Value : Words.Count switch
     {
         <= 1 => variant == 0 ? L["One word was left: {0}. Ouch.", Word].Value : L["It was {0} all along. So close.", Word].Value,
         <= 5 => variant == 0 ? L["{0} words in the hat, and the hat picked {1}.", Words.Count, Word].Value

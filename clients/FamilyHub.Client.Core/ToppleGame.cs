@@ -114,7 +114,7 @@ public sealed record ToppleStatistics(int Solved, int Fewest, int CurrentStreak,
     {
         var levels = Enum.GetValues<ToppleLevel>().Select(level =>
         {
-            var at = results.Where(result => result.Level == level).ToList();
+            var at = results.Where(result => (result.Level == ToppleLevel.Hard && HardBoards.Has(result.Seed) ? ToppleLevel.Impossible : result.Level) == level).ToList();
             return new ToppleLevelStats(level, at.Count, at.Count(result => result.Moves <= result.Best), at.Count == 0 ? null : at.Min(result => result.ActiveMs));
         }).ToList();
         var streaks = DailyStreaks.Of(results.Where(result => result.Daily).Select(result => result.Seed), today);

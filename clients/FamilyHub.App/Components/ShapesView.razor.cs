@@ -73,6 +73,7 @@ public partial class ShapesView : IAsyncDisposable
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sh-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sh-stats-open"); }
             if (focusBoard) { focusBoard = false; await module.InvokeVoidAsync("focusCell", surface, cursor.Row, cursor.Column); }
+            await ShowGoldAsync();
             if (focusSelector is { } target) { focusSelector = null; await module.InvokeVoidAsync("focus", surface, target); }
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
@@ -144,6 +145,7 @@ public partial class ShapesView : IAsyncDisposable
         hover = null;
         cursor = new(0, 0);
         celebrate = false;
+        before = null;
         announcement = "";
         openedOn = Today();
         reoriented = (-1, false, reoriented.Count);
@@ -372,17 +374,7 @@ public partial class ShapesView : IAsyncDisposable
 
     private void Changed()
     {
-        if (game.Solved)
-        {
-            Pause();
-            celebrate = true;
-            Play(stats.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level)?.BestMs is { } best && game.Hints == 0 && game.ActiveMs < best ? "best" : "solved");
-            selected = null;
-            ShowFinished();
-            _ = SubmitResultAsync();
-            announcement = L["Solved in {0}.", Time(game.ActiveMs)].Value;
-            focusSelector = "#sh-done-title";
-        }
+        if (game.Solved) Finished();
         if (FilledRings > 0) Preferences.Default.Set(RingsKnownKey, true);
         Save();
     }
@@ -400,7 +392,7 @@ public partial class ShapesView : IAsyncDisposable
 
     internal static string PieceColour(int piece) => $"--piece:var(--fh-piece-{piece % 12})";
 
-    private static string LevelName(ShapesLevel level) => level switch { ShapesLevel.Easy => "Easy", ShapesLevel.Medium => "Medium", _ => "Hard" };
+    private static string LevelName(ShapesLevel level) => level switch { ShapesLevel.Easy => "Easy", ShapesLevel.Medium => "Medium", ShapesLevel.Hard => "Hard", _ => "Impossible" };
 
     private static string Time(long ms)
     {

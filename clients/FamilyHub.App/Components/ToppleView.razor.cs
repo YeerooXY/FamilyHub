@@ -81,6 +81,14 @@ public partial class ToppleView : IAsyncDisposable
     internal static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
         new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, Fell = fell, Move = (int)move };
 
+    // The fewest moves you had needed for this board when you solved it again.
+    private int? before;
+    private bool Improved => game.Solved && game.Moves < before;
+    private string ResultNote => SolvedInFewest ? Improved ? L["The fewest possible, {0} fewer than before", before! - game.Moves].Value : L["The fewest possible"].Value
+        : before is not { } earlier ? L["{0} more than the fewest", game.Moves - game.Board.Best].Value
+        : Improved ? L["New best, {0} fewer than before", earlier - game.Moves].Value
+        : game.Moves == earlier ? L["Same as your best"].Value : L["{0} more than your best", game.Moves - earlier].Value;
+
     private bool SolvedInFewest => game.Solved && game.Moves == game.Board.Best;
 
     // Every place the block stood on a board solved in the fewest moves; the page lays that way in gold.
@@ -106,6 +114,7 @@ public partial class ToppleView : IAsyncDisposable
             if (game.Solved)
             {
                 Pause();
+                before = results.FirstOrDefault(result => result.Seed == game.Board.Seed)?.Moves;
                 SubmitResult();
             }
             else announcement = step.Fell ? L["The block fell and is back on row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value
@@ -113,7 +122,7 @@ public partial class ToppleView : IAsyncDisposable
                 : Place(step.At);
             Save();
             StateHasChanged();
-            reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved, Way = FewestWay };
+            reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved, Way = FewestWay, Improved };
         });
         return reply;
     }
@@ -265,7 +274,7 @@ public partial class ToppleView : IAsyncDisposable
     });
 
     private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'O' => "lift tile", 'X' => "hole", _ => "gap" }].Value;
-    private static string LevelName(ToppleLevel level) => level switch { ToppleLevel.Easy => "Easy", ToppleLevel.Medium => "Medium", _ => "Hard" };
+    private static string LevelName(ToppleLevel level) => level switch { ToppleLevel.Easy => "Easy", ToppleLevel.Medium => "Medium", ToppleLevel.Hard => "Hard", _ => "Impossible" };
 
     private static string Time(long ms)
     {

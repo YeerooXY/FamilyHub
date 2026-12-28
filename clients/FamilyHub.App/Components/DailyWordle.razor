@@ -91,7 +91,7 @@
                         var letter = column < letters.Length ? letters[column].ToString() : "";
                         var mark = GuessMark(guess, column);
                         <div class="dw-tile @mark @(activeRow && letter.Length > 0 ? "dw-filled" : "") @(row == revealRow ? "dw-reveal" : "") @(row == revealRow && puzzle?.Status == "won" ? "dw-win" : "") @(row == revealRow && puzzle?.Status == "won" && WinLuck > 0 ? "dw-luck dw-luck-" + WinLuck : "")"
-                             style="--dw-delay:@(column * 300)ms;--dw-win-delay:@(RevealMilliseconds + column * 100)ms" aria-hidden="true"><span>@letter</span></div>
+                             style="--dw-delay:@(column * 300 + (covered ? 600 : 0))ms;--dw-win-delay:@(RevealMilliseconds + column * 100)ms" aria-hidden="true"><span>@letter</span></div>
                     }
                     @if (grades.ElementAtOrDefault(row) is { } grade)
                     {
@@ -144,9 +144,9 @@
             {
                 <p class="dw-shared-note">@SharedText.Next(L, Shares.Name(Shares.Queued!))</p>
             }
-            else if (practicePlaying)
+            else if (practicePlaying && sharedWordFrom is { } from)
             {
-                <p class="dw-shared-note">@(sharedWordFrom is { } from ? SharedText.Puzzle(L, from) : L["Free play"].Value)</p>
+                <p class="dw-shared-note">@SharedText.Puzzle(L, from)</p>
             }
             @if (sharedNext is { } next)
             {
@@ -351,12 +351,12 @@
     <dialog class="dw-dialog dw-roulette-dialog" aria-labelledby="dw-roulette-title" @ref="rouletteDialog" data-dismiss-backdrop data-return-focus @onclose="RouletteClosed">
         <div class="dw-dialog-content">
             <header class="dw-dialog-header">
-                <h2 id="dw-roulette-title">@L["Out of guesses"]</h2>
+                <h2 id="dw-roulette-title"><span class="dw-reel-before">@L["Last guess"]</span><span class="dw-reel-after">@L[puzzle?.Status == "won" ? "You got it" : "Out of guesses"]</span></h2>
                 <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close"].Value"><MusicIcon Name="close" /></button></form>
             </header>
             @if (rouletteOpen && roulette is { } spin)
             {
-                <WordleRoulette Words="spin.Words" Answer="@spin.Answer" />
+                <WordleRoulette Words="spin.Words" Answer="@spin.Answer" Guess="@(puzzle?.Guesses.LastOrDefault()?.Word ?? "")" />
                 <form method="dialog" class="dw-roulette-actions">
                     @if (practice)
                     {

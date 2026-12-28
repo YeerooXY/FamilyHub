@@ -14,8 +14,8 @@ internal static class SudokuChecks
         Check(daily.Level == SudokuLevel.Easy && Sudoku.DailyLevel(new DateOnly(2026, 12, 12)) == SudokuLevel.Hard, "Monday is easy and Saturday hard");
         // One daily puzzle per level (owner, 21 Dec 2026); seeds from before keep their weekday level.
         var levels = Enum.GetValues<SudokuLevel>().Select(level => Sudoku.Daily(day, level)).ToList();
-        Check(levels.Select(puzzle => puzzle.Seed).Distinct().Count() == 3 && levels.Select((puzzle, at) => puzzle.Level == (SudokuLevel)at).All(same => same),
-            "Each day has an easy, a medium and a hard puzzle");
+        Check(levels.Select(puzzle => puzzle.Seed).Distinct().Count() == 4 && levels.Select((puzzle, at) => puzzle.Level == (SudokuLevel)at).All(same => same),
+            "Each day has a puzzle at every level");
         Check(levels[1].Seed == "daily-2026-12-07-medium" && Shapes.TryParseDaily(levels[1].Seed, out var parsed) && parsed == day
             && !Shapes.IsWeekdayDaily(levels[1].Seed, out _) && !Shapes.TryParseDaily("daily-2026-12-07-extreme", out _), "A level's daily seed reads back its day");
         Check(Sudoku.FromSeed(daily.Seed, daily.Level) == daily && Sudoku.FromSeed(levels[2].Seed, SudokuLevel.Hard).Givens == levels[2].Givens,
@@ -33,7 +33,7 @@ internal static class SudokuChecks
                 Check(Enumerable.Range(0, 81).All(i => puzzle.Givens[i] == '0' || puzzle.Givens[i] == puzzle.Solution[i]), "Every given matches the solution");
                 Check(Sudoku.CountSolutions(puzzle.Givens.Select(c => c - '0').ToArray(), 2) == 1, "The puzzle has exactly one solution");
                 var clues = puzzle.Givens.Count(c => c != '0');
-                Check(level switch { SudokuLevel.Easy => clues is 39 or 40, SudokuLevel.Medium => clues is 31 or 32, _ => clues is >= 24 and <= 31 },
+                Check(level switch { SudokuLevel.Easy => clues is 39 or 40, SudokuLevel.Medium => clues is 31 or 32, SudokuLevel.Impossible => clues is >= 17 and <= 30, _ => clues is >= 24 and <= 31 },
                     $"{level} has {clues} clues");
             }
         }
@@ -91,6 +91,18 @@ internal static class SudokuChecks
         Check(stats.Style.Favourite == "row", "Rows are favoured at 75 percent");
         Check(SudokuStatistics.From([], today).Style.Favourite is null && SudokuStatistics.From([], today).Solved == 0, "No results means no style");
         Check(SudokuStatistics.From([Result("daily-2026-12-08", SudokuLevel.Easy, true, 1000, "r1")], today).CurrentStreak == 0, "A streak ends when a day is missed");
+        // Impossible: every board of the list has one solution and needs the hard steps, and a shuffled one keeps both.
+        Check(SudokuImpossible.All.Count == 2000 && SudokuImpossible.All.Distinct().Count() == 2000, "The list of impossible boards");
+        for (var i = 0; i < 2000; i++)
+            Check(Sudoku.CountSolutions(Numbers(SudokuImpossible.All[i]), 2) == 1 && SudokuLogic.Steps(Numbers(SudokuImpossible.All[i])) is { } steps && SudokuImpossible.Fits(steps), "Impossible board " + i);
+        for (var i = 0; i < 200; i++)
+        {
+            var made = Sudoku.FromSeed(i < 100 ? Shapes.DailySeed(new DateOnly(2026, 12, 29).AddDays(i), "impossible") : "impossible-" + i, SudokuLevel.Impossible);
+            Check(made.Level == SudokuLevel.Impossible && made.Givens.Count(digit => digit != '0') is >= 17 and <= 30 && made.Givens.Zip(made.Solution).All(pair => pair.First == '0' || pair.First == pair.Second)
+                && !Sudoku.Conflicts(made.Solution).Any(wrong => wrong) && Sudoku.CountSolutions(Numbers(made.Givens), 2) == 1, made.Seed + " is a Sudoku");
+            Check(SudokuLogic.Steps(Numbers(made.Givens)) is { } needed && needed[(int)SudokuLogic.Step.XWing..].Sum() > 0, made.Seed + " needs a hard step and no guess");
+        }
+        static int[] Numbers(string board) => [.. board.Select(digit => digit - '0')];
         return checks;
     }
 }

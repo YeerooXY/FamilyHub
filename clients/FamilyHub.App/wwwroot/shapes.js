@@ -3,6 +3,7 @@ export {open} from './daily-wordle.js';
 export {plop, link, play, tumble} from './game-sounds.js';
 import {play, ready} from './game-sounds.js';
 import {bindTheme} from './sudoku.js';
+export {newBest} from './puzzle-best.js';
 
 const bound = new WeakMap();
 const DRAG_START = 6;

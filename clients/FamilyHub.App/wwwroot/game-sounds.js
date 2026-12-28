@@ -55,7 +55,7 @@ function tone(at, from, to, length, volume) {
 
 // What the games ask for: the recording and how loud it plays.
 const RECORDED = {
-    tip: ['stone-tip', .5], stand: ['stone-stand', .4], crack: ['stone-crack', .5], fall: ['stone-fall', .35], bridge: ['bridge', .55], lift: ['lift', .4], hole: ['hole', .5],
+    tip: ['stone-tip', .5], stand: ['stone-stand', .4], crack: ['stone-crack', .5], fall: ['stone-fall', .35], bridge: ['bridge', .55], lift: ['lift', .4], hole: ['hole', .5], slam: ['slam', .85], slamsoft: ['slam', .5],
     wood: ['wood-place', .8], pick: ['wood-pick', .5], back: ['wood-back', .6], flip: ['wood-flip', .5], sweep: ['wood-sweep', .6], nofit: ['wood-nofit', .5], hint: ['hint', .5], turn: ['wood-turn', .5], ring: ['ring', .35], write: ['pencil-write', .55], note: ['pencil-note', .55], erase: ['eraser', .45],
     type: ['word-type', .22], delete: ['word-delete', .13], notword: ['not-word', .4], tile: ['tile', .4], lost: ['lost', .45], wheel: ['wheel', .22], land: ['word-land', .31], brilliant: ['word-badge', .33], legendary: ['word-badge-top', .31], newword: ['word-new-word', .27], rareword: ['word-rare-word', .33],
     win1: ['word-win-1', .42], win2: ['word-win-2', .47], win3: ['word-win-3', .62], win4: ['word-win-4', .76], win5: ['word-win-5', .87], lastguess: ['word-last', .43], wordlost: ['word-lost', .36],

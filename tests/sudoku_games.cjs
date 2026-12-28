@@ -144,7 +144,7 @@ async function check(name, engine, options) {
         await page.waitForFunction(expected => document.activeElement?.dataset.cell === expected, next, {timeout: 5000});
 
         for (const index of empty.slice(1)) { await cell(index).click(); await pad(solution[index]).click(); }
-        await page.locator('.sd-done').getByText(/^Solved in \d+:\d\d$/).waitFor();
+        await page.locator('.sd-done').getByRole('button', {name: 'Play a new puzzle'}).waitFor();
         await page.waitForTimeout(1600);
         await noSideScroll('solved');
         await shot('5-sudoku-solved');
@@ -157,7 +157,7 @@ async function check(name, engine, options) {
         await stats.waitFor();
         await stats.getByText(/^Puzzles solved: [1-9]/).waitFor();
         await stats.getByText('How you play', {exact: true}).waitFor();
-        assert.ok(await stats.locator('.sd-stat-table tbody tr').count() === 3, name + ': one row per level');
+        assert.ok(await stats.locator('.sd-stat-table tbody tr').count() === 4, name + ': one row per level');
         await shot('5b-sudoku-statistics');
         await page.keyboard.press('Escape');
         await stats.waitFor({state: 'hidden'});
@@ -170,7 +170,7 @@ async function check(name, engine, options) {
         await dialog.getByRole('group', {name: 'Free play'}).getByRole('button', {name: /^Easy/}).click();
         await dialog.waitFor({state: 'hidden'});
         await page.waitForFunction(() => document.activeElement?.classList.contains('sd-cell'), null, {timeout: 5000});
-        assert.equal(await page.locator('.sd-chip').allTextContents().then(chips => chips.join(',')), 'New puzzle,Easy,Share');
+        assert.equal(await page.locator('.sd-chip').allTextContents().then(chips => chips.join(',')), 'Free play,Easy');
 
         await page.getByRole('button', {name: 'Dark theme'}).click();
         await page.waitForFunction(() => document.querySelector('.sudoku')?.dataset.theme === 'dark');
@@ -326,7 +326,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     const medium = await play(2);
     await start('Hard');
     await open();
-    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 3);
+    await page.waitForFunction(() => document.querySelectorAll('dialog[open] .pc-board svg').length === 4);
     await shot('8-new-puzzle');
     assert.ok(!(await dialog.innerText()).includes('0:00 so far'), name + ': a board that was only opened counts as started');
     await more.click();
@@ -356,7 +356,7 @@ async function checkContinue(page, name, {shot, noSideScroll, options}) {
     await page.waitForFunction(count => document.querySelectorAll('.sd-cell').length === count, 81);
     assert.deepEqual(await labels(), easy, name + ': the open puzzle was lost with the app');
     await play(81);
-    await page.locator('.sd-done').getByText(/^Solved in/).waitFor();
+    await page.locator('.sd-done').getByRole('button', {name: 'Play a new puzzle'}).waitFor();
     await open();
     await more.click();
     await list.waitFor();

@@ -15,7 +15,7 @@ public partial class SudokuView : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved,
-        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "", List<Checkpoint>? Checkpoints = null);
+        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "", List<Checkpoint>? Checkpoints = null, long? Before = null);
     private sealed record Move(int Cell, char Value, int Notes);
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
@@ -78,6 +78,7 @@ public partial class SudokuView : IAsyncDisposable
             if (showNew) { showNew = false; await module.InvokeVoidAsync("open", chooser.Dialog, "sd-new-open"); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sd-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sd-stats-open"); }
+            await ShowGoldAsync();
             if (focusGrid) { focusGrid = false; await module.InvokeVoidAsync("focusCell", surface, selected, true); }
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
@@ -156,6 +157,7 @@ public partial class SudokuView : IAsyncDisposable
         play = SudokuPlay.Restore(saved.Moves, saved.Mistakes, saved.Undos, saved.NoteToggles, saved.UnitOrder);
         solved = saved.Solved && Sudoku.IsSolved(new string(values), puzzle.Solution);
         checkpoints = Kept(saved.Checkpoints);
+        before = saved.Before;
         undo.Clear();
         conflicts = Sudoku.Conflicts(values);
         selected = FirstEmpty();
@@ -195,6 +197,7 @@ public partial class SudokuView : IAsyncDisposable
         activeMs = 0;
         play = new();
         solved = false;
+        before = null;
         checkpoints = [];
         undo.Clear();
         conflicts = new bool[Sudoku.Cells];
@@ -210,7 +213,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
-            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints)));
+            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints, before)));
         RememberUnfinished();
     }
 
@@ -326,17 +329,7 @@ public partial class SudokuView : IAsyncDisposable
     private void Changed()
     {
         conflicts = Sudoku.Conflicts(values);
-        if (Sudoku.IsSolved(new string(values), puzzle.Solution))
-        {
-            Pause();
-            solved = celebrate = true;
-            noteMode = false;
-            checkpoints = [];
-            Sound(Best(puzzle.Level) is { } best && activeMs < best ? "sudokubest" : "sudoku" + puzzle.Level.ToString().ToLowerInvariant(), 140);
-            RecordBest();
-            _ = SubmitResultAsync();
-            announcement = L["Solved in {0}.", Time(activeMs)].Value;
-        }
+        if (Sudoku.IsSolved(new string(values), puzzle.Solution)) Finished();
         else if (values[selected] != '0' && conflicts[selected]) announcement = L["This number repeats in its row, column or box."].Value;
         Save();
     }
@@ -361,10 +354,7 @@ public partial class SudokuView : IAsyncDisposable
     private void RecordBest()
     {
         if (Best(puzzle.Level) is not { } best || activeMs < best) Preferences.Default.Set(BestKey(puzzle.Level), activeMs);
-        var solvedCount = $"sudoku-{Session.User}-solved-{puzzle.Level}";
-        Preferences.Default.Set(solvedCount, Preferences.Default.Get(solvedCount, 0) + 1);
     }
-    private int SolvedCount(SudokuLevel level) => Preferences.Default.Get($"sudoku-{Session.User}-solved-{level}", 0);
 
     private static string Time(long ms)
     {
@@ -424,7 +414,7 @@ public partial class SudokuView : IAsyncDisposable
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 
-    private static string LevelName(SudokuLevel level) => level switch { SudokuLevel.Easy => "Easy", SudokuLevel.Medium => "Medium", _ => "Hard" };
+    private static string LevelName(SudokuLevel level) => level switch { SudokuLevel.Easy => "Easy", SudokuLevel.Medium => "Medium", SudokuLevel.Hard => "Hard", _ => "Impossible" };
 
     public async ValueTask DisposeAsync()
     {

@@ -3,7 +3,7 @@
 .sudoku .sd-dialog-content.pc { gap:var(--fh-space-4); }
 .sudoku .pc h2 { flex:1; min-width:0; }
 .sudoku .pc :is(h3, small) { margin:0; }
-.sudoku .pc .sd-level-easy { --pc-level:var(--sd-green); } .sudoku .pc .sd-level-medium { --pc-level:var(--sd-yellow); } .sudoku .pc .sd-level-hard { --pc-level:var(--fh-tile-red); }
+.sudoku .pc .sd-level-easy { --pc-level:var(--sd-green); } .sudoku .pc .sd-level-medium { --pc-level:var(--sd-yellow); } .sudoku .pc .sd-level-hard { --pc-level:var(--fh-tile-red); } .sudoku .pc .sd-level-impossible { --pc-level:var(--fh-level-impossible); }
 .sudoku .pc-level { display:inline-flex; align-items:center; gap:var(--fh-space-2); }
 .sudoku .pc-level::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--pc-level); }
 .sudoku .pc-part { display:grid; gap:var(--fh-space-2); min-width:0; }
@@ -26,8 +26,12 @@
 .shapes .pc-board rect { fill:color-mix(in srgb, var(--sd-ink) 17%, var(--sd-soft)); stroke:var(--sd-soft); stroke-width:.08; } .shapes .pc-board .sh-mini-wall { fill:none; } .shapes .pc-board .sh-mini-piece { fill:var(--piece); }
 .sudoku .pc-row[data-solved] .sd-mini path:first-child { fill:color-mix(in srgb, var(--sd-green) 70%, var(--sd-paper)); }
 
-.sudoku .pc-free { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--fh-space-2); }
+.sudoku .pc-free { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--fh-space-2); }
 .sudoku .pc-free button { display:grid; place-items:center; min-width:0; min-height:48px; padding:0 var(--fh-space-1); border-radius:var(--fh-radius-md); background:var(--sd-soft); font-size:var(--fh-text-md); font-weight:800; }
+/* Four levels in one row: the dot stands above the name, so the longest one fits a 360 px phone. */
+.sudoku .pc-free .pc-level { display:grid; justify-items:center; gap:var(--fh-space-1); }
+.sudoku .pc-free button { font-size:var(--fh-text-sm); }
+@media (max-width:380px) { .sudoku .pc-free button { font-size:var(--fh-text-xs); } }
 .sudoku .pc .gm-inbox { gap:var(--fh-space-4); }
 .sudoku .pc .gm-inbox-end { display:flex; flex-wrap:wrap; gap:var(--fh-space-2); }
 .sudoku .pc .gm-inbox-end button.gm-inbox-row { flex:1 1 140px; width:auto; min-height:48px; padding:var(--fh-space-1) var(--fh-space-3); text-align:center; font-weight:700; }
@@ -48,13 +52,19 @@
     .sudoku .sd-dialog-content.pc { position:relative; padding-top:var(--fh-space-5); padding-bottom:max(var(--fh-space-4), env(safe-area-inset-bottom)); }
     .sudoku .sd-dialog-content.pc::before { content:""; position:absolute; top:var(--fh-space-2); left:50%; width:40px; height:4px; translate:-50% 0; border-radius:var(--fh-radius-pill); background:var(--sd-muted); opacity:.6; }
 }
+/* Four rows and the rest fit a short phone without scrolling. */
+@media (max-height:720px) and (orientation:portrait) {
+    .sudoku .pc-row { min-height:58px; } .sudoku .pc-board { height:52px; } .sudoku .pc-board svg { width:50px; height:50px; }
+    .sudoku .sd-dialog-content.pc { gap:var(--fh-space-3); }
+}
 @keyframes pc-rise { from { transform:translateY(40%); opacity:.4; } }
 /* A phone on its side: today's boards on the left, the rest beside them. */
 @media (orientation:landscape) and (max-height:500px) {
     .sudoku .pc-sheet { width:min(720px, calc(100% - 24px)); max-height:calc(100dvh - 16px); }
     .sudoku .sd-dialog-content.pc { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:var(--fh-space-5); padding-block:var(--fh-space-2) var(--fh-space-3); }
     .sudoku .pc > :is(.sd-dialog-header, .pc-past, .sd-choices) { grid-column:1 / -1; }
-    .sudoku .pc-row { min-height:64px; } .sudoku .pc-board { height:56px; } .sudoku .pc-board svg { width:56px; height:56px; }
+    .sudoku .pc-today h3 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    .sudoku .pc-row { min-height:46px; } .sudoku .pc-board { height:44px; } .sudoku .pc-board svg { width:42px; height:42px; }
     .sudoku .pc .gm-inbox { align-content:start; }
 }
 @media (prefers-reduced-motion:reduce) { .sudoku .pc button:not(.sd-icon) { transition:none; scale:1; } .sudoku .pc-sheet[open] { animation:none; } }

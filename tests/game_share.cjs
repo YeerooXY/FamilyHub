@@ -79,13 +79,13 @@ async function check(name, engine, options, reducedMotion) {
         await shot('1-sudoku-queued');
 
         // A new random board shows Share. Share opens two choices: Send to the family puts the board in everyone else's
-        // inbox; Share a link copies the link, the chip says Copied and focus stays on the choice.
+        // inbox; Share a link copies the link, the button shows a tick and focus stays on the choice.
         await page.getByRole('button', {name: 'New puzzle', exact: true}).click();
         await page.getByRole('dialog').getByRole('group', {name: 'Free play'}).getByRole('button', {name: /^Easy\b/}).click();
         const share = sudoku.getByRole('button', {name: 'Share this puzzle'});
         await share.waitFor();
         const shareBox = await share.boundingBox(), chipBox = await sudoku.locator('.sd-chip').first().boundingBox();
-        assert.ok(Math.abs(shareBox.height - chipBox.height) <= 1 && Math.abs(shareBox.y - chipBox.y) <= 1,
+        assert.ok(shareBox.height >= 44 && Math.abs(shareBox.y + shareBox.height / 2 - chipBox.y - chipBox.height / 2) <= 1,
             `${name}: Share ${shareBox.height}px at ${shareBox.y}, chips ${chipBox.height}px at ${chipBox.y}`);
         await share.click();
         const shareDialog = sudoku.getByRole('dialog', {name: 'Share this puzzle'});
@@ -100,7 +100,7 @@ async function check(name, engine, options, reducedMotion) {
         await shot('2-sudoku-share-dialog');
         const linkChoice = shareDialog.getByRole('button', {name: 'Share a link'});
         await linkChoice.click();
-        await share.getByText('Copied').waitFor();
+        await sudoku.locator('.gm-share.gm-copied').waitFor(); // a tick on the icon
         const copied = await (await page.request.get(origin + '/fixture/clipboard')).text();
         assert.match(copied, /^Try this Sudoku puzzle: https:\/\/music\.fixture\.test\/api\/play\/sudoku\/[A-Za-z0-9_-]+$/, name + ': ' + copied);
         assert.match(read(copied), /^easy\.[0-9a-f]{32}~fixture$/, name + ': the link holds the board and the sender');
@@ -291,7 +291,8 @@ async function check(name, engine, options, reducedMotion) {
         assert.ok(await newOnly.evaluate(node => node === document.activeElement), name + ': focus stays on the toggle');
         await shot('12-wordle-new-only');
         await wordle.getByRole('button', {name: 'Play a random word'}).click();
-        await wordle.locator('.dw-shared-note').getByText('Free play').waitFor();
+        await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
+        assert.equal(await wordle.locator('.dw-shared-note').count(), 0, name + ': a random word has no label'); // owner, 29 Dec 2026
         assert.equal(await (await page.request.get(origin + '/fixture/wordle-random-query')).text(), '?new=1');
         await page.waitForFunction(() => !document.querySelector('dialog[open]'));
         await wordle.focus();

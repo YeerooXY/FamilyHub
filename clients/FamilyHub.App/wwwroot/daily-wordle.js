@@ -1,5 +1,6 @@
 import {hush, play, quiet} from './game-sounds.js';
-export {grade, reveal, wheel} from './wordle-sounds.js';
+export {grade, reveal} from './wordle-sounds.js';
+export {wheel} from './wordle-wheel.js';
 
 const handles = new WeakMap();
 const themeKey = 'familyhub:wordle-theme';

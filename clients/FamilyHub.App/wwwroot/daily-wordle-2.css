@@ -183,7 +183,7 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 @media (max-width: 720px) { .daily-wordle .dw-special { font-size: var(--fh-text-sm); } }
 .daily-wordle .dw-special svg { flex: none; width: 1.2rem; height: 1.2rem; fill: #f5c24f; stroke: #f5c24f; stroke-width: 1; stroke-linejoin: round; }
 /* The free-play button is styled like the keyboard's Enter key and is as wide as the keyboard, so it reads as part of the page. */
-.daily-wordle .dw-freeplay { display: flex; padding-bottom: clamp(3px, 1.05vw, 6px); }
+.daily-wordle .dw-freeplay { display: flex; justify-content: center; padding-bottom: clamp(3px, 1.05vw, 6px); }
 /* Its slot is always reserved, so the button fades in without moving the board or the keyboard. */
 .daily-wordle .dw-freeplay button.dw-preview-again {
     flex: 1; min-height: 0; height: clamp(40px, 5.6dvh, 48px); padding: 0 var(--fh-space-3); border: 1px solid var(--dw-line); border-radius: var(--fh-radius-sm);

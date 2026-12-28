@@ -1,10 +1,11 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FamilyHub.Client.Core;
 
+if (args is ["make-boards", var lists]) { BoardMaker.Run(lists); return; }
 var origin = new Uri("https://music.test:8444/");
 var checks = 0;
 void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
@@ -734,6 +735,7 @@ checks += FitnessRecordsChecks.Run();
 checks += FitnessSessionChecks.Run();
 checks += FitnessFamilyChecks.Run();
 checks += SudokuChecks.Run();
+checks += PuzzleFinishChecks.Run();
 checks += WordFamiliesChecks.Run();
 checks += ShapesChecks.Run();
 checks += ToppleChecks.Run();

@@ -1,6 +1,6 @@
 @using FamilyHub.Client.Core
 @* Shapes: cover the board with every piece, turned and flipped as needed. It shares Sudoku's paper, header, chips and dialogs. *@
-<section class="sudoku shapes" aria-labelledby="shapes-title" @ref="surface" tabindex="-1" data-solved="@(game.Solved ? "true" : null)"
+<section class="sudoku shapes" aria-labelledby="shapes-title" @ref="surface" tabindex="-1" data-solved="@(game.Solved ? "true" : null)" data-best="@(GoldBoard ? "true" : null)"
          style="--rows:@game.Puzzle.Rows;--cols:@game.Puzzle.Columns">
     <div class="sd-shell sh-shell">
         <header class="sd-header">
@@ -117,8 +117,15 @@
             else
             {
                 <div class="sd-done sh-done">
-                    <p id="sh-done-title" class="sd-done-title" tabindex="-1">@(game.Hints switch { 0 => L["Solved in {0}", Time(game.ActiveMs)], 1 => L["Solved in {0} with 1 hint", Time(game.ActiveMs)], _ => L["Solved in {0} with {1} hints", Time(game.ActiveMs), game.Hints] })</p>
-                    <p class="sd-done-note">@(stats?.Levels.FirstOrDefault(level => level.Level == game.Puzzle.Level) is { BestMs: { } best } level ? L["Best time at {0}: {1}. Boards solved at this level: {2}.", L[LevelName(game.Puzzle.Level)].Value, Time(best), level.Solved].Value : "")</p>
+                    @if (GoldBoard)
+                    {
+                        <p id="sh-done-title" class="sd-done-title" tabindex="-1">@L["New best time"] <span class="sd-result-time">@Time(game.ActiveMs)</span></p>
+                    }
+                    else
+                    {
+                        <p id="sh-done-title" class="sd-done-title" tabindex="-1">@(game.Hints switch { 0 => L["Solved in {0}", Time(game.ActiveMs)], 1 => L["Solved in {0} with 1 hint", Time(game.ActiveMs)], _ => L["Solved in {0} with {1} hints", Time(game.ActiveMs), game.Hints] })</p>
+                    }
+                    <p class="sd-done-note">@FinishNote</p>
                     @if (solves.Count > 0)
                     {
                         <div class="sh-solvers" role="group" aria-label="@L["Solved by"].Value">
@@ -181,6 +188,10 @@
         }
     </div>
 
+    @if (GoldBoard)
+    {
+        <canvas class="sd-confetti" aria-hidden="true"></canvas>
+    }
     <PuzzleChooser @ref="chooser" Prefix="sh" Game="shapes" Progress="progress" Lessons="lessons" Name="@L["Shapes"].Value" Open="newOpen" Closed="() => newOpen = false" Today="@(newOpen ? TodayChoices() : [])" Free="StartFree"
                    OpenPuzzle="OpenInboxPuzzle" MoreTitle="@L["Earlier boards"].Value" More="@(newOpen && PastBoards().Count > 0 ? Earlier : null)" />
     <dialog class="sd-dialog" aria-labelledby="sh-stats-title" @ref="statsDialog" data-dismiss-backdrop data-return-focus @onclose="() => statsOpen = false">
@@ -222,12 +233,12 @@
                 <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close how to play"].Value"><MusicIcon Name="close" /></button></form>
             </header>
             <p>@L["Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered."]</p>
-            <p>@L["Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it."]</p>
+            <p>@L["Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it."]</p>
             <p>@L["Pick a piece, then tap the square it should cover, or drag it onto the board. Turn and Flip change the picked piece; Take back returns it to the tray."]</p>
             <p>@L["Hint shows a place for the picked piece, or picks one for you. If the board can't be filled as it is, it marks the pieces that have to come off. Best times count boards solved without a hint."]</p>
             <p>@L["Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks."]</p>
             <p>@L["After solving, step through the order of the shapes, and choose a family member to see how they did it."]</p>
-            <p>@L["Each day has an easy, a medium and a hard puzzle."]</p>
+            <p>@L["Each day has a puzzle at every level."]</p>
         </div>
     </dialog>
 </section>

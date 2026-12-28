@@ -52,7 +52,7 @@ def values(kind, entries, profiles, start, today):
         if kind == 'wordfamilies':
             row['flawless'] = sum(not board['mistakes'] for board in boards)
         else:
-            row['hard_solved'] = sum(board['level'] == 'Hard' for board in boards)
+            row['hard_solved'] = sum(board['level'] in ('Hard', 'Impossible') for board in boards)
             if timed := hard_times(boards):
                 row['hard_seconds'] = min(map(seconds, timed))
         if kind == 'topple':

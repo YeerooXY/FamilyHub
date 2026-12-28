@@ -3,7 +3,7 @@ import re
 
 from .fitness_kinds import _int
 
-LEVELS = ("Easy", "Medium", "Hard")
+LEVELS = ("Easy", "Medium", "Hard", "Impossible")
 SEED = re.compile(r"(?:daily-\d{4}-\d{2}-\d{2}|[A-Za-z0-9-]{8,64})")
 UNIT_ORDER = re.compile(r"(?:[rcbRCB][1-9])(?: [rcbRCB][1-9]){0,26}")
 KEYS = {"seed", "level", "daily", "active_ms", "moves", "mistakes", "undos", "note_toggles", "units", "unit_order"}

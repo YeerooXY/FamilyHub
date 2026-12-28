@@ -2803,7 +2803,6 @@
   <data name="Sudoku grid" xml:space="preserve"><value>Sudoku tábla</value></data>
   <data name="Solved in {0}" xml:space="preserve"><value>Megoldva: {0}</value></data>
   <data name="Solved in {0}." xml:space="preserve"><value>Megoldva: {0}.</value></data>
-  <data name="Best {0} time: {1}. Puzzles solved at this level: {2}." xml:space="preserve"><value>Legjobb idő ({0}): {1}. Megoldott feladványok ezen a szinten: {2}.</value></data>
   <data name="Play a new puzzle" xml:space="preserve"><value>Új feladvány</value></data>
   <data name="Erase" xml:space="preserve"><value>Törlés</value></data>
   <data name="Notes" xml:space="preserve"><value>Jegyzetek</value></data>
@@ -2818,7 +2817,6 @@
   <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Töltsd ki minden sort, oszlopot és 3×3-as négyzetet az 1–9 számokkal úgy, hogy mindegyik pontosan egyszer szerepeljen.</value></data>
   <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Válassz egy mezőt, majd egy számot. Jegyzet módban kis jelölteket írsz helyette. Ha egy szám ismétlődik a sorában, oszlopában vagy négyzetében, pirosra vált.</value></data>
   <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, a C mentőpontot tesz le, a B visszalép hozzá, a Ctrl+Z visszavon.</value></data>
-  <data name="Each day has an easy, a medium and a hard puzzle." xml:space="preserve"><value>Minden nap van egy könnyű, egy közepes és egy nehéz feladvány.</value></data>
   <data name="Row {0}, column {1}" xml:space="preserve"><value>{0}. sor, {1}. oszlop</value></data>
   <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, megadott</value></data>
   <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, ismétlődik</value></data>
@@ -4615,7 +4613,6 @@
   <data name="You can make four mistakes. When three of your four words belong together, the game tells you." xml:space="preserve"><value>Négy hibát véthetsz. Ha a négy szavadból három összetartozik, a játék szól.</value></data>
   <data name="{0}: {1}. {2}" xml:space="preserve"><value>{0}: {1}. {2}</value></data>
   <data name="Average solve {0}, fastest {1}. Solved with the red group first: {2}." xml:space="preserve"><value>Átlagos megfejtés {0}, a leggyorsabb {1}. Piros csoporttal kezdve megfejtve: {2}.</value></data>
-  <data name="Best time at {0}: {1}. Boards solved at this level: {2}." xml:space="preserve"><value>Legjobb idő ({0}): {1}. Megoldott táblák ezen a szinten: {2}.</value></data>
   <data name="Board" xml:space="preserve"><value>Tábla</value></data>
   <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Fedd le az egész táblát az összes elemmel. Az elemek nem fedhetik egymást és nem lóghatnak ki; könnyű és közepes táblán bármelyik kirakás nyer, amely kitölti a táblát. Némelyik táblán akadályok vannak, ezek fedetlenül maradnak.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Leggyorsabb</value></data>
@@ -5157,7 +5154,6 @@
   <data name="{0} was not removed from {1}." xml:space="preserve"><value>{0} nem lett eltávolítva innen: {1}.</value></data>
   <data name="A selected playlist is unavailable. Reopen Add to playlist to see the current list." xml:space="preserve"><value>A kiválasztott lejátszási lista nem érhető el. Nyisd meg újra a hozzáadást az aktuális listához.</value></data>
   <data name="The daily download limit of this source is reached. Try again tomorrow." xml:space="preserve"><value>Ennek a forrásnak elérted a napi letöltési korlátját. Próbáld újra holnap.</value></data>
-  <data name="Hard boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>A nehéz tábláknak egyetlen megoldásuk van, és gyűrűk is vannak rajtuk, amelyeket elem nem fedhet. Tedd két elem pöttyét egy gyűrű mellé, és egy kocka kitölti.</value></data>
   <data name="Put two dots next to each ring." xml:space="preserve"><value>Tegyél két pöttyöt minden gyűrű mellé.</value></data>
   <data name="No piece goes on a ring. Put two dots next to it." xml:space="preserve"><value>Gyűrűre nem kerülhet elem. Tegyél mellé két pöttyöt.</value></data>
   <data name="Every piece is down, but a ring is still empty. Each ring needs two dots next to it." xml:space="preserve"><value>Minden elem a táblán van, de egy gyűrű még üres. Minden gyűrű mellé két pötty kell.</value></data>
@@ -5500,4 +5496,22 @@
   <data name="No recipe was found in this text. It is under Method; add the ingredients below." xml:space="preserve"><value>Ebben a szövegben nem találtunk receptet. Az Elkészítés mezőben megtalálod; add hozzá lent a hozzávalókat.</value></data>
   <data name="The recipe could not be read. Try again." xml:space="preserve"><value>A receptet nem sikerült beolvasni. Próbáld újra.</value></data>
   <data name="{0} loaded" xml:space="preserve"><value>{0} betöltve</value></data>
+  <data name="New best time" xml:space="preserve"><value>Új legjobb idő</value></data>
+  <data name="Best before" xml:space="preserve"><value>Eddigi legjobb</value></data>
+  <data name="Faster by" xml:space="preserve"><value>Ennyivel gyorsabb</value></data>
+  <data name="Slower by" xml:space="preserve"><value>Ennyivel lassabb</value></data>
+  <data name="Same as your best" xml:space="preserve"><value>Ugyanannyi, mint a legjobb időd</value></data>
+  <data name="Your first time at this level" xml:space="preserve"><value>Az első időd ezen a szinten</value></data>
+  <data name="Last guess" xml:space="preserve"><value>Utolsó tipp</value></data>
+  <data name="You got it" xml:space="preserve"><value>Eltaláltad</value></data>
+  <data name="{0} words in the hat, and it picked yours: {1}." xml:space="preserve"><value>{0} szó volt a kalapban, és a tiédet húzta ki: {1}.</value></data>
+  <data name="Best before {0}, faster by {1}" xml:space="preserve"><value>Eddigi legjobb {0}, ennyivel gyorsabb: {1}</value></data>
+  <data name="Best time {0}, slower by {1}" xml:space="preserve"><value>Legjobb idő {0}, ennyivel lassabb: {1}</value></data>
+  <data name="Best time {0}" xml:space="preserve"><value>Legjobb idő: {0}</value></data>
+  <data name="The fewest possible, {0} fewer than before" xml:space="preserve"><value>A lehető legkevesebb, {0} lépéssel jobb, mint eddig</value></data>
+  <data name="New best, {0} fewer than before" xml:space="preserve"><value>Új legjobb, {0} lépéssel kevesebb, mint eddig</value></data>
+  <data name="{0} more than your best" xml:space="preserve"><value>{0} lépéssel több, mint a legjobbad</value></data>
+  <data name="Impossible" xml:space="preserve"><value>Lehetetlen</value></data>
+  <data name="Each day has a puzzle at every level." xml:space="preserve"><value>Minden nap van feladvány mind a négy szinten.</value></data>
+  <data name="Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>A nehéz és a lehetetlen tábláknak egyetlen megoldásuk van, és gyűrűk is vannak rajtuk, amelyeket elem nem fedhet. Tedd két elem pöttyét egy gyűrű mellé, és egy kocka kitölti.</value></data>
 </root>

@@ -35,7 +35,7 @@ public sealed record ShapesStatistics(int Solved, IReadOnlyList<ShapesLevelStats
         var list = results.GroupBy(result => result.Seed).Select(group => group.OrderBy(result => result.ActiveMs).First()).ToList();
         var levels = Enum.GetValues<ShapesLevel>().Select(level =>
         {
-            var at = list.Where(result => result.Level == level).ToList();
+            var at = list.Where(result => (result.Level == ShapesLevel.Hard && HardBoards.Has(result.Seed) ? ShapesLevel.Impossible : result.Level) == level).ToList();
             var times = at.Where(result => result.Hints == 0).Select(result => result.ActiveMs).ToList();
             return new ShapesLevelStats(level, at.Count, times.Count == 0 ? null : times.Min(), times.Count == 0 ? null : (long)times.Average());
         }).ToList();
