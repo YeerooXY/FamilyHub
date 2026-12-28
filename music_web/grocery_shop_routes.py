@@ -69,7 +69,7 @@ class ProductPictures:
         return path
 
 
-def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, shop_view, resources, require_family, body, api_error, fresh):
+def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, favourites, shop_view, resources, require_family, body, api_error, fresh):
     pictures = ProductPictures(state_path(cfg, ".grocery-pictures"), prices, resources, cfg.get("GROCERY_PICTURE_FETCH", public_fetch.fetch))
     nutrition = Nutrition(prices, cfg.get("GROCERY_FOOD_FETCH", fetch_food))
     app.extensions.update(grocery_pictures=pictures, grocery_nutrition=nutrition)
@@ -100,13 +100,22 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
         """The first products of every shelf of one branch."""
         require_family()
         shop = find_shop(shop_id)
-        products = mine().all(shop["id"])
-        kinds, shelves = by_kind(products), []
+        paid = mine()
+        products = paid.all(shop["id"])
+        marked = favourites.marked(paid, shop, products)
+        kinds, shelves = by_kind([*products, *marked]), []
 
         def shelf(id, found, total):
             if found:
                 shelves.append({"id": id, "count": total, "products": [view(product) for product in found]})
-        bought = usual(kinds, products)
+        if request.args.get("liked") == "1":  # apps from before 28 Dec 2026 have no name for these shelves
+            remembered = choices.all()
+            often = [match(name, "", remembered.get(fold(name))) for name in groceries.bought(20)]
+            reduced = favourites.on_offer(paid, app.extensions["grocery_shops_asked"](), shop["chain"], often)
+            shelf("liked-offers", reduced, len(reduced))
+            liked = favourites.shelf(paid, shop, products)
+            shelf("liked", liked, len(liked))
+        bought = usual(kinds, [*products, *marked])
         if len(bought) < 3:  # too few for a shelf of their own
             basics = [entry for group in BASICS for entry in usual_first(kinds.get(group, []), group)[:1]]
             bought = list({product["id"]: product for product in [*bought, *basics]}.values())
@@ -128,9 +137,11 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
         if aisle not in SHELVES and aisle != "offers":
             raise api_error("Unknown aisle.", 404)
         shop, kind = find_shop(shop_id), request.args.get("kind", type=int)
-        products = mine().all(shop["id"])
+        paid = mine()
+        products = paid.all(shop["id"])
         if aisle == "offers":
             return answer(shop, id=aisle, kinds=[], products=[view(product) for product in offers(products, LONG)])
+        products += favourites.marked(paid, shop, products)
         kinds, groups = by_kind(products), SHELVES[aisle][1]
         found = usual_first(kinds.get(kind, []), kind)[:2 * LONG] if kind in groups else front(kinds, groups, LONG)
         more = prices.kinds_elsewhere() | FOOD_KINDS
@@ -144,7 +155,9 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
         require_family()
         shop = find_shop(shop_id)
         text = request.args.get("q", "")[:60]
-        products = mine().all(shop["id"])
+        paid = mine()
+        products = paid.all(shop["id"])
+        products += favourites.marked(paid, shop, products)
         found = search(products, text, LONG)
         known = {product["id"] for product in found}  # then what this shop has no price for: fruit, vegetables and scanned products
         more = [*plain_found(text, found), *[product for product in own.search(text) if product["id"] not in known]]
@@ -168,12 +181,21 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
         """One product with its price at each of the shops asked for; the first of them that has it says what the page shows."""
         require_family()
         product, shops = find_product(id), app.extensions["grocery_shops_asked"]()
-        per, offers_ = shop_offers(mine(), shops, product)
+        paid, sold = mine(), favourites.sold_at(id)
+        per, offers_ = shop_offers(paid, shops, product)
+        chains = {branch["id"]: branch["chain"] for branch in prices.branches(ids=shops)}
+        for offer in offers_:
+            if offer["price"] is None and chains.get(offer["shop"]) in sold:
+                offer["sold"] = True
+        online = None if CHAIN in chains.values() else next(iter(prices.catalogue(id)), None)
+        if online:
+            share = online["unit_price"] / online["price"] if per and online["unit"] == "kg" else 1
+            online = {"chain": CHAIN, "price": round(online["price"] * share), "was": round(online["was"] * share) if online["was"] else None, "seen": online["seen"]}
         shop = request.args.get("at", "")
-        product = next((entry for entry in mine().product([shop], id)), product) if shop in shops else product
+        product = next((entry for entry in paid.product([shop], id)), product) if shop in shops else product
         if product["price"] is not None and not any(offer["price"] for offer in offers_):
             product = {**product, "at": product["chain"]}
-        return fresh(jsonify(product=view(product) | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])}, per=per, offers=offers_))
+        return fresh(jsonify(product=view(product) | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])}, per=per, offers=offers_, online=online, liked=id in favourites.liked()))
 
     @app.get("/api/groceries/products/<id>/nutrition")
     def grocery_product_nutrition(id):

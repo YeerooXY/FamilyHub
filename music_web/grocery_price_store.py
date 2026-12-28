@@ -192,6 +192,11 @@ class PriceStore:
             elif origin == "catalogue":
                 db.execute("DELETE FROM over WHERE origin = 'catalogue' AND seen < ?", (now - GONE,))
 
+    def note(self, name, at):
+        """Remembers a time under a name of its own beside those of the shops' readings."""
+        with self.lock, self.connect() as db:
+            db.execute("INSERT OR REPLACE INTO fetched VALUES (?, ?)", (name, int(at)))
+
     def replace_family(self, rows):
         """All prices the family entered, as (chain, at, instead, *FIELDS). They are kept with the shopping list; this is a copy."""
         with self.lock, self.connect() as db:
@@ -203,6 +208,12 @@ class PriceStore:
         """The kinds of products that the catalogue of another shop has."""
         with self.lock, self.connect() as db:
             return {row[0] for row in db.execute("SELECT DISTINCT category FROM over WHERE origin = 'catalogue'")}
+
+    def catalogue(self, id=None):
+        """All of the catalogue, or its one product with this number."""
+        with self.lock, self.connect() as db:
+            rows = db.execute(f"SELECT '', chain, {FIELDS}, seen FROM over WHERE origin = 'catalogue' AND (? IS NULL OR id = ?)", (id, id)).fetchall()
+        return [self._dated(self._product(row[:-1]) | {"seen": row[-1]}) for row in rows]
 
     def elsewhere(self, text="", category=None, limit=400):
         """The catalogue's products for typed words or of one kind, with the price at that shop."""

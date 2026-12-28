@@ -12,6 +12,7 @@ from .grocery_own import OwnPrices, fetch_name
 from .grocery_price_store import CardPrices, PriceStore
 from .grocery_prices import Refresher, cost, fetch_json, match, plan, price_item, wanted
 from .grocery_catalogue import CatalogueReader
+from .grocery_favourites import Favourites
 from .grocery_sites import PAUSE as SITE_PAUSE, SiteReader, fetch_page
 from .recipe_costs import portion
 from .state import state_path
@@ -62,7 +63,14 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
     site_fetch = cfg.get("GROCERY_SITE_FETCH", None if "GROCERY_PRICE_FETCH" in cfg else fetch_page)
     sites = SiteReader(prices, lambda: {shop["chain"] for shop in prices.branches(ids=[*choices.shops(), *prices.visited()])}, site_fetch, cfg.get("GROCERY_SITE_PAUSE", SITE_PAUSE))
     app.extensions["grocery_sites"] = sites
-    catalogue = CatalogueReader(prices, choices.shops, site_fetch)
+    favourites = Favourites(groceries, prices, own)
+
+    def wanted_most():
+        """The products whose price should be today's: favourites, those marked at a shop, and what the family has on its list or often buys."""
+        remembered = choices.all()
+        names = [item["name"] for item in groceries.items()[1]] + groceries.bought(40)
+        return [*favourites.wanted(), *[product for name in names if (product := (remembered.get(fold(name)) or {}).get("product"))]]
+    catalogue = CatalogueReader(prices, choices.shops, site_fetch, first=wanted_most)
     app.extensions["grocery_catalogue"] = catalogue
 
     def read():
@@ -256,6 +264,6 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         choice = {"group": group} if group else {"product": product} if product else {}
         return fresh(jsonify(revision=choices.remember(item["name"], choice)))
 
-    mark = grocery_shop_routes.register(app, cfg, groceries, prices, mine, own, read, refresher, choices, shop_view, resources, require_family, body, api_error, fresh)
-    grocery_own_routes.register(app, prices, own, mine, asked, require_family, body, api_error, fresh)
+    mark = grocery_shop_routes.register(app, cfg, groceries, prices, mine, own, read, refresher, choices, favourites, shop_view, resources, require_family, body, api_error, fresh)
+    grocery_own_routes.register(app, prices, own, favourites, mine, asked, require_family, body, api_error, fresh)
     return SimpleNamespace(rows=price_rows, portions=portion_prices, mark=mark)

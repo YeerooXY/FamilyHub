@@ -5,6 +5,7 @@
 .gro-link { min-height:var(--fh-target); margin-right:calc(-1 * var(--fh-space-2)); padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium);
     text-decoration:underline; text-decoration-color:var(--fh-faint); text-underline-offset:4px; }
 .gro-table tr:has(.gro-link) > * { padding-block:0; }
+.gro-table .gro-link { vertical-align:middle; }
 .gro-wrong { justify-self:start; margin:0 0 0 calc(-1 * var(--fh-space-2)); color:var(--fh-muted); font-size:var(--fh-text-sm); }
 .gro-page .gro-link:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
 .workspace > main .gro-page.gro-page .gro-link:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 18%, transparent); }
@@ -56,3 +57,15 @@
 .gro-scan > .gro-quiet, .gro-price-form > .gro-quiet { width:100%; }
 @media (max-height:480px) { .gro-camera { height:56dvh; } }
 @media (prefers-reduced-motion:reduce) { .gro-card-switch input::after { transition:none; } .gro-page .gro-card-switch input:focus-visible { scale:1; } }
+
+/* A favourite, on the photo, and "Sold here" beside a shop that lists no price (28 Dec 2026). */
+.gro-like { position:absolute; z-index:1; right:var(--fh-space-3); top:var(--fh-space-3); display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); }
+.gro-page .gro-like:hover { background:var(--fh-raised-2); }
+.gro-like svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; }
+.gro-like[aria-pressed="true"] svg { fill:currentColor; }
+.gro-page .gro-like:focus-visible { background:var(--fh-raised-2); box-shadow:0 0 20px color-mix(in srgb, var(--fh-photo-ink) 80%, transparent); }
+.gro-sold { display:inline-flex; align-items:center; gap:var(--fh-space-1); margin-right:0; color:var(--fh-muted); }
+.gro-sold svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.gro-sold path { visibility:hidden; }
+.gro-sold[aria-pressed="true"] { color:var(--fh-ink); }
+.gro-sold[aria-pressed="true"] path { visibility:visible; }

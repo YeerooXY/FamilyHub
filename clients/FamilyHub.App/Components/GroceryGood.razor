@@ -3,14 +3,15 @@
 @* One product (27 Dec 2026): photo, price, how many are on the list, what is in it, and what it costs at the other shops. *@
 
 <article class="gro-good-page" aria-labelledby="gro-good-title">
-    <div class="gro-good-photo"><GroceryBack /><GroceryPhoto Product="@Now.Id" Has="Now.Picture" Large="true" /></div>
+    <div class="gro-good-photo"><GroceryBack /><GroceryPhoto Product="@Now.Id" Has="Now.Picture" Large="true" />
+        @if (known) { <button id="gro-like" type="button" class="gro-like" aria-pressed="@(liked ? "true" : "false")" aria-label="@L["Favourite"].Value" @onclick="Like"><MusicIcon Name="heart" /></button> }</div>
     <div class="gro-good-main">
         <h2 id="gro-good-title" class="gro-page-title" tabindex="-1">@Now.Name</h2>
         <p class="gro-good-cost"><b>@(Now.Price is { } price ? Forints(price) : L["No price yet"].Value)</b>@if (Now.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }
             <span>@string.Join(", ", new[] { Measure(Now.Size, Language.Hungarian), UnitPrice(Now.UnitPrice, Now.Unit, Language.Hungarian), Now.With is { } card ? L["with {0}", card].Value : "", Now.At is { } other ? L["at {0}", other].Value : "" }.Where(part => part.Length > 0))</span></p>
         <GroceryCount Id="gro-good" Class="gro-count-wide" Good="Now" Count="Host.CountOf(Now.Id)" Text="@L["Add to the list"].Value" />
 
-        @if (offers.Length > 0)
+        @if (offers.Length > 0 || online is not null)
         {
             <h3 class="gro-heading" id="gro-offers">@(per == "kg" ? L["Prices for 1 kg"] : L["Prices"])</h3>
             <table class="gro-table" aria-labelledby="gro-offers"><tbody>
@@ -22,7 +23,16 @@
                                 @if (offer.Was is { } before) { <s><span class="sr">@L["before"] </span>@Forints(before)</s> }
                                 @(offer.Unit is { Length: > 0 } unit ? UnitPrice(cost, unit, Language.Hungarian) : Forints(cost))
                             }
-                            else { <button id="@($"gro-enter-{offer.Shop}")" type="button" class="gro-link" aria-label="@L["Enter a price at {0}", ShopName(offer.Shop)].Value" @onclick='() => sheet.Open($"gro-enter-{offer.Shop}", offer)'>@L["Enter a price"]</button> }</td></tr>
+                            else
+                            {
+                                @if (Now.Price is not null && per != "kg") { <button id="@($"gro-sold-{offer.Shop}")" type="button" class="gro-link gro-sold" aria-pressed="@(offer.Sold ? "true" : "false")" aria-label="@L["Sold at {0}", ShopName(offer.Shop)].Value" @onclick="() => Sell(offer)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></svg>@L["Sold here"]</button> }
+                                <button id="@($"gro-enter-{offer.Shop}")" type="button" class="gro-link" aria-label="@L["Enter a price at {0}", ShopName(offer.Shop)].Value" @onclick='() => sheet.Open($"gro-enter-{offer.Shop}", offer)'>@L["Enter a price"]</button>
+                            }</td></tr>
+                }
+                @if (online is { } web)
+                {
+                    <tr id="gro-online"><th scope="row">@web.Chain@if (PriceNote(L, Language.Hungarian, null, null, web.Seen, false) is { Length: > 0 } read) { <small>@read</small> }</th>
+                        <td>@if (web.Was is { } usual) { <s><span class="sr">@L["before"] </span>@Forints(usual)</s> }@Forints(web.Price)</td></tr>
                 }
             </tbody></table>
             @if (offers.Any(offer => offer.Price is not null)) { <button id="gro-wrong" type="button" class="gro-link gro-wrong" aria-haspopup="dialog" @onclick='() => sheet.Open("gro-wrong")'>@L["Report a wrong price"]</button> }
@@ -63,6 +73,8 @@
     private Good Now => read ?? Good;
     private GoodOffer[] offers = [];
     private string per = "";
+    private OnlinePrice? online;
+    private bool known, liked, switching;
     private GroceryPriceSheet sheet = default!;
     private FoodFacts? nutrition;
     private bool loading = true;
@@ -81,12 +93,36 @@
         loading = false;
     }
 
+    // Both switches move at once and go back when the server did not take them.
+    private async Task Like()
+    {
+        if (switching) return;
+        (switching, liked) = (true, !liked);
+        if (await Host.Switch(Good.Id, "liked", liked)) Host.Announce(L[liked ? "{0} is a favourite" : "{0} is no longer a favourite", Now.Name].Value);
+        else liked = !liked;
+        switching = false;
+    }
+
+    private async Task Sell(GoodOffer offer)
+    {
+        if (switching) return;
+        switching = true;
+        Mark(offer.Shop, !offer.Sold);
+        if (!await Host.Switch(Good.Id, "sold", !offer.Sold, offer.Shop))
+            Mark(offer.Shop, offer.Sold);
+        switching = false;
+    }
+
+    private void Mark(string shop, bool sold) => offers = [.. offers.Select(entry => entry.Shop == shop ? entry with { Sold = sold } : entry)];
+
     // The cheapest first, then the shops without a price.
     private async Task LoadOffers()
     {
         if (await Host.LoadGood(Good.Id) is not { } answer) return;
         read = answer.Product;
         per = answer.Per ?? "";
+        online = answer.Online;
+        if (!switching) (known, liked) = (true, answer.Liked);
         offers = [.. answer.Offers.OrderBy(offer => offer.Price ?? int.MaxValue)];
         StateHasChanged();
     }

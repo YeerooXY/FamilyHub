@@ -19,8 +19,11 @@ public static class GroceryShopModels
     public sealed record ShopFront(Shop Shop, bool Fetching, bool Failed, AisleTile[] Aisles, Shelf[] Shelves);
     public sealed record Kind(int Id, GroupLabel Label);
     public sealed record AisleGoods(Shop Shop, bool Fetching, bool Failed, Good[] Products, Kind[]? Kinds = null);
-    public sealed record GoodOffer(string Shop, int? Price, int? Was = null, string? Unit = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false);
-    public sealed record GoodResponse(Good Product, GoodOffer[] Offers, string? Per = null); // Per "kg": the offers are for a kilo
+    public sealed record GoodOffer(string Shop, int? Price, int? Was = null, string? Unit = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false, bool Sold = false); // Sold: one of us saw it there
+    public sealed record OnlinePrice(string Chain, int Price, int? Was = null, long? Seen = null);
+    // Per "kg": the offers are for a kilo. Online: the price at a shop the family does not go to.
+    public sealed record GoodResponse(Good Product, GoodOffer[] Offers, string? Per = null, OnlinePrice? Online = null, bool Liked = false);
+    public sealed record SwitchResponse(bool On);
     public sealed record LoyaltyCard(string Id, string Chain, bool On);
     public sealed record CardsResponse(LoyaltyCard[] Cards);
     public sealed record CodeResponse(Good? Product, bool Scales = false); // Scales: a shop printed the code for one weighed bag
@@ -35,7 +38,7 @@ public static class GroceryShopModels
 
     public static readonly (string Id, string Label)[] Shelves =
     [
-        ("usual", "Usual items"), ("basics", "Basics"), ("offers", "On offer"), ("fruit", "Fruit"), ("vegetables", "Vegetables"), ("dairy", "Dairy and eggs"), ("bakery", "Bakery"),
+        ("liked-offers", "Favourites on offer"), ("liked", "Favourites"), ("usual", "Usual items"), ("basics", "Basics"), ("offers", "On offer"), ("fruit", "Fruit"), ("vegetables", "Vegetables"), ("dairy", "Dairy and eggs"), ("bakery", "Bakery"),
         ("meat", "Meat and fish"), ("pantry", "Pantry"), ("frozen", "Frozen"), ("snacks", "Sweets and snacks"), ("drinks", "Drinks"), ("household", "Household"), ("care", "Body care"), ("baby", "Baby")
     ];
 

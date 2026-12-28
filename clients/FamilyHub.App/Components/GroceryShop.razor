@@ -81,7 +81,7 @@ else
             <section @key="shelf.Id" class="gro-shelf" aria-labelledby="@($"gro-shelf-{shelf.Id}")">
                 <div class="gro-shelf-head">
                     <h3 id="@($"gro-shelf-{shelf.Id}")">@label</h3>
-                    @if (shelf.Count > shelf.Products.Length && shelf.Id is not ("usual" or "basics"))
+                    @if (shelf.Count > shelf.Products.Length && shelf.Id is not ("usual" or "basics" or "liked" or "liked-offers"))
                     {
                         <button id="@($"gro-all-{shelf.Id}")" type="button" class="gro-quiet" aria-label="@L["See all: {0}", label].Value" @onclick='() => Host.OpenAisle(shelf.Id, $"gro-all-{shelf.Id}")'>@L["See all"]</button>
                     }

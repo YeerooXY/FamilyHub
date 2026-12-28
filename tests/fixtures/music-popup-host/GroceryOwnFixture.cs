@@ -14,9 +14,21 @@ public static partial class GroceriesFixture
     static readonly HashSet<string> CardsOn = [];
     static readonly (string Id, string Chain)[] AllCards = [("Lidl Plus", "Lidl"), ("PENNY Kártya", "Penny"), ("Clubcard", "Tesco")];
 
+    static readonly List<string> Liked = [];
+    static readonly HashSet<(string Product, string Chain)> SoldAt = [];
+
+    // What the family likes, and what of it costs less: butter, wherever the family shops.
+    static object[] LikedShelves(string shop)
+    {
+        var liked = Liked.Select(id => ThingOf(id)!).ToArray();
+        var reduced = liked.Where(thing => thing.Was is not null).ToArray();
+        object Shelf(string id, Thing[] things) => new { id, count = things.Length, products = things.Select(thing => Card(thing, shop)).ToArray() };
+        return [.. reduced.Length > 0 ? [Shelf("liked-offers", reduced)] : Array.Empty<object>(), .. liked.Length > 0 ? [Shelf("liked", liked)] : Array.Empty<object>()];
+    }
+
     static void ResetOwn()
     {
-        Named.Clear(); Entered.Clear(); CardsOn.Clear();
+        Liked.Clear(); SoldAt.Clear(); Named.Clear(); Entered.Clear(); CardsOn.Clear();
     }
 
     static Thing? ThingOf(string id) => Things.Concat(Named).Append(Sweet).Append(Serrano).FirstOrDefault(thing => thing.Id == id);
@@ -27,7 +39,7 @@ public static partial class GroceriesFixture
 
     static object Row(Thing thing, string shop)
     {
-        if (PriceAt(thing, shop) is not { } price) return new { shop, price = (int?)null };
+        if (PriceAt(thing, shop) is not { } price) return new { shop, price = (int?)null, sold = SoldAt.Contains((thing.Id, shop.Split('-')[0])) };
         var kilo = Fresh(thing) && thing.Step > 0;
         var card = CardFor(thing, shop);
         return new Dictionary<string, object?>
@@ -58,6 +70,18 @@ public static partial class GroceriesFixture
             }
             if (Codes.TryGetValue(code, out var id) && ThingOf(id) is { } thing) return Json(new { product = Card(thing, "lidl-1") });
             return Json(new { product = (object?)null, scales = code.StartsWith('2') });
+        }
+        if (request.Method == HttpMethod.Put && path.StartsWith("/api/groceries/products/", StringComparison.Ordinal) && path.Split('/')[^1] is "liked" or "sold")
+        {
+            var (id, on) = (path.Split('/')[^2], (bool)body!["on"]!);
+            if (id == "p-soap") return Json(new { error = "no" }, HttpStatusCode.InternalServerError);
+            if (path.EndsWith("liked", StringComparison.Ordinal)) { Liked.Remove(id); if (on) Liked.Insert(0, id); }
+            else
+            {
+                var key = (id, System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query)["shop"]!.Split('-')[0]);
+                if (on) SoldAt.Add(key); else SoldAt.Remove(key);
+            }
+            return Json(new { on });
         }
         if (path.EndsWith("/price", StringComparison.Ordinal) && path.StartsWith("/api/groceries/products/", StringComparison.Ordinal))
         {

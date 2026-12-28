@@ -1,14 +1,16 @@
 """The foods of Auchan's online shop (28 Dec 2026), for a name, a photo and a price where the family's own shops list nothing.
 
-The shop has about ten thousand foods, one to a page. They are read slowly at night, everyday ones first, and then again
-in turn, so a price is at most a few weeks old and shows its day. All of it stays in this server's price cache."""
+The shop has about ten thousand foods, one to a page. They are read slowly at night: first the family's favourites and
+what is on its list, then the others in turn, so a price is at most a few weeks old and shows its day. All of it stays in this server's price cache."""
 import json
 import logging
+import random
 import re
 import sqlite3
 import threading
 import time
 
+from .groceries_aisles import fold
 from .grocery_catalogue_page import HOST, read_page
 from .grocery_nutrition import barcode
 from .grocery_prices import RETRY, last_night, until_night
@@ -18,7 +20,8 @@ from .grocery_sites import fetch_page, group_of, row
 CHAIN, ORIGIN = "Auchan", "catalogue"
 SITEMAPS = [f"{HOST}sitemaps/product-sitemap-{number}.xml" for number in (0, 1)]
 PAUSE, NIGHT, DAY = 3, 800, 24 * 3600
-LISTED, NOT_FOOD = 7 * DAY, 90 * DAY
+LISTED, NOT_FOOD, FIRST, LONGEST = 7 * DAY, 90 * DAY, 150, 14
+REFUSALS = (403, 429, 503)
 log = logging.getLogger(__name__)
 
 # The start of a category's address, the shelves its products may stand on, and the kind for whatever no group means. The first that fits counts.
@@ -67,6 +70,11 @@ def likely(address):
     return bool(SIZED.search(name)) and not name.startswith("-") and not OTHER.search(name)
 
 
+def address_of(name):
+    """A product's name the way its address spells it: "Tej 1,5% 1 l" is "tej-1-5pct-1-l"."""
+    return re.sub(r"[^a-z0-9]+", "-", fold(name).replace("%", "pct")).strip("-")
+
+
 def as_row(found):
     """A page's product as a row of the price cache, or None when it is nothing to eat."""
     place = next(((shelves, kind) for path, shelves, kind in PLACES if found["path"].startswith(path)), None)
@@ -88,7 +96,8 @@ def as_row(found):
 class CatalogueReader:
     """Reads a part of the shop's pages every night. pages remembers when each was read and whether it was food."""
 
-    def __init__(self, store, wanted, fetch=fetch_page, pause=PAUSE, night=NIGHT):
+    def __init__(self, store, wanted, fetch=fetch_page, pause=PAUSE, night=NIGHT, first=lambda: []):
+        self.first = first  # numbers of the products whose price should be today's
         self.store, self.wanted, self.fetch, self.pause, self.night = store, wanted, fetch, pause, night
         self.lock, self.thread = threading.Lock(), None
         with store.connect() as db:
@@ -108,7 +117,19 @@ class CatalogueReader:
 
     def next_pages(self):
         with self.store.lock, self.store.connect() as db:
-            return [url for url, in db.execute("SELECT url FROM pages WHERE food = 1 OR at < ? ORDER BY at, url LIMIT ?", (int(time.time()) - NOT_FOOD, self.night))]
+            urls = [url for url, in db.execute("SELECT url FROM pages WHERE food = 1 OR at < ? ORDER BY at, url", (int(time.time()) - NOT_FOOD,))]
+        meant = set(self.first())
+        names = {address_of(product["name"]) for product in self.store.catalogue() if product["id"] in meant} if meant else set()
+        ahead = [url for url in urls if url.rsplit("/", 1)[-1].rsplit(".p-", 1)[0] in names][:FIRST]
+        return list(dict.fromkeys([*ahead, *urls]))[:self.night]
+
+    def refused(self, error):
+        """The shop asked for fewer questions: none until tomorrow, then twice as long each time it says so again."""
+        days = min(LONGEST, 2 * self.store.fetched().get("catalogue refusals", 0) or 1)
+        after = (getattr(error, "headers", None) or {}).get("Retry-After") or ""
+        self.store.note("catalogue refusals", days)
+        self.store.note("catalogue rest", time.time() + max(days * DAY - DAY // 4, int(after) if after.isdigit() else 0))
+        log.warning("Auchan refused a page (%s); the next try is in %d days", error.code, days)
 
     def keep(self, rows, pages):
         """Saves what was read: rows of the price cache, and {address: whether it was food}."""
@@ -117,9 +138,17 @@ class CatalogueReader:
             db.executemany("INSERT OR REPLACE INTO pages VALUES (?, ?, ?)", [(url, int(time.time()), int(food)) for url, food in pages.items()])
 
     def run_once(self):
-        """One night's pages. Three that fail in a row end it: the shop is down, has changed or has had enough."""
-        self.list_pages()
+        """One night's pages. Three that fail in a row end it, and one refusal does: the shop has had enough."""
+        if self.store.fetched().get("catalogue rest", 0) > time.time():
+            return False
         rows, pages, failed = [], {}, 0
+        try:
+            self.list_pages()
+        except OSError as error:
+            if getattr(error, "code", None) not in REFUSALS:
+                raise
+            self.refused(error)
+            return False
         for url in self.next_pages():
             try:
                 found = read_page(self.fetch(url))
@@ -127,6 +156,10 @@ class CatalogueReader:
                 failed = 0
             except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
                 entry = None
+                if getattr(error, "code", None) in REFUSALS:
+                    self.keep(rows, pages)
+                    self.refused(error)
+                    return False
                 if getattr(error, "code", None) not in (404, 410):
                     failed += 1
                     if failed == 3:
@@ -138,10 +171,11 @@ class CatalogueReader:
             if len(pages) % 25 == 0:
                 self.keep(rows, pages)
                 rows, pages = [], {}
-            time.sleep(self.pause)
+            time.sleep(self.pause * random.uniform(1, 1.6))
         self.keep(rows, pages)
         with self.store.lock, self.store.connect() as db:
             db.execute("INSERT OR REPLACE INTO fetched VALUES ('catalogue', ?)", (int(time.time()),))
+            db.execute("DELETE FROM fetched WHERE name = 'catalogue refusals'")
         return failed < 3
 
     def start(self):

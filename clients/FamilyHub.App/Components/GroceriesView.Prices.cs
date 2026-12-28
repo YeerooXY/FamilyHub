@@ -48,6 +48,19 @@ public partial class GroceriesView
         return null;
     }
 
+    // One of the family's favourites, or a product someone saw at a shop that does not list it. False when the server did not take it.
+    public async Task<bool> Switch(string product, string what, bool on, string shop = "")
+    {
+        var answer = await Send((api, token) => api.RequestJsonAsync<SwitchResponse>(HttpMethod.Put, $"/api/groceries/products/{Uri.EscapeDataString(product)}/{what}{(shop.Length > 0 ? $"?shop={Uri.EscapeDataString(shop)}" : "")}", new { on }, token),
+            what == "liked" ? "The favourites could not be changed. Try again." : "That could not be saved. Try again.", gone: "This product is no longer sold at your shops.", full: what == "liked" ? "The favourites are full. Remove one first." : "That could not be saved. Try again.");
+        if (answer is null) return false;
+        fronts.Clear();
+        aisleGoods.Clear();
+        _ = Find(Finding, wait: false);
+        _ = LoadFront();
+        return true;
+    }
+
     // Shelves, search results and the list were priced before the change.
     private async Task PricesMoved()
     {

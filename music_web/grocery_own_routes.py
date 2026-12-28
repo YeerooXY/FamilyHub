@@ -38,7 +38,7 @@ def shop_offers(paid, shops, product):
     return "kg" if kilo else "", rows
 
 
-def register(app, prices, own, mine, asked, require_family, body, api_error, fresh):
+def register(app, prices, own, favourites, mine, asked, require_family, body, api_error, fresh):
     def cards_of():
         have = own.cards(g.user)
         return [{"id": card, "chain": chain, "on": card in have} for chain, card in CARDS.items()]
@@ -70,6 +70,36 @@ def register(app, prices, own, mine, asked, require_family, body, api_error, fre
         if here is None and is_fresh(product["category"]):
             here = plain(product["category"])
         return branch["chain"], here or {**product, "family": False}, here and here["price"]
+
+    def switch(id):
+        """(the product's number, on or off) of a switch on a product's page."""
+        on = body(limit=256).get("on")
+        if type(on) is not bool:
+            raise api_error("Invalid choice.")
+        if on and not (prices.anywhere([id[:40]]).get(id) or own.find(id[:40])):
+            raise api_error("This product is no longer sold at your shops.", 404)
+        return id[:40], on
+
+    @app.put("/api/groceries/products/<id>/liked")
+    def grocery_like(id):
+        """One of the family's favourites, or no longer."""
+        require_family()
+        id, on = switch(id)
+        if not favourites.like(id, on, g.user):
+            raise api_error("The favourites are full. Remove one first.", 409)
+        return fresh(jsonify(on=on))
+
+    @app.put("/api/groceries/products/<id>/sold")
+    def grocery_sold_here(id):
+        """Someone saw this product at a shop that does not list it, or takes that back."""
+        require_family()
+        branch = next(iter(prices.branches(ids=[request.args.get("shop", "")[:40]])), None)
+        if branch is None:
+            raise api_error("This shop is no longer in the price list. Choose another one.", 404)
+        id, on = switch(id)
+        if not favourites.sell(branch["chain"], id, on, g.user):
+            raise api_error("The family has marked too many products. Remove one first.", 409)
+        return fresh(jsonify(on=on))
 
     @app.put("/api/groceries/products/<id>/price")
     def grocery_enter_price(id):

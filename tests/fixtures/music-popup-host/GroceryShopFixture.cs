@@ -120,7 +120,7 @@ public static partial class GroceriesFixture
             }
             if (parts is [_, "aisles", var aisle])
             {
-                var here = aisle == "offers" ? sold.Where(thing => thing.Was is not null).ToArray() : sold.Where(thing => thing.Shelf == aisle).ToArray();
+                var here = aisle == "offers" ? sold.Where(thing => thing.Was is not null).ToArray() : sold.Concat(SoldAt.Contains((Serrano.Id, branch.Id.Split('-')[0])) ? [Serrano] : []).Where(thing => thing.Shelf == aisle).Distinct().ToArray();
                 var kind = int.TryParse(query["kind"], out var number) ? number : 0;
                 return Json(new
                 {
@@ -137,7 +137,7 @@ public static partial class GroceriesFixture
             {
                 shop = View(branch), fetching = reading, failed = false,
                 aisles = shelves.Select(entry => new { entry.id, picture = entry.things.FirstOrDefault(thing => thing.Picture)?.Id }).ToArray(),
-                shelves = ready.Length == 0 ? [] : new[] { Shelf("usual", ready.Where(thing => thing.Id is "p-milk" or "p-bread" or "p-banana").ToArray()), Shelf("offers", ready.Where(thing => thing.Was is not null).ToArray()) }
+                shelves = ready.Length == 0 ? [] : (query["liked"] == "1" ? LikedShelves(branch.Id) : []).Concat(new[] { Shelf("usual", ready.Where(thing => thing.Id is "p-milk" or "p-bread" or "p-banana").ToArray()), Shelf("offers", ready.Where(thing => thing.Was is not null).ToArray()) })
                     .Concat(shelves.Select(entry => Shelf(entry.id, entry.things))).ToArray()
             });
         }
@@ -155,7 +155,7 @@ public static partial class GroceriesFixture
         {
             var shops = asked.Length > 0 ? asked : [.. Shops];
             var everywhere = chosen == Serrano || Fresh(chosen) || chosen.Id.All(char.IsDigit);
-            return Json(new { product = Card(chosen, query["at"] ?? "lidl-1"), per = Fresh(chosen) && chosen.Step > 0 ? "kg" : "", offers = shops.Where(shop => everywhere || PriceAt(chosen, shop) is not null).Select(shop => Row(chosen, shop)).ToArray() });
+            return Json(new { product = Card(chosen, query["at"] ?? "lidl-1"), per = Fresh(chosen) && chosen.Step > 0 ? "kg" : "", offers = shops.Where(shop => everywhere || PriceAt(chosen, shop) is not null).Select(shop => Row(chosen, shop)).ToArray(), liked = Liked.Contains(chosen.Id), online = chosen == Serrano ? new { chain = "Auchan", price = 1569, was = (int?)null, seen = (long?)null } : chosen.Id == "p-butter" ? new { chain = "Auchan", price = 899, was = (int?)1299, seen = (long?)1798000000 } : null });
         }
         var count = (int)body!["count"]!;
         Counts++;

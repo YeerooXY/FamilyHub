@@ -5487,4 +5487,13 @@
   <data name="This copy has a program in it, so it was not saved. Tell the server admin." xml:space="preserve"><value>Ebben a példányban egy program van, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
   <data name="The virus check found a problem in this copy, so it was not saved. Tell the server admin." xml:space="preserve"><value>A vírusellenőrzés problémát talált ebben a példányban, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
   <data name="This file is not a video, so it was not saved. Tell the server admin." xml:space="preserve"><value>Ez a fájl nem videó, ezért nem mentettük. Szólj a szerver kezelőjének.</value></data>
+  <data name="Favourites on offer" xml:space="preserve"><value>Akciós kedvencek</value></data>
+  <data name="Favourites" xml:space="preserve"><value>Kedvencek</value></data>
+  <data name="Sold here" xml:space="preserve"><value>Itt kapható</value></data>
+  <data name="Sold at {0}" xml:space="preserve"><value>Itt kapható: {0}</value></data>
+  <data name="{0} is a favourite" xml:space="preserve"><value>{0} a kedvencek között</value></data>
+  <data name="{0} is no longer a favourite" xml:space="preserve"><value>{0} már nincs a kedvencek között</value></data>
+  <data name="The favourites could not be changed. Try again." xml:space="preserve"><value>A kedvenceket nem sikerült módosítani. Próbáld újra.</value></data>
+  <data name="That could not be saved. Try again." xml:space="preserve"><value>Ezt nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The favourites are full. Remove one first." xml:space="preserve"><value>A kedvencek listája megtelt. Előbb vegyél ki egyet.</value></data>
 </root>

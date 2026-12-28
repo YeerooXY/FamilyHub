@@ -5487,4 +5487,13 @@
   <data name="This copy has a program in it, so it was not saved. Tell the server admin." xml:space="preserve"><value>This copy has a program in it, so it was not saved. Tell the server admin.</value></data>
   <data name="The virus check found a problem in this copy, so it was not saved. Tell the server admin." xml:space="preserve"><value>The virus check found a problem in this copy, so it was not saved. Tell the server admin.</value></data>
   <data name="This file is not a video, so it was not saved. Tell the server admin." xml:space="preserve"><value>This file is not a video, so it was not saved. Tell the server admin.</value></data>
+  <data name="Favourites on offer" xml:space="preserve"><value>Favourites on offer</value></data>
+  <data name="Favourites" xml:space="preserve"><value>Favourites</value></data>
+  <data name="Sold here" xml:space="preserve"><value>Sold here</value></data>
+  <data name="Sold at {0}" xml:space="preserve"><value>Sold at {0}</value></data>
+  <data name="{0} is a favourite" xml:space="preserve"><value>{0} is a favourite</value></data>
+  <data name="{0} is no longer a favourite" xml:space="preserve"><value>{0} is no longer a favourite</value></data>
+  <data name="The favourites could not be changed. Try again." xml:space="preserve"><value>The favourites could not be changed. Try again.</value></data>
+  <data name="That could not be saved. Try again." xml:space="preserve"><value>That could not be saved. Try again.</value></data>
+  <data name="The favourites are full. Remove one first." xml:space="preserve"><value>The favourites are full. Remove one first.</value></data>
 </root>

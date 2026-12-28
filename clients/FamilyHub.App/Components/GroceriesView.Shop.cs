@@ -165,7 +165,7 @@ public partial class GroceriesView
         if (tab != "shop" || Shop is not { } shop) return;
         if (fronts.TryGetValue(shop.Id, out var kept) && Fresh(kept.At) && !kept.Front.Fetching) return;
         var run = ++frontRun;
-        var front = await Load<ShopFront>($"/api/groceries/shop/{Uri.EscapeDataString(shop.Id)}");
+        var front = await Load<ShopFront>($"/api/groceries/shop/{Uri.EscapeDataString(shop.Id)}{ShopsQuery}{(ShopsQuery.Length > 0 ? "&" : "?")}liked=1");
         if (front is not null) fronts[shop.Id] = (front, DateTime.UtcNow);
         if (run != frontRun) return;
         FrontFailed = front is null;
