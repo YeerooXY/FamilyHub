@@ -116,6 +116,9 @@ async function check(name, engine, options) {
         await at('gro-kind-50').click();
         await page.waitForFunction(() => document.querySelectorAll('.gro-grid .gro-good').length === 8);
         assert.equal(await at('gro-kind-50').getAttribute('aria-pressed'), 'true');
+        // The pointer still rests on it, as it does after a tap on Android: the chosen colour stays under the chosen text.
+        await page.waitForTimeout(300);
+        assert.equal(await at('gro-kind-50').evaluate(node => getComputedStyle(node).backgroundColor), await page.evaluate(() => { const probe = document.querySelector('.gro-kinds').appendChild(document.createElement('i')); probe.style.background = 'var(--fh-accent)'; const colour = getComputedStyle(probe).backgroundColor; probe.remove(); return colour; }), name + ' chosen kind');
         await fits('aisle');
         await shot('aisle');
         // The last product scrolls clear of the bar, which stays on top at the window's lower edge.

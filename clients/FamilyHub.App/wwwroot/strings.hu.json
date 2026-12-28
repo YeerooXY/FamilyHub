@@ -4698,6 +4698,7 @@
 "{0} sent you a puzzle. It opens when you finish today's.": "{0} küldött neked egy rejtvényt. A mai befejezése után nyílik meg.",
 "{0} sent you a {1} puzzle": "{0} küldött neked egy rejtvényt ({1})",
 "{0} set": "{0} sorozat",
+"{0} set, {1}": "{0} sorozat, {1}",
 "{0} sets": "{0} sorozat",
 "{0} sets done": "{0} sorozat kész",
 "{0} sets, {1}": "{0} sorozat, {1}",

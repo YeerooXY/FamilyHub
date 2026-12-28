@@ -50,7 +50,7 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 .fit-ex[data-tone="6"] { --tone:#2a7cf0; --tone-deep:#0f3a86; } .fit-ex[data-tone="7"] { --tone:#e8379a; --tone-deep:#7a0c4a; }
 .fit-lift .fit-plan { gap:var(--fh-space-3); }
 .fit-lift .fit-plan li.fit-ex { display:block; padding:0; border:2px solid transparent; border-radius:var(--fh-radius-xl); background:none; overflow:hidden; transition:border-color .2s, box-shadow .2s; }
-.fit-page button.fit-ex-card { min-height:104px; width:100%; padding:var(--fh-space-4) var(--fh-space-4); font-size:clamp(19px,5.2vw,22px); }
+.fit-page .fit-lift button.fit-ex-card { min-height:104px; width:100%; padding:var(--fh-space-4); font-size:clamp(19px,5.2vw,22px); }
 .fit-ex-card > span { display:grid; gap:var(--fh-space-1); }
 .fit-ex-card b { line-height:1.1; }
 .fit-ex-card small { font-size:var(--fh-text-md); font-weight:600; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); }
@@ -58,9 +58,8 @@ main:has(.fit-lift-top:not([inert] *)) { padding-top:0; padding-bottom:0; }
 /* On phones one long word such as Fekvőtámasz keeps to its line and ends before the picture. */
 @media (max-width:480px) {
     .fit-page .fit-lift button.fit-ex-card { font-size:clamp(19px,5.2vw,22px); }
-    .fit-lift .fit-ex-card > span { max-width:62%; }
-    .fit-lift .fit-ex-card small { max-width:84%; }
-    .fit-lift .fit-ex-card .fit-level-art { height:min(88%, 24vw); }
+    .fit-lift .fit-ex-card > span { max-width:calc(100% + var(--fh-space-4) - 27vw - 10px - var(--fh-space-2)); }
+    .fit-lift .fit-ex-card .fit-level-art { height:18vw; }
 }
 .fit-ex[data-done="true"] .fit-ex-card { opacity:.5; }
 .fit-lift .fit-plan li.fit-ex[data-open] { border-color:var(--fh-ink); box-shadow:0 0 0 1px var(--fh-ink), 0 0 12px color-mix(in srgb, var(--fh-ink) 80%, transparent), 0 0 30px color-mix(in srgb, var(--fh-ink) 40%, transparent); background:linear-gradient(180deg,var(--tone) 0%,var(--tone-deep) 100%); }

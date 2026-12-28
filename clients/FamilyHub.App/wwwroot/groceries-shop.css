@@ -108,7 +108,7 @@
 /* An aisle's kinds of products. */
 .gro-kinds { display:flex; gap:var(--fh-space-2); margin-block:calc(-1 * var(--fh-space-2)); padding-block:var(--fh-space-3); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
 .gro-kinds button { flex:none; min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); background:var(--gro-card); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); white-space:nowrap; }
-.gro-page .gro-kinds button:hover { background:var(--fh-raised-2); }
+@media (hover:hover) { .gro-page .gro-kinds button:not([aria-pressed="true"]):hover { background:var(--fh-raised-2); } }
 
 /* What the list costs here, at the lower edge of the window. */
 .gro-bar { position:sticky; bottom:var(--fh-space-3); z-index:3; display:grid; margin-top:var(--fh-space-3); }
