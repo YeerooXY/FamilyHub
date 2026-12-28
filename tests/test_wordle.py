@@ -269,6 +269,10 @@ class DailyWordTests(Base):
         self.assertIn("phasm", wordle.allowed_guesses())
         self.assertNotIn("donut", wordle.accepted_guesses())
 
+    def test_words_the_original_wordle_accepts_are_accepted(self):
+        # Reported by the owner on 28 Dec 2026: the original takes "slove", ours did not.
+        self.assertLessEqual({"slove", "palis", "slunk", "sleet", "aapas", "zooea"}, wordle_rules.allowed_guesses())
+
     def test_hard_rules_inferred_from_greens_yellows_and_duplicate_counts(self):
         words = ("level", "speed", "steer")
         self.assertTrue(wordle.review(words, "steer")["hard_rules"])

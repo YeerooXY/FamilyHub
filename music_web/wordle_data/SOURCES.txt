@@ -10,3 +10,28 @@ the answer pool, and sorted and deduplicated the accepted guesses.
 
 extra_guesses.txt holds further five-letter words from dwyl/english-words (words_alpha.txt, public domain),
 added on 6 December 2026. They are accepted as guesses and, since 8 December 2026, graded as possible words; they are never chosen as answers.
+
+On 28 December 2026 every word the original Wordle accepts was added to extra_guesses.txt (4,093 were missing),
+from tabatkins/wordle-list (MIT License, Copyright Tab Atkins Jr.).
+
+MIT License
+
+Copyright (c) 2022 Tab Atkins Jr.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

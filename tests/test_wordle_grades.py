@@ -29,7 +29,7 @@ class WordleGradeTests(TestCase):
     def test_every_right_letter_in_the_wrong_order_is_unlucky(self):
         # The owner's game of 24 Dec 2026: ADOBE for ABODE was called Excellent.
         self.assertEqual(badges("patch slare adobe abode", "abode"), "good excellent unlucky best")
-        self.assertEqual(rules.review("patch slare adobe abode".split(), "abode")["remaining"], (2153, 49, 1, 0))
+        self.assertEqual(rules.review("patch slare adobe abode".split(), "abode")["remaining"], (2640, 54, 1, 0))
         # A word that no longer fitted is a mistake of the player's, whatever its letters: it had a grey one.
         self.assertNotIn("unlucky", badges("adobe adobe", "abode").split()[1:])
 
@@ -86,7 +86,7 @@ class WordleGradeTests(TestCase):
         # More than 200 words still possible makes a win legendary (DIODE in two, 13 Dec 2026).
         many = tuple(f"{a}{b}k{d}{c}" for a in "bcdfghjklm" for b in "aeiou" for d in "ei" for c in "sdr")
         self.assertEqual(win(many), "legendary")
-        self.assertEqual(rules.words_before_win(("slate", "diode"), "diode"), 499)
+        self.assertEqual(rules.words_before_win(("slate", "diode"), "diode"), 660)
         self.assertEqual(rules.words_before_win(("diode",), "diode"), len(rules.allowed_guesses() | {"diode"}))
         # Cutting four digits of words down to single digits is brilliant even without a win.
         big = tuple(f"{x}{y}ke{c}" for x in "bcdfghjklmnpqrstvwxyz" for y in "aeiou" for c in "bcdfghjklmnpqrstvwxyz")
