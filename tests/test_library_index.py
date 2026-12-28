@@ -190,6 +190,22 @@ class LibraryIndexApiTests(Base):
         for row in results:
             self.assertEqual((row['lufs'], row['true_peak'], row['over_peak']), (-7.6, 4.0, True))
 
+    def test_the_music_leaderboard_reads_no_song_files(self):
+        # 28 Dec 2026: one file per song on the big disk took 14 s, and the app gives up after 8.
+        native.NativeMusicApi.recording(self, FIRST, 'Saved song')
+        index = self.state.library_index
+        index.wake.set()
+        deadline = time.monotonic() + 10
+        while index.get(FIRST) is None and time.monotonic() < deadline:
+            time.sleep(.02)
+        saved = index.get(FIRST)
+        history = self.app.extensions['listening_history']
+        with patch.object(self.intake, 'read_manifest', side_effect=AssertionError('song file read')):
+            found = history.track_metadata({FIRST})
+        self.assertEqual((found[FIRST]['title'], found[FIRST]['channel']), (saved['title'], saved['channel']))
+        self.assertNotEqual(found[FIRST]['genre'], 'Unsorted')  # it would hide the genre kept with the play itself
+        self.assertEqual(history.track_metadata({FIRST, 'notsavedher'}).keys(), {FIRST})
+
     def test_index_serves_legacy_rows_and_paged_search_after_review_edit(self):
         native.NativeMusicApi.recording(self, FIRST, 'Árvíztűrő')
         native.NativeMusicApi.recording(self, SECOND, 'Another song')

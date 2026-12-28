@@ -1,16 +1,18 @@
+/* One notice for everything that could not load (28 Dec 2026): a soft mark, a title, one quiet line and one solid button. */
 .service-status {
-    display: grid;
-    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: .65rem clamp(.65rem, 2vw, 1rem);
+    gap: var(--fh-space-3) var(--fh-space-4);
     box-sizing: border-box;
     min-inline-size: 0;
     /* A wide window keeps the notice a compact card with its button beside the text (29 Nov 2026). */
     max-inline-size: 46rem;
-    padding: .85rem clamp(.75rem, 2vw, 1.25rem);
-    border: 1px solid var(--border, currentColor);
-    border-radius: var(--fh-radius-md);
-    background: var(--panel, var(--panel-bg, var(--surface, transparent)));
+    padding: var(--fh-space-4);
+    border: 0 solid var(--fh-line);
+    border-radius: var(--fh-radius-lg);
+    background: var(--notice-bg, var(--fh-raised));
+    color: var(--notice-ink, var(--fh-ink));
     overflow-wrap: anywhere;
     text-align: start;
     animation: service-status-entry 220ms ease-out both;
@@ -19,19 +21,40 @@
 .service-status-stage { min-block-size: 8rem; min-inline-size: 0; }
 .service-status-section { min-block-size: 8rem; align-content: center; }
 .service-status-icon {
-    inline-size: .75rem;
-    block-size: .75rem;
-    border: 2px solid var(--accent, currentColor);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
     border-radius: 50%;
+    background: color-mix(in srgb, var(--notice-mark, var(--fh-warning)) 16%, transparent);
+    color: var(--notice-mark, var(--fh-warning));
 }
+.service-status-icon::before {
+    content: "";
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 5v8.5M12 18.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* While it tries again the mark is the shared spinner. */
 .service-status[data-reconnecting] .service-status-icon {
-    background: var(--accent, currentColor);
-    animation: service-status-pulse 1.5s ease-in-out infinite alternate;
+    border: 3px solid color-mix(in srgb, var(--fh-ink) 18%, transparent);
+    border-top-color: var(--fh-accent);
+    background: none;
+    animation: fh-spin .9s linear infinite;
 }
-.service-status p { margin: 0; }
-.service-status-timing { font-size: .875em; min-block-size: 1.35em; }
-.service-status-actions { display: flex; flex-wrap: wrap; gap: var(--fh-space-2); min-inline-size: 0; }
-.service-status-actions > :is(button, a) {
+.service-status[data-reconnecting] .service-status-icon::before { content: none; }
+.service-status-announcement strong { font-size: var(--fh-text-lead); font-weight: var(--fh-weight-medium); line-height: 1.3; }
+.service-status p { margin: 0; color: var(--notice-muted, var(--fh-muted)); font-size: var(--fh-text-md); line-height: 1.4; }
+.service-status-announcement p { margin-block-start: 2px; }
+.service-status .service-status-timing { font-size: var(--fh-text-sm); font-variant-numeric: tabular-nums; }
+.service-status-timing:not([data-status]):has(> :empty) { display: none; }
+.service-status-icon { flex: none; }
+/* The text takes the room beside the mark. Where the button no longer fits next to it, as in a side panel, it gets its own full row. */
+.service-status-copy { flex: 999 1 14rem; min-inline-size: 0; max-inline-size: calc(100% - 2.75rem - var(--fh-space-4)); }
+.service-status-actions { flex: 1 0 auto; max-inline-size: 100%; display: flex; flex-wrap: wrap; gap: var(--fh-space-2); min-inline-size: 0; }
+.service-status .service-status-actions > :is(button, a) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -39,25 +62,32 @@
     min-block-size: 44px;
     min-inline-size: 44px;
     max-inline-size: 100%;
-    padding: var(--fh-space-2) var(--fh-space-3);
+    padding: var(--fh-space-2) var(--fh-space-4);
     white-space: normal;
+    flex: 1 1 auto;
 }
 
-.service-status-retry {
-    border: 1px solid var(--border, currentColor);
+.service-status .service-status-actions > :is(button, a) {
+    border: 0;
     border-radius: var(--fh-radius-md);
-    background: var(--surface, transparent);
-    color: inherit;
+    background: var(--fh-raised-2);
+    color: var(--fh-ink);
     font: inherit;
+    font-weight: var(--fh-weight-medium);
+    text-decoration: none;
     cursor: pointer;
 }
-.service-status-actions > [aria-disabled="true"] { opacity: .7; }
+.service-status .service-status-actions > .service-status-retry:not(.service-status-tailscale), .service-status .service-status-actions > .service-status-retry:not(.service-status-tailscale):hover {
+    background: var(--notice-ink, var(--fh-ink));
+    color: var(--notice-paper, var(--fh-bg));
+}
+.service-status .service-status-actions > [aria-disabled="true"] { opacity: .7; }
 @media (max-width: 520px) {
-    .service-status { grid-template-columns: 1rem minmax(0, 1fr); }
-    .service-status-actions { grid-column: 2; }
+    .service-status-actions { flex-basis: 100%; }
+
 }
 @media (min-width: 1920px) {
-    .service-status-actions > :is(button, a) { min-inline-size: 60px; min-block-size: 60px; }
+    .service-status .service-status-actions > :is(button, a) { min-inline-size: 60px; min-block-size: 60px; }
 }
 @keyframes service-status-entry { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes service-status-pulse { from { opacity: .45; } to { opacity: 1; } }
@@ -67,6 +97,8 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
 @media (prefers-reduced-motion: reduce) {
     .service-status, .service-status[data-reconnecting] .service-status-icon, .service-status-restored { animation: none; }
 }
+/* Wordle has its own light and dark paper. */
+.daily-wordle .service-status { --notice-bg: var(--dw-soft); --notice-ink: var(--dw-ink); --notice-muted: var(--dw-muted); --notice-paper: var(--dw-paper); --notice-mark: var(--dw-error); }
 
 /* Server outage: a slim 32 px strip at the bottom edge, above the player and navigation. It overlays the
    page and never pushes content. The last known data stays visible but dimmed (3 Dec 2026). Cards inside a panel (section, dialog, form) keep the inline card. */
@@ -74,6 +106,7 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
     position: fixed;
     inset: auto 0 calc(var(--player-height, 0px) + env(safe-area-inset-bottom, 0px)) 0;
     z-index: 40;
+    display: grid;
     grid-template-columns: .75rem minmax(0, 1fr) auto;
     gap: 0 var(--fh-space-2);
     block-size: 32px;
@@ -101,13 +134,18 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
 }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[hidden] { display: none; }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-copy {
+    max-inline-size: none;
     display: flex;
     align-items: center;
     gap: var(--fh-space-2);
     min-inline-size: 0;
     white-space: nowrap;
 }
-#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement strong { font-weight: 600; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement strong { font-size: inherit; line-height: inherit; }
+/* The strip has room for a dot only. */
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-icon { inline-size: .625rem; block-size: .625rem; background: var(--fh-warning); }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-icon::before { content: none; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-reconnecting] .service-status-icon { inline-size: .75rem; block-size: .75rem; border-width: 2px; background: none; }
 /* The detail sentence stays in the live region for screen readers and out of the strip. */
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-announcement p {
     position: absolute;
@@ -136,14 +174,15 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
     inset: -11px -4px;
     min-inline-size: 44px;
 }
-#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] { border-color: var(--ok, #4ade80); }
-#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-icon { background: var(--ok, #4ade80); border-color: var(--ok, #4ade80); animation: none; }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] { border-color: var(--fh-success); }
+#content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-icon { background: var(--fh-success); border: 0; animation: none; }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-announcement,
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-actions { display: none; }
 #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *)[data-back-online] .service-status-timing { opacity: 1; font-weight: 600; }
 @media (max-width: 520px) {
     #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) { grid-template-columns: .75rem minmax(0, 1fr) auto; }
     #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions { grid-column: auto; }
+    #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) .service-status-actions > :is(button, a) { flex: none; }
     /* On a phone the strip names the problem and leaves the countdown to the live region. */
     #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *):not([data-back-online]) .service-status-timing { display: none; }
 }

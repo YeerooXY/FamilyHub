@@ -253,6 +253,20 @@ class LibraryIndex:
             rows.update((identifier, {'channel': artist, 'genre': genre}) for identifier, artist, genre in found)
         return rows
 
+    def labels(self, identifiers):
+        """Title, artist, album and genre of the saved songs among these, from the index alone."""
+        ids = sorted(identifiers)
+        rows = {}
+        for start in range(0, len(ids), 900):
+            batch = ids[start:start + 900]
+            found = self.read(f"SELECT id, title, artist, album, genre FROM tracks WHERE id IN ({','.join('?' for _ in batch)})", batch)
+            if found is None:
+                return {}
+            for identifier, title, artist, album, genre in found:
+                rows[identifier] = dict(title=title, channel=artist, library_album=None if album == 'Selected recordings' else album,
+                                        genre=None if genre == 'Unsorted' else genre)
+        return rows
+
     def manifest_stamps(self, folders):
         return {folder: stamp for folder in sorted(folders)
                 if (stamp := file_stamp(self.workspace / folder / 'manifest.json')) is not None}

@@ -11,7 +11,7 @@
             <strong>@L[Title]</strong>
             <p>@L[Detail]</p>
         </div>
-        <p class="service-status-timing" aria-live="off"><span class="service-status-clock"></span>@(Status is null ? null : L[Status].Value)</p>
+        <p class="service-status-timing" aria-live="off" data-status="@(Status is null ? null : "")"><span class="service-status-clock"></span>@(Status is null ? null : L[Status].Value)</p>
     </div>
     @if (RetryLabel is not null || Secondary is not null || ShowTailscale)
     {

@@ -22,7 +22,7 @@
         <div class="lb-feedback">
             <Notice Message="@(loading ? "Loading the leaderboard…" : null)" />
             <ServiceStatus Active="@(error is not null && !Session.ReconnectingToServer)" Title="@(needsSignIn ? "Session expired" : "Could not load the leaderboard.")"
-                           Detail="@(needsSignIn ? "Try again to reconnect." : "Check your connection and try again.")"
+                           Detail="@(needsSignIn ? "Try again to reconnect." : slow ? "The server took too long to answer. Try again." : "Check your connection and try again.")"
                            RetryLabel="@L["Try again"].Value" Retry="Retry" Busy="loading" FocusTarget="#lb-results" />
         </div>
         <div id="lb-results" class="lb-results" tabindex="-1" aria-busy="@StatsFormatting.Aria(loading)" data-period="@data?.Period">

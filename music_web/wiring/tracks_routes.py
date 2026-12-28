@@ -106,7 +106,12 @@ def register(app, ctx):
         return rows
 
     def history_metadata(ids):
-        tracks = {}
+        # The index sits on the fast disk. One file per song on the big one took the leaderboard 14 s (28 Dec 2026).
+        index = library_index_now()
+        tracks = index.labels(ids) if index is not None else {}
+        ids = set(ids) - tracks.keys()
+        if not ids:
+            return tracks
         for manifest in music_manifests(Path(ws), ids):
             source, record = manifest['source'], manifest.get('import')
             identifier = source.get('id', manifest['id'])

@@ -15,7 +15,7 @@ export function configureServiceStatus(card, active, automatic, handoff) {
         retries.delete(card);
         const timing = card.querySelector(".service-status-clock");
         if (active && timing && card.querySelector(".service-status-retry")) {
-            timing.textContent = card.hasAttribute("data-reconnecting") ? t("Trying again…") : t("Manual retry");
+            timing.textContent = card.hasAttribute("data-reconnecting") ? t("Trying again…") : "";
         }
         return;
     }
@@ -100,7 +100,7 @@ export function createServiceStatus({ title = serverOutageTitle, detail, label, 
     const busy = value => {
         action.setAttribute("aria-disabled", String(value));
         card.toggleAttribute("data-reconnecting", value);
-        if (!card.hidden) clock.textContent = value ? t("Trying again…") : automatic ? clock.textContent : t("Manual retry");
+        if (!card.hidden) clock.textContent = value ? t("Trying again…") : automatic ? clock.textContent : "";
     };
     action.onclick = async () => {
         if (action.getAttribute("aria-disabled") === "true") return;

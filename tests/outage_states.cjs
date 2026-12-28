@@ -281,7 +281,7 @@ async function main() {
     let host;
     try {
         if (!await ready()) {
-            assert.ok(!process.env.OUTAGE_FIXTURE_URL, "Start the loopback fixture first.");
+            assert.ok(!process.env.OUTAGE_FIXTURE_URL || process.env.OUTAGE_START, "Start the loopback fixture first.");
             const exe = path.join(__dirname, "fixtures/music-popup-host/bin/Debug/net10.0-windows10.0.19041.0/MusicPopupHost.exe");
             assert.ok(fs.existsSync(exe), "Build the Windows music popup fixture with the current native app first.");
             host = spawn(exe, { cwd: root, windowsHide: true, stdio: "inherit", env: { ...process.env, POPUP_URL: origin } });
@@ -293,7 +293,7 @@ async function main() {
         }
         await checkStartup(origin);
         fs.mkdirSync(output, { recursive: true });
-        for (const [engine, profile, { defaultBrowserType, ...options }] of profiles) {
+        for (const [engine, profile, { defaultBrowserType, ...options }] of profiles.filter(([, name]) => !process.env.OUTAGE_PROFILE || name === process.env.OUTAGE_PROFILE)) {
             const browser = await engine.launch({ headless: true });
             try {
                 await nativeScreens(browser, profile, options);

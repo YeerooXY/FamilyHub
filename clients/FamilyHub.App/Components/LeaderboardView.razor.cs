@@ -21,7 +21,7 @@ public partial class LeaderboardView
     private LeaderboardResult? data;
     private int presentation, accountVersion;
     private bool? phone;
-    private bool loading = true, disposed, needsSignIn, snapshotWarning, reconnecting;
+    private bool loading = true, disposed, needsSignIn, snapshotWarning, reconnecting, slow;
 
     protected override Task OnInitializedAsync()
     {
@@ -189,7 +189,7 @@ public partial class LeaderboardView
                 requestedSort is not null && data?.Sort != requestedSort || needsSignIn)
                 data = null;
             if (data?.SnapshotAgeSeconds > 1) snapshotWarning = true;
-            else if (!quietly) error = "Could not load the leaderboard.";
+            else if (!quietly) (error, slow) = ("Could not load the leaderboard.", failure is OperationCanceledException);
         }
         finally
         {
