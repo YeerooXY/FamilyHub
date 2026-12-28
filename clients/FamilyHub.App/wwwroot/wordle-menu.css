@@ -1,6 +1,7 @@
 /* The menu (owner, 28 Dec 2026): one card for each place, with its own colour and picture. */
 .daily-wordle .dw-menu-dialog { width: min(480px, calc(100vw - 24px)); }
-.daily-wordle .dw-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--fh-space-2); max-width: none; margin: var(--fh-space-3) 0 0; }
+.daily-wordle .dw-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--fh-space-2); margin: var(--fh-space-3) 0 0; }
+.daily-wordle form.dw-menu:not(#search-form) { max-width: none; } /* past the shared 520 px cap on forms */
 .daily-wordle button.dw-menu-item {
   --item: var(--fh-tile-gray); display: grid; justify-items: start; align-content: start; gap: var(--fh-space-2); min-height: 92px; padding: var(--fh-space-3);
   border-radius: var(--fh-radius-md); background: color-mix(in srgb, var(--item) 16%, var(--dw-paper)); color: var(--dw-ink);
