@@ -472,6 +472,7 @@
   <data name="entered on {0}" xml:space="preserve"><value>beírva: {0}</value></data>
   <data name="seen on {0}" xml:space="preserve"><value>utoljára látva: {0}</value></data>
   <data name="until {0}" xml:space="preserve"><value>{0}-ig</value></data>
+  <data name="at {0}" xml:space="preserve"><value>ár: {0}</value></data>
   <data name="with {0}" xml:space="preserve"><value>{0} kedvezménnyel</value></data>
   <data name="{0} at {1}" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="{0}, not in your library" xml:space="preserve"><value>{0}, nincs a könyvtáradban</value></data>
@@ -3253,6 +3254,9 @@
   </data>
   <data name="{0} bpm" xml:space="preserve">
     <value>{0} bpm</value>
+  </data>
+  <data name="Max check, {1}" xml:space="preserve">
+    <value>Maximumpróba, {1}</value>
   </data>
   <data name="{0} set, {1}" xml:space="preserve">
     <value>{0} sorozat, {1}</value>

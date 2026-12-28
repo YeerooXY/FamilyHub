@@ -194,7 +194,7 @@ class OwnRouteTests(Base):
             self.send("PUT", "cards", {"cards": wrong}, 400)
 
     def test_the_family_enters_a_price(self):
-        self.assertEqual([(entry["id"], entry["price"]) for entry in self.send("GET", f"shop/{ALDI}/search?q=padlizsán")["products"]], [("fresh-1005", None)])
+        self.assertEqual([(entry["id"], entry["price"]) for entry in self.send("GET", f"shop/{ALDI}/search?q=padlizsán")["products"]], [("fresh-1005", None), ("food-padlizsankrem", None)])
         self.send("PUT", "products/fresh-1005/price", {"shop": ALDI, "price": 899, "per": "kg"})
         row = self.offers("fresh-1005")[1]
         self.assertEqual((row[ALDI]["price"], row[ALDI]["family"], row[LIDL]), (899, True, {}))

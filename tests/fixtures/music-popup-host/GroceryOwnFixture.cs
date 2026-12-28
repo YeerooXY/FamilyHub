@@ -19,7 +19,7 @@ public static partial class GroceriesFixture
         Named.Clear(); Entered.Clear(); CardsOn.Clear();
     }
 
-    static Thing? ThingOf(string id) => Things.Concat(Named).Append(Sweet).FirstOrDefault(thing => thing.Id == id);
+    static Thing? ThingOf(string id) => Things.Concat(Named).Append(Sweet).Append(Serrano).FirstOrDefault(thing => thing.Id == id);
 
     static bool Fresh(Thing thing) => thing.Shelf is "fruit" or "vegetables";
 

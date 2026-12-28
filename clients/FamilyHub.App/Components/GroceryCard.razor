@@ -7,6 +7,7 @@
         <GroceryPhoto Product="@Good.Id" Has="Good.Picture" />
         <span class="gro-good-price" data-none="@(Good.Price is null ? "true" : null)">@(Good.Price is { } price ? Forints(price) : L["No price"].Value)@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }</span>
         @if (Good.With is { } card) { <span class="gro-good-with">@L["with {0}", card]</span> }
+        @if (Good.At is { } other) { <span class="gro-good-with">@L["at {0}", other]</span> }
         <span class="gro-good-name">@Good.Name</span>
         @if (Details(Good) is { Length: > 0 } details) { <span class="gro-good-size">@details</span> }
     </button>

@@ -189,12 +189,36 @@ class PriceStore:
                 db.execute("DELETE FROM over WHERE origin = 'site' AND (seen < ? OR EXISTS (SELECT 1 FROM over newer WHERE newer.chain = over.chain AND newer.id = over.id "
                            "AND newer.origin = 'site' AND newer.start > over.start AND newer.start <= ?))", (now - GONE, day_of()))
                 db.execute("INSERT OR REPLACE INTO fetched VALUES (?, ?)", (f"site {chain}", now))
+            elif origin == "catalogue":
+                db.execute("DELETE FROM over WHERE origin = 'catalogue' AND seen < ?", (now - GONE,))
 
     def replace_family(self, rows):
         """All prices the family entered, as (chain, at, instead, *FIELDS). They are kept with the shopping list; this is a copy."""
         with self.lock, self.connect() as db:
             db.execute("DELETE FROM over WHERE origin = 'family'")
             db.executemany(f"INSERT OR REPLACE INTO over ({OVER}, {FIELDS}) VALUES (?, 'family', '', '', ?, ?, {', '.join('?' * len(FIELDS.split(', ')))})", rows)
+            db.execute("UPDATE over SET picture = COALESCE((SELECT picture FROM over other WHERE other.id = over.id AND other.picture != '' LIMIT 1), '') WHERE origin = 'family'")
+
+    def kinds_elsewhere(self):
+        """The kinds of products that the catalogue of another shop has."""
+        with self.lock, self.connect() as db:
+            return {row[0] for row in db.execute("SELECT DISTINCT category FROM over WHERE origin = 'catalogue'")}
+
+    def elsewhere(self, text="", category=None, limit=400):
+        """The catalogue's products for typed words or of one kind, with the price at that shop."""
+        words = [word.replace("%", "").replace("_", "") for word in fold(text).split()]
+        if not words and category is None:
+            return []
+        where = " AND ".join([*["search LIKE ?"] * len(words), *["category = ?"] * (category is not None)])
+        with self.lock, self.connect() as db:
+            rows = db.execute(f"SELECT '', chain, {FIELDS}, seen FROM over WHERE origin = 'catalogue' AND {where} ORDER BY price LIMIT ?",
+                              [*[f"%{word}%" for word in words], *([category] if category is not None else []), limit]).fetchall()
+        return [self._dated(self._product(row[:-1]) | {"seen": row[-1]}) for row in rows]
+
+    @staticmethod
+    def _dated(product):
+        """Says when a price was read once that is a few days ago."""
+        return {**product, "seen": product["seen"] if time.time() - product["seen"] > 3 * DAY else None}
 
     def tracked(self, chain):
         """What the tracker lists for a chain, each product once, to find a site's product among them."""
@@ -207,10 +231,10 @@ class PriceStore:
         """The one price that holds today, from the tracker's row (or None) and the rows laid over it. None when it is not sold yet."""
         family = next((row for row in over if row["origin"] == "family"), None)
         site = max((row for row in over if row["origin"] == "site" and row["start"] <= today), key=lambda row: row["start"], default=None)
-        found = listed
+        found = listed or next((PriceStore._dated(row) for row in over if row["origin"] == "catalogue"), None)
         if site and (not site["stop"] or site["stop"] >= today):
             found = {**site, "until": site["stop"] or None if site["was"] else None, "ends": site["stop"] or None, "seen": site["seen"] if time.time() - site["seen"] > 3 * DAY else None}
-        elif site and not listed:  # the offer is over and the site says no more: its usual price, with the day it was seen
+        elif site and not found:  # the offer is over and the site says no more: its usual price, with the day it was seen
             usual = site["was"] or site["price"]
             found = {**site, "price": usual, "unit_price": site["unit_price"] * usual / site["price"], "was": None, "card": None}
         if family and (not found or found["price"] == family["instead"]):

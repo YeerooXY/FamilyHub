@@ -7,7 +7,7 @@
     <div class="gro-good-main">
         <h2 id="gro-good-title" class="gro-page-title" tabindex="-1">@Now.Name</h2>
         <p class="gro-good-cost"><b>@(Now.Price is { } price ? Forints(price) : L["No price yet"].Value)</b>@if (Now.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }
-            <span>@string.Join(", ", new[] { Measure(Now.Size, Language.Hungarian), UnitPrice(Now.UnitPrice, Now.Unit, Language.Hungarian), Now.With is { } card ? L["with {0}", card].Value : "" }.Where(part => part.Length > 0))</span></p>
+            <span>@string.Join(", ", new[] { Measure(Now.Size, Language.Hungarian), UnitPrice(Now.UnitPrice, Now.Unit, Language.Hungarian), Now.With is { } card ? L["with {0}", card].Value : "", Now.At is { } other ? L["at {0}", other].Value : "" }.Where(part => part.Length > 0))</span></p>
         <GroceryCount Id="gro-good" Class="gro-count-wide" Good="Now" Count="Host.CountOf(Now.Id)" Text="@L["Add to the list"].Value" />
 
         @if (offers.Length > 0)

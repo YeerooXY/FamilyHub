@@ -186,6 +186,20 @@ async function check(name, engine, options) {
         assert.equal(await at('gro-goods-find').inputValue(), 'spaghetti 1');
         await fits('search');
         await shot('search');
+        // A food none of these shops lists: its photo, and the price of the shop it is from, on the card and on its page.
+        await at('gro-goods-find').fill('serrano');
+        const ham = page.locator('.gro-grid .gro-good', {hasText: 'Serrano ham'});
+        await ham.waitFor();
+        assert.match(await ham.innerText(), /1\s569\sFt\s*at Auchan\s*Serrano ham/, name + ' the card says whose price it is');
+        await fits('another shop');
+        await shot('elsewhere');
+        await ham.locator('.gro-good-open').click();
+        await page.locator('.gro-good-cost', {hasText: 'at Auchan'}).waitFor();
+        await page.locator('.gro-table .gro-link').first().waitFor();
+        await fits('another shop, page');
+        await shot('elsewhere-page');
+        await at('gro-back').click();
+        await ham.waitFor();
         await at('gro-goods-find-clear').click();
         await active('gro-goods-find');
         await page.locator('.gro-aisles').waitFor();

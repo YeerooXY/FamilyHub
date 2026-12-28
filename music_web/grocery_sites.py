@@ -13,6 +13,7 @@ import time
 from urllib.request import Request, urlopen
 
 from .groceries_aisles import fold
+from .grocery_catalogue_page import PICTURES as AUCHAN
 from .grocery_groups import guess_group
 from .grocery_price_store import day_of
 from .grocery_prices import RETRY, is_loose, last_night, tidy, until_night
@@ -20,7 +21,7 @@ from .grocery_shelves import KINDS, SHELVES
 
 PAUSE, LIMIT, PAGES = 10, 8 * 1024 * 1024, 4
 LIDL, PENNY = "https://www.lidl.hu/h/", "https://www.penny.hu/category/"
-PHOTOS = ("https://www.lidl.hu/assets/", "https://images.cdn.europe-west1.gcp.commercetools.com/")
+PHOTOS = ("https://www.lidl.hu/assets/", "https://images.cdn.europe-west1.gcp.commercetools.com/", AUCHAN)
 log = logging.getLogger(__name__)
 
 # Page, the shelves its products may stand on, and the kind for whatever no group means.

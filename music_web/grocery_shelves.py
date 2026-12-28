@@ -4,6 +4,7 @@ import math
 import re
 
 from .groceries_aisles import fold, format_amount
+from .grocery_basics import FOODS
 from .grocery_groups import GROUPS, guess_group
 
 # Shelf, the shopping list's aisle for what is bought there, and its tracker groups, the everyday ones first.
@@ -170,7 +171,7 @@ def pack_text(product):
 def list_name(product):
     """The product as the shopping list calls it: with its size, which the shopper needs in front of the shelf."""
     name = product["name"]
-    if not product["loose"] and not re.search(r"\d\s*(?:kg|g|dkg|l|ml|cl|dl|db|lap|tekercs|m)\b", fold(name)):
+    if not product["loose"] and product["id"] not in FOODS and not re.search(r"\d\s*(?:kg|g|dkg|l|ml|cl|dl|db|lap|tekercs|m)\b", fold(name)):
         name = f"{name} {pack_text(product)}"
     return name[:80].strip()
 
@@ -206,7 +207,7 @@ def view(product):
     return {"id": product["id"], "name": short_name(product), "price": round(product["price"] * share), "was": round(product["was"] * share) if product["was"] else None,
             "unit_price": None if alone else unit_price, "unit": product["unit"], "step": step(product) if product["loose"] else 0,
             "size": "" if product["unit"] == "db" and not 1 < product["pack"] < 200 else size, "picture": bool(product["picture"]),
-            **{key: product[key] for key in ("with", "until", "seen", "family") if product.get(key)}}
+            **{key: product[key] for key in ("with", "until", "seen", "family", "at") if product.get(key)}}
 
 
 def by_kind(products):

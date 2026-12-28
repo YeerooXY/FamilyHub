@@ -1,6 +1,7 @@
 """Prices the family enters, loyalty cards and barcodes over HTTP (28 Dec 2026)."""
 from flask import g, jsonify, request
 
+from .grocery_basics import FOODS
 from .grocery_nutrition import barcode
 from .grocery_own import MAX_PRICE, is_fresh, plain, valid
 from .grocery_price_store import CARDS, PLAIN
@@ -23,7 +24,7 @@ def shop_offers(paid, shops, product):
     another shop's own product, a "lidl-" number, is not sold there at all."""
     found, fresh = sold_as(paid, shops, product), is_fresh(product["category"])
     kilo = fresh and (product["price"] is None or product["unit"] == "kg")
-    everywhere, rows = fresh or bool(barcode(product["id"])), []
+    everywhere, rows = fresh or product["id"] in FOODS or bool(barcode(product["id"])), []
     for shop in shops:
         entry = found.get(shop)
         if entry is None:

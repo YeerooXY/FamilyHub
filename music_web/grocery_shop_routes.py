@@ -11,8 +11,10 @@ from flask import g, jsonify, request, send_file
 
 from . import public_fetch
 from .groceries_aisles import fold
+from .grocery_basics import FOODS, missing
+from .grocery_catalogue import CHAIN
 from .grocery_nutrition import Nutrition, fetch_food
-from .grocery_own import plain_found
+from .grocery_own import plain_found, unpriced
 from .grocery_own_routes import shop_offers
 from .grocery_prices import PICTURES, match
 from .grocery_sites import PHOTOS
@@ -21,6 +23,7 @@ from .recipe_pictures import PictureError, RecipePictures
 from .state import state_path
 
 MAX_COUNT, LONG = 99, 60
+FOOD_KINDS = {kind for kind, *_ in FOODS.values()}
 SMALL = "scale=320:320:force_original_aspect_ratio=decrease"
 LARGE = "scale='min(800,iw)':'min(800,ih)':force_original_aspect_ratio=decrease"
 
@@ -130,16 +133,29 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
             return answer(shop, id=aisle, kinds=[], products=[view(product) for product in offers(products, LONG)])
         kinds, groups = by_kind(products), SHELVES[aisle][1]
         found = usual_first(kinds.get(kind, []), kind)[:2 * LONG] if kind in groups else front(kinds, groups, LONG)
-        return answer(shop, id=aisle, kinds=[{"id": group, "label": label(group)} for group in groups if group in kinds], products=[view(product) for product in found])
+        more = prices.kinds_elsewhere() | FOOD_KINDS
+        if kind in groups and (kind in FOOD_KINDS or kind not in kinds):  # then what another shop has of this kind, and everyday foods without a price
+            found += elsewhere(shop, products, usual_first(prices.elsewhere(category=kind), kind))[:2 * LONG]
+            found += [unpriced(*entry) for entry in missing([*products, *found], kind)]
+        return answer(shop, id=aisle, kinds=[{"id": group, "label": label(group)} for group in groups if group in kinds or group in more], products=[view(product) for product in found])
 
     @app.get("/api/groceries/shop/<shop_id>/search")
     def grocery_shop_search(shop_id):
         require_family()
         shop = find_shop(shop_id)
         text = request.args.get("q", "")[:60]
-        found = search(mine().all(shop["id"]), text, LONG)
+        products = mine().all(shop["id"])
+        found = search(products, text, LONG)
         known = {product["id"] for product in found}  # then what this shop has no price for: fruit, vegetables and scanned products
-        return answer(shop, products=[view(product) for product in [*found, *plain_found(text, found), *[product for product in own.search(text) if product["id"] not in known]]])
+        more = [*plain_found(text, found), *[product for product in own.search(text) if product["id"] not in known]]
+        more += elsewhere(shop, [*products, *more], search(prices.elsewhere(text), text, LONG))
+        more += [unpriced(*entry) for entry in missing([*products, *more], text=text)[:20]]
+        return answer(shop, products=[view(product) for product in [*found, *more]])
+
+    def elsewhere(shop, here, found):
+        """Products of another shop's catalogue that this one does not list, with where their price is from."""
+        known = {product["id"] for product in here}
+        return [] if shop["chain"] == CHAIN else [{**product, "at": product["chain"]} for product in found if product["id"] not in known]
 
     def find_product(id):
         product = mine().anywhere([id[:40]]).get(id) or own.find(id[:40])
@@ -155,6 +171,8 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, s
         per, offers_ = shop_offers(mine(), shops, product)
         shop = request.args.get("at", "")
         product = next((entry for entry in mine().product([shop], id)), product) if shop in shops else product
+        if product["price"] is not None and not any(offer["price"] for offer in offers_):
+            product = {**product, "at": product["chain"]}
         return fresh(jsonify(product=view(product) | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])}, per=per, offers=offers_))
 
     @app.get("/api/groceries/products/<id>/nutrition")

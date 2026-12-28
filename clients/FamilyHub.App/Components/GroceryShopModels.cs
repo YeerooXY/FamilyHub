@@ -12,7 +12,7 @@ public static class GroceryShopModels
     // before an offer, With the loyalty card it takes, Until its last day, Seen when it was last read or entered (Family: by one of us).
     public sealed record Good(
         string Id, string Name, int? Price, int? Was, [property: JsonPropertyName("unit_price")] double? UnitPrice, string Unit, int Step, string Size, bool Picture,
-        string? Shelf = null, GroupLabel? Label = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false);
+        string? Shelf = null, GroupLabel? Label = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false, string? At = null); // At: the other shop the price is from
 
     public sealed record Shelf(string Id, int Count, Good[] Products);
     public sealed record AisleTile(string Id, string? Picture);

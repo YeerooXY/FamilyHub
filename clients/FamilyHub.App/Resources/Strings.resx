@@ -472,6 +472,7 @@
   <data name="entered on {0}" xml:space="preserve"><value>entered on {0}</value></data>
   <data name="seen on {0}" xml:space="preserve"><value>seen on {0}</value></data>
   <data name="until {0}" xml:space="preserve"><value>until {0}</value></data>
+  <data name="at {0}" xml:space="preserve"><value>at {0}</value></data>
   <data name="with {0}" xml:space="preserve"><value>with {0}</value></data>
   <data name="{0} at {1}" xml:space="preserve"><value>{0} at {1}</value></data>
   <data name="{0}, not in your library" xml:space="preserve"><value>{0}, not in your library</value></data>
@@ -3238,6 +3239,9 @@
   </data>
   <data name="{0} bpm" xml:space="preserve">
     <value>{0} bpm</value>
+  </data>
+  <data name="Max check, {1}" xml:space="preserve">
+    <value>Max check, {1}</value>
   </data>
   <data name="{0} set, {1}" xml:space="preserve">
     <value>{0} set, {1}</value>

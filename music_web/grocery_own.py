@@ -7,6 +7,7 @@ import urllib.error
 from urllib.request import Request, urlopen
 
 from .groceries_aisles import fold, format_amount
+from .grocery_basics import FOODS
 from .grocery_groups import GROUPS, guess_group
 from .grocery_price_store import CARDS, PLAIN
 from .grocery_shelves import KINDS, SHELF_OF, WORDS
@@ -105,7 +106,9 @@ class OwnPrices:
     # ---- products ----
 
     def find(self, id):
-        """A product no shop lists: fruit and vegetables as such, or one that was scanned."""
+        """A product no shop lists: fruit and vegetables as such, an everyday food, or one that was scanned."""
+        if id in FOODS:
+            return unpriced(id, *FOODS[id][:2])
         if id.startswith(PLAIN) and id[len(PLAIN):].isdigit():
             category = int(id[len(PLAIN):])
             return plain(category) if is_fresh(category) else None

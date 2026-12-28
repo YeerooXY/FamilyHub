@@ -11,6 +11,7 @@ from .grocery_groups import GROUPS
 from .grocery_own import OwnPrices, fetch_name
 from .grocery_price_store import CardPrices, PriceStore
 from .grocery_prices import Refresher, cost, fetch_json, match, plan, price_item, wanted
+from .grocery_catalogue import CatalogueReader
 from .grocery_sites import PAUSE as SITE_PAUSE, SiteReader, fetch_page
 from .recipe_costs import portion
 from .state import state_path
@@ -61,11 +62,15 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
     site_fetch = cfg.get("GROCERY_SITE_FETCH", None if "GROCERY_PRICE_FETCH" in cfg else fetch_page)
     sites = SiteReader(prices, lambda: {shop["chain"] for shop in prices.branches(ids=[*choices.shops(), *prices.visited()])}, site_fetch, cfg.get("GROCERY_SITE_PAUSE", SITE_PAUSE))
     app.extensions["grocery_sites"] = sites
+    catalogue = CatalogueReader(prices, choices.shops, site_fetch)
+    app.extensions["grocery_catalogue"] = catalogue
 
     def read():
         refresher.start()
         if site_fetch:
             sites.start()
+        if site_fetch is fetch_page:
+            catalogue.start()
     if choices.shops() or prices.visited():
         read()
 

@@ -192,7 +192,7 @@ class ShopRouteTests(Base):
         banana = front["shelves"][2]["products"][0]
         self.assertEqual((banana["name"], banana["price"], banana["size"], banana["unit_price"], banana["step"], banana["picture"]), ("Banán", 350, "500 g", 699, 500, True), "what one press adds")
         dairy = self.get(f"/shop/{LIDL}/aisles/dairy")
-        self.assertEqual(([kind["id"] for kind in dairy["kinds"]], len(dairy["products"])), ([1, 12], 3))
+        self.assertEqual(([kind["id"] for kind in dairy["kinds"]], len(dairy["products"])), ([1, 12, 1103], 3))
         self.assertEqual(dairy["products"][0]["id"], MILK, "one with a photo comes before a cheaper one without")
         self.assertEqual([entry["id"] for entry in self.get(f"/shop/{LIDL}/aisles/dairy?kind=12")["products"]], [OFFER])
         self.assertEqual([(entry["price"], entry["was"]) for entry in self.get(f"/shop/{LIDL}/aisles/offers")["products"]], [(700, 1000)])
