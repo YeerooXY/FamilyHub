@@ -1,5 +1,5 @@
 // The exercise cards of the workout screen (28 Dec 2026): the name never runs into the drawing, the text keeps clear of the card's
-// edges, one set is "1 set", and a max check does not compare its single with last week's sets.
+// edges, and a max check says so and does not compare its single with last week's sets.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,9 +25,9 @@ async function run(name, engine, options, type) {
         await post('reset'); await post('seed/new');
         const monday = new Date(); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
         const week = [monday.getFullYear(), monday.getMonth() + 1, monday.getDate()].map(part => String(part).padStart(2, '0')).join('-');
-        const one = type === 'max', items = ['decline-dumbbell-press', ...one ? [] : ['dumbbell-skull-crusher', 'single-leg-bridge', 'reverse-wrist-curl']];
-        await post('entry/' + 'd'.repeat(32), {kind: 'plan', at: Math.floor(Date.now() / 1000), data: {week, days: [0, 1, 2, 3, 4, 5, 6].map(day => ({day, type,
-            items: items.map(exercise => ({exercise, sets: one ? 1 : 4, reps: one ? 1 : 8, kg: one ? 27.5 : 20, rest_s: one ? 300 : 120}))}))}});
+        const one = type === 'max', items = ['decline-dumbbell-press', 'dumbbell-skull-crusher', 'single-leg-bridge', 'reverse-wrist-curl'];
+        await post('entry/' + 'd'.repeat(32), {kind: 'plan', at: Math.floor(Date.now() / 1000), data: {week, days: [0, 1, 2, 3, 4, 5, 6].map(day => ({day, type: 'strength',
+            items: items.map((exercise, place) => one && !place ? {exercise, sets: 1, reps: 1, kg: 27.5, rest_s: 300} : {exercise, sets: 4, reps: 8, kg: 20, rest_s: 120})}))}});
         await post('entry/' + 'c'.repeat(32), {kind: 'lift', at: Math.floor(Date.now() / 1000) - 8 * 86400,
             data: {exercise: 'Decline dumbbell press', sets: [1, 2, 3, 4].map(() => ({kg: 22.5, reps: 6, rir: 2, warmup: false}))}});
         await page.goto(origin + '/outage/fitness');
@@ -49,8 +49,8 @@ async function run(name, engine, options, type) {
         assert.deepEqual(issues, [], `${name} ${type}`);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${name} sideways scroll`);
         const first = (await cards.first().innerText()).replace(/\s+/g, ' ');
-        if (!hungarian) assert.match(first, one ? /press 1 set, Lower/ : /press 4 sets, Lower/);
-        assert.equal(await page.locator('.fit-ex-change').count() > 0, !one, `${name} ${type} change since last time`);
+        if (!hungarian) assert.match(first, one ? /press Max check, Lower/ : /press 4 sets, Lower/);
+        assert.equal(await cards.first().locator('.fit-ex-change').count() > 0, !one, `${name} ${type} change since last time`);
         if (output) { fs.mkdirSync(output, {recursive: true}); await cards.first().scrollIntoViewIfNeeded(); await page.screenshot({path: path.join(output, `${name}-${type}${hungarian ? '-hu' : ''}.png`)}); }
         console.log(`${name} ${type} cards passed`);
     } finally {
