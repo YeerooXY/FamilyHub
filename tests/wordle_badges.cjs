@@ -115,8 +115,8 @@ async function check(name, engine, options) {
         for (const [index, title] of ['Good', 'Excellent', 'Unlucky', 'Best'].entries()) await badge(index + 1, title).waitFor();
         const numbers = await apart(name, list(), touch);
         const words = page.viewportSize().width > 620;
-        assert.deepEqual(numbers.slice(1), [49, 1, 0].map(left => words ? t('({0:N0} left)', left) : String(left)), name + ': the words left');
-        assert.match(numbers[0], words ? /^\(2\D?153 / : /^2\D?153$/);
+        assert.deepEqual(numbers.slice(1), [54, 1, 0].map(left => words ? t('({0:N0} left)', left) : String(left)), name + ': the words left');
+        assert.match(numbers[0], words ? /^\(2\D?640 / : /^2\D?640$/);
 
         const unlucky = badge(3, 'Unlucky');
         await press(unlucky);

@@ -1,4 +1,4 @@
-// The words that were still possible (26 Dec 2026), with the owner's game: STAMP left 154 words, TRACK one, then REACT. A few words stand
+// The words that were still possible (26 Dec 2026), with the owner's game: STAMP left 154 words then, 192 since every Wordle word counts, TRACK one, then REACT. A few words stand
 // under the badge's meaning, more open in a window, and thousands go by letter. One profile: node tests/wordle_possible.cjs phone.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -65,16 +65,16 @@ async function check(name, engine, options) {
         assert.deepEqual(await words(possible), ['REACT'], name + ': the word TRACK left');
         await shot('one');
         await press(badge(1));
-        const open = possible.getByRole('button', {name: t('Show {0:N0} words', 154), exact: true});
+        const open = possible.getByRole('button', {name: t('Show {0:N0} words', 192), exact: true});
         await open.waitFor();
         await press(open);
-        await window.getByRole('heading', {level: 2, name: t('{0:N0} words left after {1}', 154, 'STAMP')}).waitFor();
+        await window.getByRole('heading', {level: 2, name: t('{0:N0} words left after {1}', 192, 'STAMP')}).waitFor();
         const all = await words(window);
-        assert.equal(all.length, 154);
-        assert.equal(new Set(all).size, 154);
+        assert.equal(all.length, 192);
+        assert.equal(new Set(all).size, 192);
         assert.deepEqual(await window.locator('li.is-answer').allTextContents(), ['REACT']);
-        assert.equal(await window.locator('.dw-words-letters').count(), 0, name + ': 154 words need no letters');
-        await fits('154 words', window);
+        assert.equal(await window.locator('.dw-words-letters').count(), 0, name + ': 192 words need no letters');
+        await fits('192 words', window);
         const seen = () => window.evaluate(node => { const box = node.getBoundingClientRect(), head = node.querySelector('h2').getBoundingClientRect(), shut = node.querySelector('.dw-icon').getBoundingClientRect();
             return head.top >= box.top && shut.top >= box.top && shut.bottom <= box.bottom; });
         assert(await seen(), name + ': the title and the close button are in sight');
