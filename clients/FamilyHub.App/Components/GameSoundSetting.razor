@@ -1,12 +1,18 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@* The sounds of the games, on this device. Switching them on plays one. *@
-<label class="setting-toggle"><input id="settings-game-sounds" type="checkbox" checked="@on" @onchange="SetAsync" /><span>@L["Game sounds"]</span></label>
+@* How loud the games are, on this device. Letting go of the slider plays one of their sounds. *@
+<div class="setting-crossfade">
+    <label for="settings-game-sounds">@L["Game sounds"]</label>
+    <output for="settings-game-sounds">@Shown</output>
+    <input id="settings-game-sounds" class="setting-whole-row" type="range" min="0" max="100" step="5" value="@volume" aria-valuetext="@Shown" style="--crossfade-fill:@(volume)%"
+           @oninput="args => SetAsync(args, false)" @onchange="args => SetAsync(args, true)" />
+</div>
 
 @code {
     [Parameter] public string Culture { get; set; } = "";
     private IJSObjectReference? module;
-    private bool on = true;
+    private int volume = 70;
+    private string Shown => volume == 0 ? L["Off"].Value : volume + "%";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -14,16 +20,16 @@
         try
         {
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./game-sounds.js");
-            on = await module.InvokeAsync<bool>("enabled");
+            volume = await module.InvokeAsync<int>("volume");
             StateHasChanged();
         }
         catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
     }
 
-    private async Task SetAsync(ChangeEventArgs args)
+    private async Task SetAsync(ChangeEventArgs args, bool done)
     {
-        on = args.Value is true;
-        try { if (module is not null) await module.InvokeVoidAsync("enable", on); }
+        if (!int.TryParse(args.Value?.ToString(), out volume)) return;
+        try { if (module is not null) await module.InvokeVoidAsync("setVolume", volume, done); }
         catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
     }
 

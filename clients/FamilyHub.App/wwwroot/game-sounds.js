@@ -5,16 +5,31 @@ let context;
 
 // Off in the settings of this device: no game makes a sound.
 const KEY = 'familyhub:game-sounds';
-export function enabled() { try { return localStorage.getItem(KEY) !== 'off'; } catch { return true; } }
-export function enable(on) {
-    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { }
-    if (on) load(RECORDED.right[0]).then(() => play('right'));
+const VOLUME = 'familyhub:game-volume', USUAL = 70;
+let output;
+
+/** How loud the games are on this device, 0 to 100. 70 is how the sounds were made; 0 is silent. */
+export function volume() {
+    try {
+        const kept = localStorage.getItem(VOLUME);
+        return kept === null ? (localStorage.getItem(KEY) === 'off' ? 0 : USUAL) : Math.min(100, Math.max(0, Number(kept) || 0));
+    } catch { return USUAL; }
+}
+export const enabled = () => volume() > 0;
+const level = () => (volume() / USUAL) ** 1.5;
+
+/** Sets the volume while the slider moves; once it is let go (`done`) one sound shows how loud that is. */
+export function setVolume(value, done) {
+    try { localStorage.setItem(VOLUME, String(value)); localStorage.removeItem(KEY); } catch { }
+    if (output) output.gain.value = level();
+    if (done && value > 0 && audio()) load(RECORDED.line2[0]).then(() => play('line2'));
 }
 
 function audio() {
     if (!enabled()) return null;
     try {
         context ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (!output) { output = context.createGain(); output.gain.value = level(); output.connect(context.destination); }
         if (context.state === 'suspended') context.resume();
         return context;
     } catch { return null; }
@@ -33,7 +48,7 @@ function tone(at, from, to, length, volume) {
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.connect(gain).connect(output);
     oscillator.start(start);
     oscillator.stop(start + length + 0.02);
 }
@@ -84,7 +99,7 @@ export async function play(name, after = 0, pitch = 0) {
     source.buffer = sound;
     source.playbackRate.value = pitch || (TUNES.has(name) ? 1 : .96 + Math.random() * .08);
     gain.gain.value = volume;
-    source.connect(gain).connect(ctx.destination);
+    source.connect(gain).connect(output);
     source.start();
 }
 

@@ -14,6 +14,8 @@ export function downloadRemaining(entry) {
     return t("about {0} left", minutes > 90 ? formatMinutes(rounded) : minutes + " min");
 }
 
+const libraryId = /^[0-9a-f]{32}$/i;
+
 export const releaseSeason = name => /(?:^|[^a-z0-9])s(\d{1,3})(?:e(\d{1,3}))?(?![a-z0-9])|season[ ._-]*(\d{1,3})(?!\d)/i.exec(name);
 
 export function jobIncludesSeason(job, season) {
@@ -68,10 +70,15 @@ export function createDownloadTracking(ctx) {
         return boundedCall(signal, "MovieMatches", term);
     }
 
-    function queueEntry(job) {
+    // The server's own entry of a job. A download client may name a film differently from the site it came from, so a film is
+    // also found by its name and year.
+    function liveEntry(job) {
         return ctx.downloadItems.find(entry => !Array.isArray(entry?.results) && typeof entry?.name === "string" &&
-            searchTitle(entry.name) === searchTitle(job.release)) ?? job.last;
+            searchTitle(entry.name) === searchTitle(job.release)) ??
+            (job.item?.Type === "Movie" ? runningMovieDownloads(titleQueueEntries({key: searchTitle(job.item.Name),
+                year: job.item.ProductionYear ? String(job.item.ProductionYear) : undefined}))[0] : undefined);
     }
+    const queueEntry = job => liveEntry(job) ?? job.last;
 
     function seasonDownload(key, number, job) {
         if (job && jobIncludesSeason(job, number)) {
@@ -168,10 +175,12 @@ export function createDownloadTracking(ctx) {
 
     // The download a title page shows. A film's page finds it wherever the page was opened from: the job this device saved
     // for the same film, or a download in the server's queue (started on another device) with the film's name and year.
-    // Series pages show their downloads per season.
+    // Series pages show their downloads per season. A film that is in the library always plays: a download this device still
+    // remembers, or a better copy on its way, never takes its Play button (owner, 28 Dec 2026).
     function titleDownloadJob(item) {
         const rows = [...(ctx.downloadRows?.values() ?? [])].map(row => row.job).filter(job => job?.item);
         const exact = trackedDownloads.get(item.Id) ?? rows.find(job => job.item.Id === item.Id);
+        if (item.Type === "Movie" && !item.FamilyHubLookup && libraryId.test(item.Id)) return undefined;
         if (exact || item.Type !== "Movie" || !session.downloads_enabled) return exact;
         const saved = [...trackedDownloads.values(), ...rows].find(job => job.item.Type === "Movie" && sameDownloadedTitle(job.item, item));
         if (saved) return saved;
@@ -219,7 +228,7 @@ export function createDownloadTracking(ctx) {
     }
 
     return Object.assign(ctx, {
-        saveDownloads, seriesCatalogue, queueEntry, seasonDownload,
+        saveDownloads, seriesCatalogue, queueEntry, liveEntry, seasonDownload,
         downloadedLibraryTitle, loadDownloadMetadata, openDownloadedTitle,
         updateCardDownload, attachCardDownload, titleDownloadJob
     });

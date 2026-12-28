@@ -78,6 +78,13 @@
     background: var(--fh-ink);
     box-shadow: 0 2px 10px color-mix(in srgb, var(--fh-bg) 27%, transparent);
 }
+.movie-hero-actions .movie-hero-play > svg { fill: currentColor; }
+/* On a phone Play takes the row's width, and the list and the details stay beside it (owner, 28 Dec 2026). */
+@media (max-width: 600px) {
+    .movie-hero-controls { justify-self: stretch; }
+    .movie-hero-controls .movie-hero-actions { flex-wrap: nowrap; }
+    .movie-library .movie-hero-controls .movie-hero-actions .movie-hero-play { flex: 1; justify-content: center; font-size: var(--fh-text-lg); }
+}
 .movie-library .movie-hero-actions :is(.movie-hero-details, .movie-hero-favorite) {
     display: grid;
     place-items: center;

@@ -122,13 +122,17 @@ body[data-effects="off"] :is(.movie-release-disclosure, .movie-release-file svg)
     gap: var(--fh-space-3);
     min-width: min(100%, 10rem);
     justify-items: center;
+    --movie-hero-control: inherit; /* as high as Trailer beside it */
+    border: 2px solid color-mix(in srgb, var(--movie-play-glow) 75%, transparent);
     color: var(--fh-ink);
-    background: linear-gradient(color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised)), color-mix(in srgb, var(--fh-accent) 45%, var(--fh-raised))) left / var(--download-fill) 100% no-repeat var(--fh-line);
+    background: linear-gradient(color-mix(in srgb, var(--movie-play-glow) 42%, var(--fh-bg)), color-mix(in srgb, var(--movie-play-glow) 42%, var(--fh-bg))) left / var(--download-fill) 100% no-repeat color-mix(in srgb, var(--movie-play-glow) 9%, var(--fh-bg));
     transition: background-size 230ms ease-out;
     opacity: 1;
-    font-size: 1.2em;
+    font-size: 1.05em;
     font-variant-numeric: tabular-nums;
 }
+/* The glow belongs to a button that can play; a download shows it only as its focus. */
+.movie-library .movie-title-actions button.movie-hero-play[data-downloading]:not(:focus-visible) { box-shadow: none; }
 .movie-hero-play[data-downloading] svg { grid-column: 1; grid-row: 1; place-self: center; inline-size: var(--fh-icon-md); block-size: var(--fh-icon-md); padding: 0; }
 .movie-hero-play[data-downloading]::before {
     content: "";

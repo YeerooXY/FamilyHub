@@ -230,6 +230,14 @@ runWithFixture(async () => {
         await page.waitForTimeout(400);
         await page.keyboard.press('Escape');
         await heard('switched off', '');
+        // The slider in Settings: the old switch reads as 0, a new value stays, and letting go plays one sound.
+        const loud = await page.evaluate(async () => {
+            const sounds = await import('./game-sounds.js'), before = sounds.volume();
+            sounds.setVolume(35, true);
+            return [before, sounds.volume(), sounds.enabled(), localStorage.getItem('familyhub:game-sounds')];
+        });
+        assert.deepEqual(loud, [0, 35, true, null], 'the volume of the games');
+        await heard('the slider let go', 'line-2', 900);
         assert.deepEqual(errors, []);
         assert.deepEqual(wrong, [], 'sounds that differ');
         console.log('Game sounds passed.');

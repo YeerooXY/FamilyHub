@@ -226,8 +226,14 @@ async function verify(browser, profile, options) {
         await releaseDetails();
         await film.waitFor();
         assert.equal(await focused(play), true);
+        // The download client may call the film something else: its progress still shows.
+        await page.evaluate(() => { window.queue = [{name: "Harbor Night 2025 Remastered 1080p", progress: .6, size: 5 * 1024 ** 3, state: "Downloading"}]; });
+        await page.clock.fastForward(5000);
+        await play.getByText("3.0 / 5.0 GB", {exact: true}).waitFor();
+        if (process.env.FLOW_CAPTURE) await page.screenshot({path: `${process.env.FLOW_CAPTURE}/${profile}-downloading.png`});
         makeOwned(movie);
-        await page.evaluate(name => { window.queue = [{name, progress: 1, state: "Finished"}]; }, filmRelease);
+        // Gone from the server's list and in the library: it plays, whatever this device remembers of the download.
+        await page.evaluate(() => { window.queue = []; });
         await page.clock.fastForward(5000);
         await play.getByText("Play", {exact: true}).waitFor();
         assert.equal(await film.locator(".movie-download-tracks").isVisible(), false);

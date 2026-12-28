@@ -304,20 +304,27 @@ export function createMovieDetail(ctx) {
             trackStatus.hidden = true;
             actions.after(trackStatus);
         }
-        let lastAnnounced = -1, localTitle, lookingUp = false;
+        let lastAnnounced = -1, localTitle, lookingUp = false, lookAgainAt = 0;
+        // Finished, or gone from the server's list: the film may be in the library by now.
+        const mayBeReady = () => downloadPercent(ctx.queueEntry(job)) === 100 || !ctx.liveEntry(job);
         const updateJob = () => {
             if (!job) return;
             const jobEntry = ctx.queueEntry(job);
-            const percent = downloadPercent(jobEntry);
+            const percent = localTitle ? 100 : downloadPercent(jobEntry);
             trackStatus.textContent = percent === 100 && !localTitle && !isSeries ? t("Waiting for the library") : "";
             trackStatus.hidden = !trackStatus.textContent;
             if (!isSeries) {
                 playButton.setDownload(percent, localTitle, jobEntry);
-                if (percent === 100 && !localTitle && !lookingUp && !section.hidden) {
+                if (mayBeReady() && !localTitle && !lookingUp && !section.hidden && (percent === 100 || Date.now() >= lookAgainAt)) {
                     lookingUp = true;
+                    lookAgainAt = Date.now() + 15000;
                     void ctx.downloadedLibraryTitle(item, signal).then(found => {
                         if (signal.aborted || !found) return;
                         localTitle = found;
+                        if (ctx.trackedDownloads.get(job.item.Id) === job && !ctx.liveEntry(job)) {
+                            ctx.trackedDownloads.delete(job.item.Id);
+                            ctx.saveDownloads();
+                        }
                         playButton.setDownload(100, found);
                         trackStatus.hidden = true;
                     }).finally(() => { lookingUp = false; });
@@ -331,7 +338,7 @@ export function createMovieDetail(ctx) {
             }
         };
         view.updateDownload = () => updateJob();
-        if (job && !isSeries) view.shouldPollLibrary = () => downloadPercent(ctx.queueEntry(job)) === 100 && !localTitle;
+        if (job && !isSeries) view.shouldPollLibrary = () => mayBeReady() && !localTitle;
         updateJob();
         let backdrop, backdropKey;
         section.dataset.titleBackground = ctx.movieUi.titleBackground;

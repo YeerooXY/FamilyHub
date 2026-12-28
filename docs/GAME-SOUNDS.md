@@ -1,6 +1,6 @@
 # Game sounds
 
-Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/game-sounds.js` holds the list: a name, its recording in `wwwroot/sounds` and how loud it plays. Sudoku's three runs come from `scripts/make-sudoku-sounds.py`. Wordle's endings, badges and new word come from `scripts/make-wordle-sounds.py`, and its typing, deleting and landing answer from `scripts/make-wordle-keys.py`. The other recordings are made with Codex's sound model, mono, 32 kHz, with a peak of -8 dB. The plop of a Shapes piece is synthesized. Settings, General, Game sounds switches all of them off on a device.
+Every action in the five games has a sound (owner, 27 December 2026). `wwwroot/game-sounds.js` holds the list: a name, its recording in `wwwroot/sounds` and how loud it plays. Sudoku's three runs come from `scripts/make-sudoku-sounds.py`. Wordle's endings, badges and new word come from `scripts/make-wordle-sounds.py`, and its typing, deleting and landing answer from `scripts/make-wordle-keys.py`. The other recordings are made with Codex's sound model, mono, 32 kHz, with a peak of -8 dB. The plop of a Shapes piece is synthesized. Settings, General, Game sounds sets how loud they are on a device; 0 is off.
 
 | Game | Family of sounds |
 | --- | --- |
