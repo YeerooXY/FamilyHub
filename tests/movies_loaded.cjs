@@ -67,6 +67,18 @@ async function check([engine, name, {defaultBrowserType, ...options}]) {
         await page.evaluate(() => window.film(1000, []));
         state = await read();
         assert.deepEqual([state.text, state.loaded], ["0:00 loaded", state.pct], name + " nothing loaded");
+        if (engine === chromium && options.hasTouch) {
+            // The iPhone's home line: the bar reaches the edge of the screen and keeps clear of the line once, not twice.
+            const strip = options.viewport.height < 460 ? 21 : 34;
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("Emulation.setSafeAreaInsetsOverride", {insets: {bottom: strip}});
+            await page.evaluate(() => window.film(600, [[540, 725.6]]));
+            await page.waitForTimeout(300);
+            const gap = await page.evaluate(() => ({bar: innerHeight - document.querySelector(".movie-ui-bottom").getBoundingClientRect().bottom,
+                buttons: innerHeight - document.querySelector(".movie-ui-play").getBoundingClientRect().bottom}));
+            if (process.env.SHOTS) await page.screenshot({path: path.join(process.env.SHOTS, name + "-home-line.png")});
+            assert.ok(Math.abs(gap.bar) < 1 && gap.buttons >= strip - 1 && gap.buttons <= strip + 6, `${name} home line ${JSON.stringify(gap)}`);
+        }
         console.log("ok", name);
     } finally { await browser.close(); }
 }

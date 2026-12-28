@@ -9,6 +9,8 @@
 .movie-ui > .movie-ui-bottom {
     grid-row: 3;
     padding: clamp(1rem, 5vh, 3rem) clamp(.55rem, 3vw, 2.75rem) max(clamp(.6rem, 2.2vh, 1.4rem), env(safe-area-inset-bottom));
+    /* The player already keeps clear of the iPhone's home line; the bar covers that strip and counts it once. */
+    margin-bottom: calc(-1 * env(safe-area-inset-bottom));
     background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--fh-bg) 93%, transparent) 44%, var(--fh-bg) 90%);
 }
 
