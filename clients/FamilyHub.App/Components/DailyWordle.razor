@@ -7,23 +7,15 @@
          data-playing="@((puzzle?.Status == "playing").ToString().ToLowerInvariant())">
     <div class="dw-screen" hidden="@pastOpen">
     <aside class="dw-family-rail" aria-label="@L["Family boards"].Value">
-        @foreach (var (board, rows) in familyBoards.Select(board => (Board: board, Rows: BoardRows(board)))
-            .OrderBy(entry => IsSolved(entry.Rows) ? entry.Rows.Length : 7)
-            .ThenBy(entry => IsSolved(entry.Rows) ? BoardTime(entry.Board) ?? long.MaxValue : long.MaxValue))
+        @foreach (var tries in FamilyTries)
         {
-            var own = board.Id == Session.User;
-            var name = own ? L["{0} (you)", board.Name].Value : board.Name;
-            var live = !own && !board.Finished;
-            var label = live ? L["{0} is playing, {1} of 6 guesses", name, rows.Length].Value : L["{0}, {1} of 6 guesses", name, rows.Length].Value;
-            var count = own && !practice ? draft.Length : board.PlayingNow ? Math.Clamp(board.DraftCount, 0, 5) : 0;
-            var profile = Session.Profiles.FirstOrDefault(p => p.Id == board.Id) ?? new ListenerProfile { Id = board.Id, Name = board.Name };
-            <button id="@("dw-board-" + board.Id)" class="dw-family-card" @key="board.Id" type="button" title="@label" data-live="@(live ? (board.PlayingNow ? "now" : "away") : null)" data-solved="@(IsSolved(rows) ? "true" : null)"
-                    aria-haspopup="dialog" aria-label="@BoardDescription(label, rows)" @onclick="() => OpenFamilyBoard(board.Id)">
-                <ProfileAvatar Profile="profile" Size="40" ShowCrown="false" />
+            <button id="@("dw-board-" + tries.Id)" class="dw-family-card" @key="tries.Id" type="button" title="@tries.Label" data-live="@tries.Live" data-solved="@(tries.Solved ? "true" : null)"
+                    aria-haspopup="dialog" aria-label="@BoardDescription(tries.Label, tries.Rows)" @onclick="() => OpenFamilyBoard(tries.Id)">
+                <ProfileAvatar Profile="tries.Profile" Size="40" ShowCrown="false" />
                 <span class="dw-mini" aria-hidden="true">
                     @for (var i = 0; i < 30; i++)
                     {
-                        <i class="@(i / 5 < rows.Length ? rows[i / 5][i % 5] : i / 5 == rows.Length && i % 5 < count ? "dw-draft" : "")"></i>
+                        <i class="@tries.Tile(i)"></i>
                     }
                 </span>
             </button>
@@ -37,6 +29,13 @@
                 </button>
             </div>
             <h1 id="daily-wordle-title" tabindex="-1">@L["Wordle"]</h1>
+            @* Phones have no room for the boards beside the puzzle, so they open from the top of the window (owner, 28 Dec 2026). *@
+            <div class="dw-actions-end">
+                <button id="dw-family-open" class="dw-icon" type="button" aria-label="@L["Family boards"].Value" title="@L["Family boards"].Value" aria-haspopup="dialog"
+                        data-live="@(FamilyTries.Any(tries => tries.Live == "now") ? "now" : null)" @onclick="OpenFamilyPanel">
+                    <MusicIcon Name="people" />
+                </button>
+            </div>
         </header>
         @* The note helps while guessing; once the word is found it only takes room from the board. *@
         @if (puzzle?.Special == true && !Finished)
@@ -245,6 +244,35 @@
             @if (guessedWordsOpen)
             {
                 <WordleWordsFound @ref="guessedWordsView" Loaded="GuessedWordsLoaded" />
+            }
+        </div>
+    </dialog>
+    <dialog class="dw-dialog dw-family-panel" aria-labelledby="dw-family-title" @ref="familyPanel" data-dismiss-backdrop data-return-focus data-sheet="top">
+        <div class="dw-dialog-content">
+            <header class="dw-dialog-header">
+                <h2 id="dw-family-title">@L["Family boards"]</h2>
+                <form method="dialog"><button class="dw-icon" type="submit" aria-label="@L["Close family boards"].Value"><MusicIcon Name="close" /></button></form>
+            </header>
+            <form method="dialog" class="dw-tries">
+                @foreach (var tries in FamilyTries)
+                {
+                    <button id="@("dw-mate-" + tries.Id)" class="dw-mate" @key="tries.Id" type="submit" data-live="@tries.Live" data-solved="@(tries.Solved ? "true" : null)"
+                            aria-label="@BoardDescription(tries.Label, tries.Rows)" @onclick="() => OpenFamilyBoard(tries.Id)">
+                        <ProfileAvatar Profile="tries.Profile" Size="32" ShowCrown="false" />
+                        <strong>@tries.Name</strong>
+                        <span class="dw-mate-count">@L["{0} of {1}", tries.Rows.Length, 6]</span>
+                        <span class="dw-mini dw-mate-board" aria-hidden="true">
+                            @for (var i = 0; i < 30; i++)
+                            {
+                                <i class="@tries.Tile(i)">@tries.Letter(i)</i>
+                            }
+                        </span>
+                    </button>
+                }
+            </form>
+            @if (puzzle is not null && !familyRevealed)
+            {
+                <p class="dw-tries-note">@L[Finished ? "More results appear when everyone has finished." : "Results appear when everyone has finished."]</p>
             }
         </div>
     </dialog>

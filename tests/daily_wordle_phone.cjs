@@ -24,7 +24,7 @@ async function layout(page, game, mobile) {
             .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
         return {
             keys, board, scroll, header: rect('.app-header'), home: rect('#open-hub'), profile: rect('#profile-toggle'),
-            update: rect('#header-update'), rail: rect('.dw-family-rail:not([inert] *)'),
+            update: rect('#header-update'), family: rect('#dw-family-open'), wordle: rect('.dw-header'),
             sidebar: getComputedStyle(document.querySelector('.sidebar')).display, window: innerHeight
         };
     }, game);
@@ -37,9 +37,8 @@ async function layout(page, game, mobile) {
     assert(bounds.home.bottom <= bounds.header.bottom && bounds.profile.bottom <= bounds.header.bottom);
     if (bounds.update) assert(bounds.update.right <= bounds.profile.left, game + ' update and profile do not overlap');
     if (game === 'Wordle') {
-        assert(bounds.rail && bounds.home.right <= bounds.rail.left && bounds.rail.right <= (bounds.update ?? bounds.profile).left,
-            'Family boards fit between home and account controls ' + JSON.stringify(bounds));
-        assert(bounds.rail.bottom <= bounds.header.bottom);
+        // The family's button is part of Wordle's own header; the row pinned to the window went missing on iPhones.
+        assert(bounds.family?.width >= 44 && bounds.family.height >= 44 && bounds.family.right <= bounds.wordle.right + 1 && bounds.family.top >= bounds.header.bottom - 1, 'Family button ' + JSON.stringify(bounds));
     }
 }
 
@@ -64,7 +63,7 @@ async function check(name, engine, profile) {
             await page.getByRole('button', {name:/^Games\b/}).click();
             await page.getByRole('button', {name:new RegExp('^' + tile + '\\b')}).click();
             await page.locator(board).waitFor();
-            if (game === 'Wordle') await page.locator('.dw-family-card').first().waitFor();
+            if (game === 'Wordle') await page.locator('.dw-family-card').first().waitFor({state:'attached'});
             const surface = page.locator(game === 'Wordle' ? '.daily-wordle' : '.sudoku');
             await page.waitForFunction(selector => document.querySelector(selector)?.dataset.theme, await surface.evaluate(el => '.' + el.classList[0]));
             if (await surface.getAttribute('data-theme') !== 'dark') {
@@ -96,16 +95,16 @@ async function check(name, engine, profile) {
                 await surface.focus();
                 await page.keyboard.type('crate');
                 await page.keyboard.press('Enter');
-                const june = page.getByRole('button', {name:/^June,/});
-                await june.waitFor();
                 const recap = page.getByRole('dialog', {name:'Alex'});
                 await recap.getByRole('button', {name:'Close family board'}).click();
-                const chips = await page.locator('.dw-family-card').evaluateAll(nodes =>
+                await page.locator('#dw-family-open').click();
+                await page.locator('#dw-mate-june').waitFor();
+                const chips = await page.locator('.dw-mate').evaluateAll(nodes =>
                     nodes.map(node => node.getBoundingClientRect().toJSON()));
-                const update = await page.locator('#header-update').boundingBox();
                 assert.equal(chips.length, 2);
-                assert(chips[0].right <= chips[1].left && chips[1].right <= update.x);
+                assert(chips[0].right <= chips[1].left && chips[1].right <= profile.viewport.width);
                 if (capture) await page.screenshot({path:path.join(capture, 'wordle-android-412x915-family.png'), animations:'disabled', scale:'css'});
+                await page.keyboard.press('Escape');
             }
             await page.getByRole('button', {name:'FamilyHub home'}).click();
             await page.locator('.workspace[data-app-view="Hub"]').waitFor();

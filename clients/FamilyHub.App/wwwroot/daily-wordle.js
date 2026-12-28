@@ -43,7 +43,6 @@ export function bind(surface, receiver) {
     }, {signal: abort.signal});
     systemTheme.addEventListener('change', updateTheme, {signal: abort.signal});
     if (!surface.contains(document.activeElement)) surface.focus({preventScroll: true});
-    fitFamilyRail(surface, abort.signal);
 
     const onKey = event => {
         // Past words covers the board, so keys never reach the game while it is open.
@@ -66,25 +65,6 @@ export function bind(surface, receiver) {
         surface.focus({preventScroll: true});
         onKey(event);
     }, {signal: abort.signal});
-}
-
-// Phones keep the family row in one line between Home and the profile button. When the full cards do not all fit, every
-// card shows just the avatar, so the whole family stays in view with no hidden sideways scrolling (owner, 13 Dec 2026).
-function fitFamilyRail(surface, signal) {
-    let frame = 0;
-    const fit = () => {
-        const rail = surface.querySelector('.dw-family-rail');
-        if (!rail) return;
-        rail.classList.remove('dw-rail-compact');
-        if (getComputedStyle(rail).flexWrap === 'nowrap' && rail.scrollWidth > rail.clientWidth + 1) rail.classList.add('dw-rail-compact');
-    };
-    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
-    const rail = surface.querySelector('.dw-family-rail');
-    const changes = new MutationObserver(later);
-    if (rail) changes.observe(rail, {childList: true});
-    window.addEventListener('resize', later, {signal});
-    fit();
-    signal.addEventListener('abort', () => { changes.disconnect(); cancelAnimationFrame(frame); }, {once: true});
 }
 
 export function unbind(surface) {
@@ -123,8 +103,10 @@ export function closePuzzleDialog(dialog, surface) {
     dialog.close();
 }
 
-// On a phone the sheet follows a finger that pulls it down from its top, and closes once it was pulled far enough.
+// On a phone the sheet follows a finger that pulls it down from its top, and closes once it was pulled far enough. A panel
+// that hangs from the top of the window is pushed back up instead.
 function followSwipe(sheet, signal) {
+    const way = sheet.dataset.sheet === 'top' ? -1 : 1;
     let from = null, down = 0;
     const end = close => {
         if (from === null) return;
@@ -133,27 +115,30 @@ function followSwipe(sheet, signal) {
         if (close && down > 90) sheet.close();
     };
     sheet.addEventListener('touchstart', event => {
-        const {top} = sheet.getBoundingClientRect(), {clientY} = event.touches[0];
-        if (event.touches.length > 1 || clientY < top || sheet.scrollTop > 0 || !matchMedia('(max-width:560px)').matches) return end(false);
+        const {top, bottom} = sheet.getBoundingClientRect(), {clientY} = event.touches[0];
+        const scrolled = way < 0 ? sheet.scrollTop + sheet.clientHeight < sheet.scrollHeight - 1 : sheet.scrollTop > 0;
+        if (event.touches.length > 1 || clientY < top || clientY > bottom || scrolled || !matchMedia('(max-width:560px)').matches) return end(false);
         from = clientY;
         down = 0;
     }, {passive: true, signal});
     sheet.addEventListener('touchmove', event => {
         if (from === null) return;
-        const far = event.touches[0].clientY - from;
+        const far = (event.touches[0].clientY - from) * way;
         if (far < 0 && down <= 6) return end(false);
         if (event.cancelable) event.preventDefault();
         down = Math.max(0, far);
-        if (down > 6) sheet.style.translate = `0 ${down}px`;
+        if (down > 6) sheet.style.translate = `0 ${down * way}px`;
     }, {passive: false, signal});
     sheet.addEventListener('touchend', () => end(true), {signal});
     sheet.addEventListener('touchcancel', () => end(false), {signal});
 }
 
-// A choice in the closed menu cannot take the focus back, so the menu button does.
+// A choice in the closed menu cannot take the focus back, so the menu button does; on phones the family button stands in
+// for the boards beside the puzzle, which do not show there.
 function openerFor(id) {
-    const node = id ? document.getElementById(id) : null, menu = node?.closest('.dw-menu-dialog');
-    return menu && !menu.open ? document.getElementById('dw-menu-open') : node;
+    const node = id ? document.getElementById(id) : null;
+    if (!node || node.getClientRects().length) return node;
+    return document.getElementById(node.closest('.dw-menu-dialog') ? 'dw-menu-open' : node.matches('.dw-family-card') ? 'dw-family-open' : id);
 }
 
 export function open(dialog, openerId) {
@@ -241,12 +226,12 @@ export function restoreBoard(surface) {
 
 export function familyFocus(surface) {
     const active = document.activeElement;
-    return surface.contains(active) && active?.matches('.dw-family-card') ? active.id : null;
+    return surface.contains(active) && active?.matches('.dw-family-card, .dw-mate') ? active.id : null;
 }
 
 export function restoreFamilyFocus(surface, id) {
     if (document.activeElement === document.body)
-        (document.getElementById(id) ?? surface).focus({preventScroll: true});
+        (document.getElementById(id) ?? surface.querySelector('.dw-family-panel[open] button') ?? surface).focus({preventScroll: true});
 }
 
 export function protectFamilyFocus(surface, closeMember) {

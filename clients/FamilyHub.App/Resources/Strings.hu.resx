@@ -4693,6 +4693,7 @@
   <data name="Turning on Tailscale..." xml:space="preserve"><value>Tailscale bekapcsolása...</value></data>
   <data name="New word" xml:space="preserve"><value>Új szó</value></data>
   <data name="Rare word" xml:space="preserve"><value>Ritka szó</value></data>
+  <data name="Close family boards" xml:space="preserve"><value>Családi táblák bezárása</value></data>
   <data name="Menu" xml:space="preserve"><value>Menü</value></data>
   <data name="Close menu" xml:space="preserve"><value>Menü bezárása</value></data>
   <data name="Your words" xml:space="preserve"><value>Szavaid</value></data>

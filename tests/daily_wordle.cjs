@@ -26,8 +26,9 @@ async function dailyPlay(name, engine, options) {
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.request.post(origin + '/fixture/wordle-member/-1/false');
         const panel = await openWordle(page);
-        const june = panel.getByRole('button', {name: /^June,/});
-        const waiting = panel.getByText(/^(?:More r|R)esults appear when everyone has finished\.$/);
+        // Phones show the family in a panel from the top (owner, 28 Dec 2026), wider windows beside the puzzle.
+        const june = options.isMobile ? panel.locator('#dw-mate-june') : panel.getByRole('button', {name: /^June,/});
+        const waiting = panel.locator('.dw-visually-hidden').getByText(/^(?:More r|R)esults appear when everyone has finished\.$/);
         await waiting.waitFor();
         assert.equal(await june.count(), 0);
         const keyboard = panel.getByRole('group', {name: 'On-screen keyboard'});
@@ -58,8 +59,10 @@ async function dailyPlay(name, engine, options) {
         };
         await checkKeyboard();
         await panel.focus();
-        await page.keyboard.press('Tab');
-        assert(await panel.getByRole('button', {name: /^Alex \(you\),/}).evaluate(node => node === document.activeElement));
+        if (!options.isMobile) {
+            await page.keyboard.press('Tab');
+            assert(await panel.getByRole('button', {name: /^Alex \(you\),/}).evaluate(node => node === document.activeElement));
+        }
         const member = panel.getByRole('dialog', {name: 'June'});
         await page.keyboard.press('Tab');
         // One button opens the menu, which holds everything the header used to (owner, 28 Dec 2026).
@@ -142,6 +145,7 @@ async function dailyPlay(name, engine, options) {
         await page.request.post(origin + '/fixture/wordle-member/-1/true');
         // The family snapshot re-renders the cards once June finishes; retry if the key press landed on the old card.
         for (let attempt = 0; attempt < 3 && !await member.isVisible(); attempt++) {
+            if (options.isMobile && !await panel.locator('.dw-family-panel').isVisible()) await panel.locator('#dw-family-open').click();
             await panel.getByRole('button', {name: /^June, 2 of 6 guesses/}).press('Enter');
             await member.waitFor({timeout: 2000}).catch(() => {});
         }
@@ -160,7 +164,7 @@ async function dailyPlay(name, engine, options) {
         if (options.isMobile) await page.touchscreen.tap(4, 4);
         else await page.mouse.click(4, 4);
         await member.waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.id === 'dw-board-june');
+        await page.waitForFunction(id => document.activeElement?.id === id, options.isMobile ? 'dw-family-open' : 'dw-board-june');
         await page.locator('#open-hub').click();
         await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');

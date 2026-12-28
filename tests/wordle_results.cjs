@@ -30,16 +30,29 @@ async function check(name, engine, options) {
         await own.waitFor();
         await own.getByRole('button', {name: 'Close family board'}).press('Space');
         await own.waitFor({state: 'hidden'});
-        // Every family member shows in the top row: on a phone a crowded row turns to avatars, with no hidden scrolling.
-        await page.waitForFunction(() => document.querySelectorAll('.dw-family-card').length === 4);
-        await page.waitForFunction(() => {
-            const rail = document.querySelector('.dw-family-rail').getBoundingClientRect();
-            return [...document.querySelectorAll('.dw-family-card')].every(card => {
-                const box = card.getBoundingClientRect();
-                return box.width > 0 && box.left >= rail.left - 1 && box.right <= rail.right + 1 && box.right <= innerWidth;
-            });
-        }, null, {timeout: 3000}).catch(() => assert.fail(name + ' a family member is cut off in the top row'));
+        // Every family member shows whole: beside the puzzle, and on a phone in the panel that comes down from the top.
+        const phone = await panel.locator('#dw-family-open').isVisible();
+        assert.equal(await panel.locator('.dw-family-rail').isVisible(), !phone);
+        if (phone) await panel.locator('#dw-family-open').click();
+        const cards = panel.locator(phone ? '.dw-mate' : '.dw-family-card');
+        await cards.nth(3).waitFor();
+        await page.waitForTimeout(400);
+        assert(await cards.evaluateAll(nodes => nodes.length === 4 && nodes.every(node => {
+            const box = node.getBoundingClientRect();
+            return box.width > 0 && box.left >= 0 && box.right <= innerWidth && node.scrollWidth <= node.clientWidth + 1 && box.top >= 0;
+        })), name + ' a family member is cut off ' + JSON.stringify(await cards.evaluateAll(nodes => nodes.map(node => [node.id, node.scrollWidth, node.clientWidth, node.getBoundingClientRect().toJSON()]))));
         if (capture) await page.screenshot({path: path.join(capture, name + '-family-row.png')});
+        if (phone) {
+            // The guesses show with their letters once your own word is done; a card opens the full board.
+            assert.equal(await panel.locator('#dw-mate-june .dw-mini').innerText().then(text => text.replace(/\s/g, '').length), 10);
+            const sheet = panel.locator('.dw-family-panel');
+            assert.equal((await sheet.boundingBox()).y, 0);
+            assert(await sheet.evaluate(node => node.scrollWidth <= node.clientWidth));
+            await panel.locator('#dw-mate-june').click();
+            await panel.getByRole('dialog', {name: 'June'}).waitFor();
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.activeElement?.id === 'dw-family-open');
+        }
         const opener = panel.getByRole('button', {name: 'Everyone’s results'});
         await panel.locator('#dw-results-open').waitFor({state: 'attached'});
         await panel.locator('#dw-menu-open').click();

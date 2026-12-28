@@ -61,8 +61,6 @@
   /* Games put shell navigation above the board and leave the bottom to the keys. */
   html body:not(.native-titlebar):has(.app-header):has(.workspace[data-game]) {
     --game-nav-row: calc(52px + env(safe-area-inset-top));
-    --game-nav-end: 60px;
-    &:has(.sidebar-account > .app-update) { --game-nav-end: 112px; }
     grid-template: "header" var(--game-nav-row) "main" minmax(0, 1fr) / minmax(0, 1fr);
     gap:0; padding:0;
   }
@@ -93,17 +91,6 @@
     }
     &:has(.workspace[data-game]) .server-strip { place-self: center stretch; padding: env(safe-area-inset-top) var(--strip-end) 0 60px; }
   }
-  /* The startup animation would leave a transform that anchors the fixed family row to the workspace instead of the window. */
-  body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] { animation-fill-mode:backwards; }
-  body:not(.native-titlebar):has(.app-header) .workspace[data-app-view="Wordle"] {
-    .dw-family-rail:not([inert] *) {
-      position:fixed; z-index:30; inset:env(safe-area-inset-top) var(--game-nav-end) auto 64px;
-      height:52px; box-sizing:border-box; align-items:center; flex-wrap:nowrap; overflow-x:auto;
-      scrollbar-width:none; overscroll-behavior-inline:contain;
-    }
-    .dw-family-card { min-height:var(--fh-target); }
-  }
-
   /* Fitness keeps the whole screen; its own back control leaves it. */
   html body:has(.workspace[data-app-view="Fitness"]) :is(#open-hub, .sidebar-account) { display: none; }
 }
