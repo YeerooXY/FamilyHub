@@ -26,7 +26,7 @@ HOUR, RETRY, PAUSE, GAP = 1, 1800, 0.15, 240
 AGAIN, KEEP, EMPTY = 3 * 3600, 14 * DAY, 12
 # Kitchen measures in grams or millilitres. Nobody buys a spoonful, so for the shop a spoon only says that some is needed.
 SPOONS = {"tbsp": 15, "ek": 15, "tsp": 5, "tk": 5, "kk": 5, "mk": 2, "csipet": 1, "pinch": 1, "pinches": 1, "keshegynyi": 1}
-MEASURES = {"cup": 200, "cups": 200, "bogre": 200, "gerezd": 5, "clove": 5, "cloves": 5, "szelet": 30, "slice": 30, "slices": 30, "rasher": 15, "rashers": 15,
+MEASURES = {"cup": 200, "cups": 200, "bogre": 200, "csesze": 200, "gerezd": 5, "clove": 5, "cloves": 5, "szelet": 30, "slice": 30, "slices": 30, "rasher": 15, "rashers": 15,
             "marek": 30, "handful": 30, "handfuls": 30, "knob": 15, "knobs": 15}
 TINS = {"tin", "tins", "can", "cans", "konzerv"}
 PIECES = TINS | {"", "db", "pcs", "piece", "pieces", "csomag", "doboz", "pack", "packs", "fej", "szal", "csokor", "uveg", "tasak", "zacsko", "tabla", "pohar",

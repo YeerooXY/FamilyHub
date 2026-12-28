@@ -17,7 +17,7 @@ UNITS = {
     "dl": "dl", "deci": "dl", "cl": "cl", "ml": "ml", "cm": "cm", "ek": "ek", "evőkanál": "ek", "evőkanálnyi": "ek", "tk": "tk", "teáskanál": "tk",
     "teáskanálnyi": "tk", "kk": "kk", "kávéskanál": "kk", "mk": "mk", "mokkáskanál": "mk", "csipet": "csipet", "csipetnyi": "csipet", "késhegynyi": "késhegynyi",
     "csepp": "csepp", "db": "", "darab": "", "csomag": "csomag", "csom": "csomag", "cs": "csomag", "fej": "fej", "szál": "szál", "csokor": "csokor",
-    "gerezd": "gerezd", "szelet": "szelet", "szem": "szem", "ág": "ág", "rúd": "rúd", "bögre": "bögre", "pohár": "pohár", "doboz": "doboz",
+    "gerezd": "gerezd", "szelet": "szelet", "szem": "szem", "ág": "ág", "rúd": "rúd", "bögre": "bögre", "csésze": "csésze", "csészényi": "csésze", "kocka": "kocka", "pohár": "pohár", "doboz": "doboz",
     "konzerv": "konzerv", "üveg": "üveg", "tasak": "tasak", "zacskó": "zacskó", "tábla": "tábla", "marék": "marék", "maréknyi": "marék", "levél": "levél",
     "tbsp": "tbsp", "tablespoon": "tbsp", "tablespoons": "tbsp", "tsp": "tsp", "teaspoon": "tsp", "teaspoons": "tsp", "packet": "pack", "packets": "pack",
     "oz": "oz", "ounce": "oz", "ounces": "oz", "lb": "lb", "lbs": "lb", "pound": "lb", "pounds": "lb",
@@ -25,7 +25,7 @@ UNITS = {
 # English units that change with the number: 1 clove, 2 cloves.
 COUNTED = {"cup": "cups", "clove": "cloves", "bunch": "bunches", "sprig": "sprigs", "slice": "slices", "rasher": "rashers", "tin": "tins", "can": "cans",
            "jar": "jars", "handful": "handfuls", "pinch": "pinches", "knob": "knobs", "splash": "splashes", "stick": "sticks", "piece": "pieces", "head": "heads",
-           "stalk": "stalks", "nest": "nests", "pack": "packs"}
+           "stalk": "stalks", "nest": "nests", "square": "squares", "pack": "packs"}
 UNITS.update({word: one for one, many in COUNTED.items() for word in (one, many)})
 TINS = {"tin", "tins", "can", "cans"}
 WRAPS = {"pouch", "pouches", "bag", "bags", "ball", "balls", "block", "blocks", "sheet", "sheets", "pack", "packs", "packet", "packets", "jar", "jars", "tub", "tubs"}

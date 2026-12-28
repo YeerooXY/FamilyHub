@@ -84,6 +84,12 @@ def page(body="", head=""):
 
 
 class LineTests(unittest.TestCase):
+    def test_cups_and_squares_are_units(self):
+        from music_web.recipe_lines import read_line
+        for line, name, amount in (("1.5 csésze liszt", "liszt", "1.5 csésze"), ("2 kocka étcsokoládé", "étcsokoládé", "2 kocka"), ("2 squares dark chocolate", "dark chocolate", "2 squares")):
+            with self.subTest(line=line):
+                self.assertEqual([(entry["name"], entry["amount"]) for entry in read_line(line)], [(name, amount)])
+
     def test_lines_as_the_sites_write_them(self):
         for text, expected in LINES.items():
             with self.subTest(text):
