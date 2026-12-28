@@ -32,9 +32,9 @@ PLACES = {
         ("olajok-izesitok-es-szoszok/h10096110", "pantry", 1114), ("gabonapelyhek-es-eheto-kremek/h10096153", "pantry", 1116),
         ("tea-kave-es-kakao/h10071683", "pantry", 1119), ("hal-es-tenger-gyumolcsei/h10071050", "meat", 1121))],
     "Penny": [(f"{PENNY}{page}", shelves.split(), kind) for page, shelves, kind in (
-        ("x-3476", "fruit vegetables", 1101), ("x-3475", "dairy", 1103), ("x-3474", "meat", 1102), ("x-3505", "bakery", 1104), ("x-3480", "pantry", 1119),
-        ("x-3504", "frozen", 1107), ("x-3482", "drinks", 1110), ("x-3503", "pantry", 1105), ("x-3481", "snacks", 1108), ("x-3483", "pantry", 1115),
-        ("x-3478", "household", 1118), ("x-3477", "household care", 1120), ("x-3502", "household", 1117), ("x-3501", "drinks", 1112))],
+        ("zoeldseg-gyuemoelcs-3476", "fruit vegetables", 1101), ("tejtermekek-sajtok-3475", "dairy", 1103), ("friss-husok-felvagottak-3474", "meat", 1102), ("pekaru-3505", "bakery", 1104), ("suetesi-es-fozesi-alapanyagok-3480", "pantry", 1119),
+        ("fagyasztott-termekek-3504", "frozen", 1107), ("ueditok-italok-3482", "drinks", 1110), ("keszetelek-3503", "pantry", 1105), ("edessegek-sos-ropogtatnivalok-3481", "snacks", 1108), ("konzervek-befottek-3483", "pantry", 1115),
+        ("tisztitoszerek-3478", "household", 1118), ("testapolas-es-higienia-3477", "household care", 1120), ("allateledelek-3502", "household", 1117), ("alkoholos-italok-3501", "drinks", 1112))],
 }
 # Kinds told by a word anywhere in the name, on the pages of these shelves only. The first that fits counts.
 TOLD = [(shelf, re.compile(words), kind) for shelf, words, kind in (
