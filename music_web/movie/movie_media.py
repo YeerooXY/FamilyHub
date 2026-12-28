@@ -390,7 +390,8 @@ def register(app, base, body, allow, session_is_live, movie_dismissals, refresh_
             query = urllib.parse.urlencode([(key, value) for key, value in params if key not in (USAGE_QUERY, movie_saves.SAVE_QUERY)])
             req = urllib.request.Request(base + '/' + resource + ('?' + query if query else ''),
                                          headers=upstream_headers, method=request.method)
-            upstream = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
+            # The first piece of a film waits while its built-in subtitles are read, 40 seconds for a long film.
+            upstream = urllib.request.build_opener(NoRedirect).open(req, timeout=15 if preview_image else 60)
         except urllib.error.HTTPError as error:
             with error:
                 if preview_image and error.code != 404:

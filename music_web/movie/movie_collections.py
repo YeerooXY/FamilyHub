@@ -271,12 +271,18 @@ def load_collections(index, ownership, *, q='', order='release'):
             'FROM films WHERE collection_id IS NOT NULL AND hidden=0'
         ).fetchall()
         names_by_film = {}
-        if rows and (tokens or dl_years_by_name):
-            for film_id, folded in db.execute(
+        if rows and tokens:
+            found = db.execute(
                 'SELECT n.film_id, n.folded FROM names n JOIN films f ON f.id = n.film_id '
                 'WHERE f.collection_id IS NOT NULL AND f.hidden=0'
-            ):
-                names_by_film.setdefault(film_id, set()).add(folded)
+            )
+        elif rows:
+            # Without a search only the names of running downloads matter: reading all 1.4 million took 20 seconds.
+            found = (row for name in dl_years_by_name for row in db.execute('SELECT film_id, folded FROM names WHERE folded=?', (name,)))
+        else:
+            found = ()
+        for film_id, folded in found:
+            names_by_film.setdefault(film_id, set()).add(folded)
 
     grouped = {}
     for row in rows:

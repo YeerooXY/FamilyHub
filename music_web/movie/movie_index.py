@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS films (
     domestic INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, UNIQUE(kind, tmdb_id)
 );
 CREATE INDEX IF NOT EXISTS film_popular ON films(kind, popularity DESC, tmdb_id) WHERE enriched_at IS NULL AND hidden=0;
+CREATE INDEX IF NOT EXISTS film_collection ON films(collection_id) WHERE collection_id IS NOT NULL AND hidden=0;
 CREATE TABLE IF NOT EXISTS names (
     id INTEGER PRIMARY KEY, film_id INTEGER NOT NULL REFERENCES films(id) ON DELETE CASCADE,
     name TEXT NOT NULL, folded TEXT NOT NULL, kind TEXT NOT NULL, lang TEXT NOT NULL DEFAULT '',
