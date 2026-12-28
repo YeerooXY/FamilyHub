@@ -6,12 +6,14 @@ from flask import g, jsonify, request, send_file
 
 from . import public_fetch
 from .recipe_book import BODY, RecipeBook, clean_recipe, text
+from .recipe_helper import RecipeHelper, ask
 from .recipe_pictures import PictureError, RecipePictures
-from .recipe_reader import link_of, read_link
+from .recipe_reader import METHOD, link_of, read_link
 from .groceries_aisles import scale_amount
 from .state import state_path
 
 PICTURE = 900 * 1024  # under the 1 MB body limit; the app sends a 1280 px JPEG
+TEXT = 12000
 INVALID = "Give the recipe a name, 1 to 50 portions and up to 60 ingredients."
 
 
@@ -19,7 +21,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     fetch = cfg.get("RECIPE_FETCH", public_fetch.fetch)
     book, pictures = RecipeBook(groceries), RecipePictures(state_path(cfg, ".recipe-pictures"), resources, fetch)
     app.extensions["recipe_book"] = (book, pictures)
-    reading = threading.BoundedSemaphore(2)
+    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER", ask))
 
     def sent_recipe():
         recipe = clean_recipe(body(limit=BODY))
@@ -98,13 +100,27 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
         book.mark_home(name, data["home"])
         return fresh(jsonify(ok=True))
 
-    # ---- from a link ----
+    # ---- from a link or a text ----
+
+    def told(text):
+        """The recipe in a pasted text. When none comes of it, the text itself waits under Method, so nothing is lost."""
+        found = helper.read(text)
+        recipe = {"title": "", "portions": 4, "ingredients": [], "notes": text.strip()[:METHOD], **(found if found and found["ingredients"] else {}), "source": link_of(text) or "", "picture": ""}
+        return fresh(jsonify(recipe=recipe, reason=None if recipe["ingredients"] else "unread" if found is None else "none"))
 
     @app.post("/api/recipes/read")
     def recipes_read():
-        """A recipe page ready for the editor. A page that cannot be read comes back with the reason and whatever it did say."""
+        """A recipe page ready for the editor. A page that cannot be read comes back with the reason and whatever it did say.
+        A pasted text is read too; one with a few words around a link ("Look at this: https://...") stands for the link."""
         require_family()
-        sent = body(limit=4096).get("link")
+        data = body(limit=4 * TEXT + 1024)
+        sent, text = data.get("link"), data.get("text")
+        if text is not None:
+            if not isinstance(text, str) or not text.strip() or len(text) > TEXT:
+                raise api_error("Paste the text of one recipe.")
+            sent = text if link_of(text) and len(" ".join(text.split())) - len(link_of(text)) < 160 else None
+            if sent is None:
+                return told(text)
         link = link_of(sent) if isinstance(sent, str) else None
         if link is None:
             raise api_error("Paste the link of a recipe page.")
@@ -116,7 +132,11 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
         try:
             recipe, reason = {"title": "", "portions": 4, "ingredients": [], "notes": "", "source": link, "picture": ""}, None
             try:
-                recipe = read_link(link, fetch)
+                recipe, words = read_link(link, fetch)
+                if not recipe["ingredients"]:
+                    found = helper.read(words)
+                    if found and found["ingredients"]:
+                        recipe |= {**found, "title": found["title"] or recipe["title"], "notes": found["notes"] or recipe["notes"]}
                 reason = None if recipe["ingredients"] else "empty"
             except public_fetch.Status as error:
                 reason = "missing" if error.code in (404, 410) else "refused"

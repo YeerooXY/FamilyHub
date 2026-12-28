@@ -249,9 +249,9 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
 .movie-ui :is(.movie-seek, .movie-sound-slider)::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 2px;
-    background: linear-gradient(to right, var(--range-color) var(--pct, 0%), color-mix(in srgb, var(--fh-ink) 35%, transparent) var(--pct, 0%));
+    background: linear-gradient(to right, var(--range-color) var(--pct, 0%), color-mix(in srgb, var(--fh-ink) 70%, transparent) var(--pct, 0%) var(--loaded, 0%), color-mix(in srgb, var(--fh-ink) 35%, transparent) max(var(--pct, 0%), var(--loaded, 0%)));
 }
-.movie-ui :is(.movie-seek, .movie-sound-slider)::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fh-ink) 35%, transparent); }
+.movie-ui :is(.movie-seek, .movie-sound-slider)::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, color-mix(in srgb, var(--fh-ink) 70%, transparent) var(--loaded, 0%), color-mix(in srgb, var(--fh-ink) 35%, transparent) var(--loaded, 0%)); }
 .movie-ui :is(.movie-seek, .movie-sound-slider)::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--range-color); }
 .movie-ui :is(.movie-seek, .movie-sound-slider)::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -285,13 +285,15 @@ body[data-effects="off"] .movie-library .movie-ui .movie-ui-transport :is(.movie
 .movie-ui .movie-seek { position:relative; }
 .movie-library .movie-ui .movie-seek { min-height:44px; }
 .movie-ui .movie-seek-tip { text-align:center; }
+/* Under the bar, from the place in the film on; near the end it stays inside the bar. */
+.movie-ui .movie-ui-loaded { position:absolute; top:calc(50% + 6px); left:calc(var(--at, 0) * 100%); translate:calc(var(--at, 0) * -100%) 0; color:color-mix(in srgb, var(--fh-ink) 80%, transparent); font-size:var(--fh-text-sm); line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; }
 .movie-ui .movie-seek-frame:not([hidden]) { display:block; width:min(9rem, 34vw); border-radius:.2rem; margin-bottom:.2rem; }
 .movie-ui .movie-chapter-track {
     position:absolute;
     inset:calc(50% - 2px) 0 auto;
     height:4px;
     border-radius:2px;
-    background:linear-gradient(90deg, var(--movie-accent, var(--fh-danger)) var(--pct), color-mix(in srgb, var(--fh-ink) 35%, transparent) var(--pct));
+    background:linear-gradient(90deg, var(--movie-accent, var(--fh-danger)) var(--pct), color-mix(in srgb, var(--fh-ink) 70%, transparent) var(--pct) var(--loaded, 0%), color-mix(in srgb, var(--fh-ink) 35%, transparent) max(var(--pct), var(--loaded, 0%)));
     -webkit-mask-image:var(--chapter-mask);
     mask-image:var(--chapter-mask);
     pointer-events:none;

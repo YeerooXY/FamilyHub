@@ -1,6 +1,6 @@
 // Recipes and the week in Groceries (24 Dec 2026, docs/plans/groceries/recipes.png): the recipe book, one recipe with what is
 // at home, reading a recipe from a link, recipes that are not saved yet, and the dinners of the week, on the four default
-// browser profiles. The fixture is shared, so profiles run in turn; `node recipes.cjs android` runs one of them.
+// browser profiles. The fixture is shared, so profiles run in turn; or side by side with a host each (PROFILE=<name>).
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -176,7 +176,7 @@ async function check(name, engine, options) {
         await said('is already in your recipes');
         await at('gro-back').click();
         // A page that gives less than a recipe says why, and the fields are ready.
-        for (const [link, reason] of [['https://example.org/refused/1', 'This site does not let apps read its recipes. Type the ingredients in below.'],
+        for (const [link, reason] of [['https://example.org/refused/1', 'This site does not let apps read its recipes. Go back and paste the recipe\'s text, or type it in below.'],
             ['https://example.org/empty/1', 'No ingredients were found on this page. Type them in below.'],
             ['https://example.org/gone/1', 'This page does not exist any more. Check the link, or type the recipe in below.']]) {
             await at('gro-find').fill(link);
@@ -184,6 +184,36 @@ async function check(name, engine, options) {
             await fits('unread page');
             await at('gro-editor-ingredients').fill('1 egg');
             await at('gro-editor-reason').waitFor({state: 'detached'});
+            await at('gro-editor-discard').click();
+            await reads('#gro-editor-discard', 'Press again to discard');
+            await at('gro-editor-discard').click();
+            await focused('gro-recipe-new');
+        }
+        // A pasted text is read as well, with its lines; one that gives nothing waits under Method.
+        await page.waitForFunction(() => document.getAnimations().every(animation => animation.effect.getTiming().iterations === Infinity || animation.playState !== 'running'));
+        const field = await at('gro-find').boundingBox(), plus = await at('gro-recipe-new').boundingBox();
+        assert(Math.abs(field.height - plus.height) < 1 && Math.abs(field.y - plus.y) < 1, `${name} the field is as tall as its button: ${JSON.stringify([field, plus])}`);
+        assert.equal(await page.evaluate(() => {
+            const box = document.getElementById('gro-find'), style = getComputedStyle(box), pen = document.createElement('canvas').getContext('2d');
+            pen.font = style.font;
+            const text = pen.measureText(box.placeholder).width, room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            return text <= room ? 'fits' : `${box.placeholder} ${text} > ${room}, ${style.font}`;
+        }), 'fits', name + ' the hint fits the field');
+        await at('gro-find').fill('A tegnapi csirkés tészta\nfél kiló csirkemell csíkokra vágva\n2 dl tejszín, 250 g penne');
+        await page.getByText('Reading the recipe...').waitFor();
+        await focused('gro-editor-title');
+        assert.equal(await at('gro-editor-ingredients').inputValue(), '500 g csirkemell, csíkokra vágva\n2 dl tejszín\n250 g penne');
+        assert.equal(await at('gro-editor-portions').inputValue(), '3');
+        await at('gro-editor-discard').click();
+        await reads('#gro-editor-discard', 'Press again to discard');
+        await at('gro-editor-discard').click();
+        await focused('gro-recipe-new');
+        for (const [text, reason] of [['Boldog új évet!\nHolnap találkozunk.', 'No recipe was found in this text. It is under Method; add the ingredients below.'],
+            ['Lecsó ahogy anyu csinálja\npaprika, hagyma', 'The text could not be turned into a recipe just now. It is under Method; add the ingredients below.']]) {
+            await at('gro-find').fill(text);
+            await reads('#gro-editor-reason', reason);
+            assert.equal(await at('gro-editor-notes').inputValue(), text);
+            await fits('unread text');
             await at('gro-editor-discard').click();
             await reads('#gro-editor-discard', 'Press again to discard');
             await at('gro-editor-discard').click();
@@ -323,6 +353,6 @@ async function focusOrNot(page, engine, id) {
 }
 
 runWithFixture(async () => {
-    const only = process.argv[2];
+    const only = process.env.PROFILE || process.argv[2];
     for (const [name, engine, options] of profiles) if (!only || name.startsWith(only)) await check(name, engine, options);
 });

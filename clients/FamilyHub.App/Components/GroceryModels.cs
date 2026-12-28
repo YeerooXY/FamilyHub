@@ -151,6 +151,10 @@ public static partial class GroceryModels
         return Uri.TryCreate(trimmed, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" && link.Host.Contains('.') ? trimmed : null;
     }
 
+    // A pasted recipe, or a shared link with words around it, rather than the name of a dish.
+    public static bool Told(string text) =>
+        Link(text) is null && (text.Trim().Length > 120 || text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length > 1 || text.Contains("https://", StringComparison.OrdinalIgnoreCase));
+
     public static string Site(string? source) => Uri.TryCreate(source, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" ? Regex.Replace(link.Host, "^(?:www|m)\\.", "") : "";
 
     // Each recipe gets its own colour and initial when it has no picture (lesson, 23 Nov 2026).

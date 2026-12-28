@@ -24,7 +24,7 @@ public sealed class GroceryBook(GroceriesView host)
     // What is typed above the recipes, so it is still there on the way back from one.
     public string Filter { get; set; } = "";
 
-    // The link that is being read.
+    // The link or the text that is being read.
     public string? Reading { get; private set; }
 
     public Recipe? Find(string? id) => Recipes?.FirstOrDefault(recipe => recipe.Id == id);
@@ -55,12 +55,13 @@ public sealed class GroceryBook(GroceriesView host)
 
     // Reads a recipe page into a recipe to look over and save. A slow site takes up to half a minute, so the person may have
     // gone on to something else by then: the recipe waits among the ones that are not saved yet.
-    public async Task Read(string link)
+    public async Task Read(string link, bool told = false)
     {
         if (Reading == link) return;
         Reading = link;
         host.Refresh();
-        var answer = await host.Send((api, token) => api.RequestJsonAsync<ReadResponse>(HttpMethod.Post, "/api/recipes/read", new { link }, token), "The page could not be read. Check the link and try again.", seconds: 50);
+        var answer = await host.Send((api, token) => api.RequestJsonAsync<ReadResponse>(HttpMethod.Post, "/api/recipes/read", told ? new { text = link } : new { link }, token),
+            told ? "The recipe could not be read. Try again." : "The page could not be read. Check the link and try again.", seconds: 75);
         if (Reading != link) return;
         Reading = null;
         if (answer is null) { host.Refresh(); return; }

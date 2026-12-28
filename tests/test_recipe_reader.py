@@ -215,7 +215,7 @@ class FetchTests(unittest.TestCase):
     def test_a_page_after_a_redirect_with_accents_in_its_address(self):
         text = page("<h1>Főzelék</h1><h2>Hozzávalók</h2><ul><li>1 kg tök</li><li>2 dl tejföl</li></ul>").encode()
         self.site.pages = {"/f%C5%91zel%C3%A9k?a=1": (301, {"Location": "/uj"}, b""), "/uj": (200, {"Content-Type": "text/html; charset=utf-8", "Content-Encoding": "gzip"}, gzip.compress(text))}
-        recipe = read_link("http://pelda.hu/főzelék?a=1")
+        recipe = read_link("http://pelda.hu/főzelék?a=1")[0]
         self.assertEqual((recipe["title"], len(recipe["ingredients"]), recipe["source"]), ("Főzelék", 2, "http://pelda.hu/főzelék?a=1"))
         self.assertNotIn("FamilyHub", str(self.site.asked), "the site does not learn who asks")
         self.assertEqual(self.site.asked[0][1]["Host"], "pelda.hu")

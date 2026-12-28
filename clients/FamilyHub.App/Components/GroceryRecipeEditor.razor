@@ -83,8 +83,10 @@
     // Why the page gave less than a whole recipe. It leaves with the first ingredient.
     private static string? Reason(RecipeDraft draft) => Lines(draft.Ingredients).Length > 0 ? null : draft.Reason switch
     {
-        "refused" => "This site does not let apps read its recipes. Type the ingredients in below.",
+        "refused" => "This site does not let apps read its recipes. Go back and paste the recipe's text, or type it in below.",
         "empty" => "No ingredients were found on this page. Type them in below.",
+        "unread" => "The text could not be turned into a recipe just now. It is under Method; add the ingredients below.",
+        "none" => "No recipe was found in this text. It is under Method; add the ingredients below.",
         "missing" => "This page does not exist any more. Check the link, or type the recipe in below.",
         "unreachable" => "The page did not open. Check the link, or type the recipe in below.",
         _ => null

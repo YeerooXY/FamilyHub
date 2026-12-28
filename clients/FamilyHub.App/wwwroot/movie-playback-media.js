@@ -219,7 +219,9 @@ export async function negotiateStream({ctx, item, opener, options, prefs, reques
 
 export function attachPlaybackHls(Hls, resume, captureStatus, onError) {
     const Loader = Hls.DefaultConfig?.loader;
-    const config = {startPosition: resume, enableWorker: false};
+    // Loads up to 120 MB ahead, about two minutes at 8 Mbit/s, so a weak spot in the connection is bridged; what was watched
+    // a minute ago makes room. A device with less room says so and hls.js settles for less.
+    const config = {startPosition: resume, enableWorker: false, maxBufferSize: 120_000_000, backBufferLength: 60};
     if (Loader) config.loader = class extends Loader {
         load(context, settings, callbacks) {
             const {onSuccess, onError: onLoadError} = callbacks;

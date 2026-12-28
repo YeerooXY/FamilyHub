@@ -1,11 +1,11 @@
 @using static FamilyHub.App.Components.GroceryModels
-@* The recipe book (24 Dec 2026, docs/plans/groceries/recipes.png). One field finds a recipe, reads one from a pasted link and
-   starts one by name. A pasted link is read at once; + and Enter read a typed one. *@
+@* The recipe book (24 Dec 2026, docs/plans/groceries/recipes.png). One field finds a recipe, reads one from a pasted link or
+   text (28 Dec 2026) and starts one by name. What is pasted is read at once; + and Enter read what was typed. *@
 
 <h2 class="gro-view-title">@L["Recipes"]</h2>
 <form class="gro-add" @onsubmit="Enter" @onsubmit:preventDefault>
-    <label class="sr" for="gro-find">@L["Paste a link or type a name"]</label>
-    <input id="gro-find" @bind:get="Book.Filter" @bind:set="Typed" @bind:event="oninput" placeholder="@L["Paste a link or type a name"].Value" maxlength="2000" autocomplete="off" enterkeyhint="done" />
+    <label class="sr" for="gro-find">@L["Link, recipe text or a name"]</label>
+    <textarea id="gro-find" rows="1" @bind:get="Book.Filter" @bind:set="Typed" @bind:event="oninput" placeholder="@L["Link, recipe text or a name"].Value" maxlength="12000" autocomplete="off" enterkeyhint="done"></textarea>
     <button id="gro-recipe-new" type="button" aria-label="@L["New recipe"].Value" title="@L["New recipe"].Value" @onclick="New">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
@@ -27,7 +27,7 @@ else if (Book.Recipes.Length + Book.NewDrafts.Count == 0)
 {
     if (Book.Reading is null)
     {
-    <p class="gro-empty">@L["No recipes yet. Paste the link of a recipe page, or type a name and press +."]</p>
+    <p class="gro-empty">@L["No recipes yet. Paste a link or the text of a recipe, or type a name and press +."]</p>
     }
 }
 else if (Found.Count + Waiting.Count == 0)
@@ -43,7 +43,7 @@ else
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
     [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
 
-    private string Words => Link(Book.Filter) is null ? Book.Filter : "";
+    private string Words => Link(Book.Filter) is null && !Told(Book.Filter) ? Book.Filter : "";
     private IReadOnlyList<Recipe> Found => Matching(Book.Recipes, Words);
     private IReadOnlyList<RecipeDraft> Waiting => Book.NewDrafts.Where(draft => Matches(draft.Title, Words)).ToArray();
 
@@ -52,18 +52,23 @@ else
     private async Task Typed(string? text)
     {
         var before = Book.Filter;
-        Book.Filter = text ?? "";
+        var now = (text ?? "").ReplaceLineEndings("\n");
+        if (now == before) return; // a browser may report the same text twice; the reading goes on
+        // The field takes several lines, so that a pasted recipe keeps them; a single new one is the Enter key.
+        if (now.Length == before.Length + 1 && now.Count(letter => letter == '\n') > before.Count(letter => letter == '\n')) { await Enter(); return; }
+        Book.Filter = now;
         var link = Link(Book.Filter);
         if (link is not null && link == Link(before)) return; // a keyboard may add a space after a paste; the reading goes on
         Book.StopReading();
         // A phone's keyboard pastes without a paste event, so a link that arrives in one piece counts as pasted.
-        if (link is not null && Book.Filter.Length > before.Length + 8) await Book.Read(link);
+        if ((link is not null || Told(Book.Filter)) && Book.Filter.Length > before.Length + 8) await Book.Read(link ?? Book.Filter, link is null);
     }
 
-    // The + button writes a new recipe with the typed name; a link is read instead.
+    // The + button writes a new recipe with the typed name; a link or a text is read instead.
     private async Task New()
     {
         if (Link(Book.Filter) is { } link) { await Book.Read(link); return; }
+        if (Told(Book.Filter)) { await Book.Read(Book.Filter, told: true); return; }
         var draft = new RecipeDraft(GroceryBook.NewKey(), null, Clip(string.Join(' ', Book.Filter.Split(' ', StringSplitOptions.RemoveEmptyEntries)), 100), 4, "", "", "", "");
         Book.Filter = "";
         Book.KeepDraft(draft);
@@ -72,7 +77,7 @@ else
 
     // Enter goes on to what was found; without a match it does what + does.
     private Task Enter() =>
-        Link(Book.Filter) is not null ? New()
+        Link(Book.Filter) is not null || Told(Book.Filter) ? New()
         : string.IsNullOrWhiteSpace(Book.Filter) || Book.Recipes is null ? Task.CompletedTask
         : Waiting.Count > 0 ? Host.Focus($"gro-draft-{Waiting[0].Key}")
         : Found.Count > 0 ? Host.Focus(OpenerOf(Found[0])) : New();

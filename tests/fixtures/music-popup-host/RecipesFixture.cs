@@ -83,7 +83,21 @@ public static partial class GroceriesFixture
     static async Task<HttpResponseMessage?> ReadReply(HttpRequestMessage request, string path, JsonObject? body, CancellationToken token)
     {
         if (path != "/api/recipes/read") return null;
-        var link = (string)body!["link"]!;
+        if ((string?)body!["text"] is { } text)
+        {
+            await Task.Delay(700, token);
+            var found = text.Contains("tejszín");
+            return Json(new
+            {
+                reason = found ? null : text.Contains("Boldog") ? "none" : "unread", recipe = new
+                {
+                    title = found ? "Tejszínes penne" : "", portions = found ? 3 : 4, source = "", picture = "",
+                    ingredients = found ? Ingredients(("csirkemell", "500 g", "csíkokra vágva"), ("tejszín", "2 dl", ""), ("penne", "250 g", "")) : [],
+                    notes = found ? "Kisütjük a húst.\nÖsszeforgatjuk a tésztával." : text
+                }
+            });
+        }
+        var link = (string)body["link"]!;
         await Task.Delay(link.Contains("slow") ? 3000 : 700, token);
         lock (Gate)
         {

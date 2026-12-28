@@ -2,7 +2,7 @@
 import { text as t } from "./strings.js";
 import { clock, make, placeRangeTip } from "./movie-player-ui-dom.js";
 
-export function createPlayerSeek({ctx, root, button, chapterStrip, chaptersButton, seek, elapsed, remaining, tip, previewFrame,
+export function createPlayerSeek({ctx, root, button, chapterStrip, chaptersButton, seek, loaded, elapsed, remaining, tip, previewFrame,
     tipTime, chapterTrack, placeSubs, show, updatePlaybackOverlays, showShortcut}) {
     const {media, signal} = ctx;
     let dragging = false;
@@ -33,6 +33,13 @@ export function createPlayerSeek({ctx, root, button, chapterStrip, chaptersButto
         });
         chapterTrack.style.setProperty("--chapter-mask", stops.length ? `linear-gradient(90deg, ${stops.join(", ")})` : "none");
     }
+    // Where the film could play to without another byte (28 Dec 2026).
+    function loadedUntil(at) {
+        const parts = media.buffered;
+        for (let index = 0; index < (parts?.length ?? 0); index++)
+            if (parts.start(index) <= at + .5 && parts.end(index) > at) return parts.end(index);
+        return at;
+    }
     function paint() {
         const total = duration(), at = Number.isFinite(media.currentTime) ? media.currentTime : 0;
         seek.max = String(total || 1);
@@ -40,6 +47,12 @@ export function createPlayerSeek({ctx, root, button, chapterStrip, chaptersButto
         const fraction = total ? Math.min(1, (dragging ? Number(seek.value) : at) / total) : 0;
         seek.style.setProperty("--pct", (fraction * 100).toFixed(2) + "%");
         chapterTrack.style.setProperty("--pct", seek.style.getPropertyValue("--pct"));
+        const until = total ? Math.min(total, loadedUntil(at)) : 0, ahead = Math.floor(until - at);
+        for (const bar of [seek, chapterTrack]) bar.style.setProperty("--loaded", (total ? until / total * 100 : 0).toFixed(2) + "%");
+        // On a long film a minute is a sliver of the bar, so it stands there in figures too, until the rest is all here.
+        const text = total && !dragging && until < total - 1 ? t("{0} loaded", clock(ahead)) : "";
+        if (loaded.textContent !== text) loaded.textContent = text;
+        loaded.style.setProperty("--at", fraction.toFixed(4));
         paintChapters(total);
         const left = total ? Math.max(0, total - (dragging ? Number(seek.value) : at)) : 0;
         remaining.textContent = clock(left);

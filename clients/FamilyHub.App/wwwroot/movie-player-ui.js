@@ -104,8 +104,9 @@ export function buildPlayerUi(ctx) {
     const chapterTrack = make("span", "movie-chapter-track");
     chapterTrack.hidden = true;
     chapterTrack.setAttribute("aria-hidden", "true");
+    const loaded = make("span", "movie-ui-loaded");
     const seekWrap = make("div", "movie-seek-wrap");
-    seekWrap.append(chapterTrack, seek, tip);
+    seekWrap.append(chapterTrack, seek, loaded, tip);
     const seekRow = make("div", "movie-ui-seekrow");
     seekRow.append(elapsed, seekWrap, remaining);
 
@@ -166,7 +167,7 @@ export function buildPlayerUi(ctx) {
         notices.clearShortcutTimer();
         overlays.clearTimers();
     });
-    const seekUi = createPlayerSeek({ctx, root, button, chapterStrip, chaptersButton, seek, elapsed, remaining, tip, previewFrame,
+    const seekUi = createPlayerSeek({ctx, root, button, chapterStrip, chaptersButton, seek, loaded, elapsed, remaining, tip, previewFrame,
         tipTime, chapterTrack, placeSubs: captions.placeSubs, show, updatePlaybackOverlays, showShortcut});
     const {paint} = seekUi;
 
@@ -181,7 +182,7 @@ export function buildPlayerUi(ctx) {
     }],
         ["waiting", () => busy(true, media.readyState < 1 ? t("Loading") : t("Buffering"))],
         ["seeking", () => busy(true)], ["seeked", () => busy(false)], ["ended", () => { busy(false); sync(); }],
-        ["canplay", () => busy(false)], ["timeupdate", paint], ["durationchange", paint], ["loadedmetadata", paint]])
+        ["canplay", () => busy(false)], ["timeupdate", paint], ["progress", paint], ["durationchange", paint], ["loadedmetadata", paint]])
         media.addEventListener(type, run, { signal });
     for (const type of ["play", "playing", "pause", "seeking", "seeked", "ended"]) media.addEventListener(type, () => {
         updatePlaybackOverlays();

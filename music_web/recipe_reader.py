@@ -278,6 +278,18 @@ def read_page(text, url):
             "notes": clip("\n".join(steps), METHOD), "picture": picture_of(recipe, page, known, url)}
 
 
+def words_of(text):
+    """Everything a page says, for a recipe told without a list: its description, the text under a video, and its rows."""
+    page = Page(text)
+    under = re.search(r'"shortDescription":("(?:[^"\\]|\\.)*")', text)
+    try:
+        under = json.loads(under[1]) if under else ""
+    except ValueError:
+        under = ""
+    said = [page.meta.get("og:title") or page.title, under or page.meta.get("og:description") or page.meta.get("description") or "", *(text for _, text in page.rows)]
+    return "\n".join(part.strip() for part in said if part.strip())
+
+
 def link_of(text):
     """The web address in what someone pasted, without tracking marks, or None. Phones share "Look at this: https://…"."""
     match = re.search(r"https?://[^\s<>\"]+", text or "", re.I) or re.fullmatch(r"\s*((?:[\w-]+\.)+[a-z]{2,}(?:/[^\s<>\"]*)?)\s*", text or "", re.I)
@@ -304,8 +316,9 @@ def decode(data, content_type):
 
 
 def read_link(link, fetch=public_fetch.fetch):
-    """read_page of a link, with its address as source. Raises one of public_fetch.ERRORS when the page cannot be had."""
+    """read_page of a link, with its address as source, and the page's words. Raises one of public_fetch.ERRORS when the page cannot be had."""
     url, content_type, data = fetch(link, PAGE_BYTES)
     if "html" not in content_type.lower() and b"<html" not in data[:2048].lower():
         raise public_fetch.Refused("This link does not lead to a web page.")
-    return {**read_page(decode(data, content_type), url), "source": link}
+    page = decode(data, content_type)
+    return {**read_page(page, url), "source": link}, words_of(page)

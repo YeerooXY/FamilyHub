@@ -5205,7 +5205,6 @@
   <data name="Press again to discard" xml:space="preserve"><value>Nyomd meg újra az elvetéshez</value></data>
   <data name="Save recipe" xml:space="preserve"><value>Recept mentése</value></data>
   <data name="A recipe holds up to 60 ingredients." xml:space="preserve"><value>Egy receptben legfeljebb 60 hozzávaló lehet.</value></data>
-  <data name="This site does not let apps read its recipes. Type the ingredients in below." xml:space="preserve"><value>Ez az oldal nem engedi, hogy más alkalmazás beolvassa a receptjeit. Írd be lent a hozzávalókat.</value></data>
   <data name="No ingredients were found on this page. Type them in below." xml:space="preserve"><value>Ezen az oldalon nem találtunk hozzávalókat. Írd be őket lent.</value></data>
   <data name="This page does not exist any more. Check the link, or type the recipe in below." xml:space="preserve"><value>Ez az oldal már nem létezik. Ellenőrizd a linket, vagy írd be lent a receptet.</value></data>
   <data name="The page did not open. Check the link, or type the recipe in below." xml:space="preserve"><value>Az oldal nem nyílt meg. Ellenőrizd a linket, vagy írd be lent a receptet.</value></data>
@@ -5216,9 +5215,7 @@
   <data name="You have changes here that are not saved yet." xml:space="preserve"><value>Van itt módosításod, ami még nincs mentve.</value></data>
   <data name="Continue editing" xml:space="preserve"><value>Szerkesztés folytatása</value></data>
   <data name="for {0}" xml:space="preserve"><value>ennyire: {0}</value></data>
-  <data name="Paste a link or type a name" xml:space="preserve"><value>Link vagy recept neve</value></data>
   <data name="Reading the recipe..." xml:space="preserve"><value>Recept beolvasása...</value></data>
-  <data name="No recipes yet. Paste the link of a recipe page, or type a name and press +." xml:space="preserve"><value>Még nincs recept. Illeszd be egy recept linkjét, vagy írd be a nevét, és nyomd meg a + gombot.</value></data>
   <data name="No recipe with this name. Press + to add it." xml:space="preserve"><value>Nincs ilyen nevű recept. A + gombbal hozzáadhatod.</value></data>
   <data name="The prices could not be loaded" xml:space="preserve"><value>Az árak nem töltődtek be</value></data>
   <data name="No prices for these items" xml:space="preserve"><value>Ezekhez nincs ár</value></data>
@@ -5496,4 +5493,11 @@
   <data name="The favourites could not be changed. Try again." xml:space="preserve"><value>A kedvenceket nem sikerült módosítani. Próbáld újra.</value></data>
   <data name="That could not be saved. Try again." xml:space="preserve"><value>Ezt nem sikerült menteni. Próbáld újra.</value></data>
   <data name="The favourites are full. Remove one first." xml:space="preserve"><value>A kedvencek listája megtelt. Előbb vegyél ki egyet.</value></data>
+  <data name="Link, recipe text or a name" xml:space="preserve"><value>Link, recept szövege vagy név</value></data>
+  <data name="No recipes yet. Paste a link or the text of a recipe, or type a name and press +." xml:space="preserve"><value>Még nincs recept. Illeszd be egy recept linkjét vagy szövegét, vagy írd be a nevét, és nyomd meg a + gombot.</value></data>
+  <data name="This site does not let apps read its recipes. Go back and paste the recipe's text, or type it in below." xml:space="preserve"><value>Ez az oldal nem engedi, hogy más alkalmazás beolvassa a receptjeit. Lépj vissza, és illeszd be a recept szövegét, vagy írd be lent.</value></data>
+  <data name="The text could not be turned into a recipe just now. It is under Method; add the ingredients below." xml:space="preserve"><value>A szövegből most nem sikerült receptet készíteni. Az Elkészítés mezőben megtalálod; add hozzá lent a hozzávalókat.</value></data>
+  <data name="No recipe was found in this text. It is under Method; add the ingredients below." xml:space="preserve"><value>Ebben a szövegben nem találtunk receptet. Az Elkészítés mezőben megtalálod; add hozzá lent a hozzávalókat.</value></data>
+  <data name="The recipe could not be read. Try again." xml:space="preserve"><value>A receptet nem sikerült beolvasni. Próbáld újra.</value></data>
+  <data name="{0} loaded" xml:space="preserve"><value>{0} betöltve</value></data>
 </root>

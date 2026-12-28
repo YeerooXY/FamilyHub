@@ -47,8 +47,9 @@
 /* The add field and its button share one height. */
 /* The shared form rule (app-native-1.css) caps a form at 520px; this one lines up with the rows below it. */
 .gro-page .gro-add, .gro-page form.gro-add:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
-.gro-add input { flex:1; min-width:0; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md);
+.gro-add :is(input, textarea) { flex:1; min-width:0; max-width:none; min-height:var(--fh-target); padding:0 var(--fh-space-4); border:1px solid transparent; border-radius:var(--fh-radius-md);
     background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); }
+.gro-page .gro-add textarea { height:var(--fh-target); margin:0; line-height:calc(var(--fh-target) - 2px); white-space:nowrap; overflow:hidden; resize:none; }
 .gro-add button, .gro-primary { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-width:var(--fh-target); min-height:var(--fh-target); padding:0 var(--fh-space-4); border:0;
     border-radius:var(--fh-radius-md); background:var(--fh-accent); color:var(--fh-on-accent); font:inherit; font-weight:var(--fh-weight-medium); }
 .gro-add button { display:grid; place-items:center; padding:0; }

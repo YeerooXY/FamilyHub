@@ -36,6 +36,7 @@ PAGE = """<html><head><meta property="og:image" content="https://kep.hu/leves.pn
     "recipeIngredient": ["500 g sertéskaraj csíkokra vágva", "5 db tojás", "5 dl tej", "2 dl víz", "2 ek olaj a sütéshez", "só ízlés szerint"]})
 WEBSITES = {
     "https://pelda.hu/palacsinta": ("text/html; charset=utf-8", PAGE.encode()),
+    "https://pelda.hu/video": ("text/html", '<html><head><title>Video</title></head><body><script>var data = {"shortDescription":"A csirk\\u00e9s t\\u00e9szta\\nf\\u00e9l kil\\u00f3 h\\u00fas"};</script></body></html>'.encode()),
     "https://pelda.hu/hirek": ("text/html", b"<html><head><title>Hirek</title></head><body><p>Semmi</p></body></html>"),
     "https://pelda.hu/film.mp4": ("video/mp4", b"\0\0\0\x18ftyp"),
     "https://kep.hu/leves.png": ("image/png", png(1600, 1200)),
@@ -52,8 +53,20 @@ def fake_site(url, limit, accept="text/html", seconds=15):
     return (url, *WEBSITES[url])
 
 
+TOLD = {"title": "Csirkés tészta", "portions": 0, "steps": ["Kisütjük a  húst.", "", "Összeforgatjuk."], "ingredients": [
+    {"name": "csirkemell", "amount": "500 g", "note": "csíkokra vágva"}, {"name": "olaj", "amount": "kevés", "note": ""}, {"name": "", "amount": "2", "note": ""}, {"name": "tejszín", "amount": "2 dl", "note": ""}]}
+
+
+def fake_helper(text):
+    if "csirkés" in text:
+        return json.dumps(TOLD)
+    if "lemerült" in text:
+        raise ConnectionRefusedError
+    return "limit" if "zavaros" in text else json.dumps({"title": "", "portions": 0, "ingredients": [], "steps": []})
+
+
 class RecipeTests(Base):
-    extra = {"FAMILY_PROFILES": True, "GROCERY_PRICE_FETCH": fake_fetch, "GROCERY_PRICE_PAUSE": 0, "RECIPE_FETCH": fake_site}
+    extra = {"FAMILY_PROFILES": True, "GROCERY_PRICE_FETCH": fake_fetch, "GROCERY_PRICE_PAUSE": 0, "RECIPE_FETCH": fake_site, "RECIPE_HELPER": fake_helper}
     selected = test_wordle.DailyWordTests.selected
     put, choose = PriceRouteTests.put, PriceRouteTests.choose
 
@@ -94,6 +107,22 @@ class RecipeTests(Base):
                 self.assertEqual((answer["reason"], answer["recipe"]["title"], answer["recipe"]["ingredients"], answer["recipe"]["source"], answer["recipe"]["picture"]), (reason, title, [], link, ""))
         for link in ("krumplileves", "", None, 5):
             self.assertEqual(self.post(a, token, f"{RECIPES}/read", json={"link": link}).status_code, 400, link)
+
+    def test_a_recipe_told_without_a_list(self):
+        a, token = self.selected("sample-a")
+        read = lambda **sent: self.post(a, token, f"{RECIPES}/read", json=sent)
+        lines = [{"name": "csirkemell", "amount": "500 g", "note": "csíkokra vágva"}, {"name": "olaj", "amount": "", "note": "kevés"}, {"name": "tejszín", "amount": "2 dl", "note": ""}]
+        answer = read(text="A tegnapi csirkés tészta\nfél kiló csirkemell, tejszín").json
+        self.assertEqual((answer["reason"], answer["recipe"]), (None, {"title": "Csirkés tészta", "portions": 4, "ingredients": lines, "notes": "Kisütjük a húst.\nÖsszeforgatjuk.", "source": "", "picture": ""}))
+        self.assertEqual(self.post(a, token, RECIPES, json=answer["recipe"]).status_code, 201)
+        page = read(link="https://pelda.hu/video").json
+        self.assertEqual((page["reason"], page["recipe"]["ingredients"], page["recipe"]["source"]), (None, lines, "https://pelda.hu/video"), "the text under a video")
+        for text, reason in (("Boldog új évet mindenkinek!\nHolnap találkozunk.", "none"), ("Paprikás\nlemerült", "unread"), ("Paprikás\nzavaros", "unread")):
+            answer = read(text=text).json
+            self.assertEqual((answer["reason"], answer["recipe"]["notes"], answer["recipe"]["ingredients"]), (reason, text, []), "nothing that was pasted is lost")
+        self.assertEqual(read(text="Ezt nézd meg! https://pelda.hu/palacsinta").json["recipe"]["title"], "Karajos palacsinta", "a shared link with words around it")
+        for text in ("", " ", 5, "x" * 12001):
+            self.assertEqual(read(text=text).status_code, 400)
 
     def test_typed_lines_are_read_like_a_page(self):
         a, token = self.selected("sample-a")
