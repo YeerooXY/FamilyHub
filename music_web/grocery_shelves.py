@@ -8,16 +8,17 @@ from .grocery_groups import GROUPS, guess_group
 
 # Shelf, the shopping list's aisle for what is bought there, and its tracker groups, the everyday ones first.
 SHELVES = {id: (aisle, [int(number) for number in groups.split()]) for id, aisle, groups in (
-    ("fruit", "produce", "31 28 32 33 29 30"),
-    ("vegetables", "produce", "34 41 40 35 38 36 39 97 45 43 37 44 42"),
-    ("dairy", "dairy", "1 14 12 6 105 7 9 2 84 3 81 106 8 114 82 11 5 116 113 108 109 110 10 107 111 112 115 13 4 63 68 69 70 71 72 73 74 75 76 77 117 78 83"),
-    ("bakery", "bakery", "46 94 47 48 49 79"),
-    ("meat", "meat", "18 85 17 19 27 23 16 86 21 20 15 119 118 64 87 26 24 25 88 90 89 22 92 93 91"),
-    ("pantry", "pantry", "50 95 52 54 51 101 56 57 120 102 58 96 122 104 103 100 55 53 80 99 121"),
-    ("frozen", "frozen", "60 59 98"),
-    ("drinks", "drinks", "67 61 62"),
-    ("household", "household", "126 127 134 131 128 133 137 135 130 132 136 129"),
-    ("care", "household", "145 143 141 138 147 139 153 151 152 149 154 155 156 157 158 159 160 140 146 148"),
+    ("fruit", "produce", "31 28 32 33 29 1012 1006 1010 1004 30 1013 1014 1011 1017 1046 1047 1036 1037 1038 1039 1040 1041 1042 1043 1044 1045 1048 1054 1055"),
+    ("vegetables", "produce", "34 41 40 35 38 36 39 1002 1007 1001 1003 1005 1018 1008 97 45 43 37 44 1016 1009 1015 1019 1020 1021 1022 1023 1024 1025 1026 1027 1028 1029 1030 1031 1032 1033 1034 1035 1049 1050 1051 1052 1053 42 1101"),
+    ("dairy", "dairy", "1 14 12 6 105 7 9 2 84 3 81 106 8 114 82 11 5 116 113 108 109 110 10 107 111 112 115 13 4 63 68 1103 69 70 71 72 73 74 75 76 77 117 78 83"),
+    ("bakery", "bakery", "46 94 47 48 49 1104 79"),
+    ("meat", "meat", "18 85 17 19 27 23 16 86 21 20 15 119 118 64 87 26 24 25 88 90 89 22 92 93 91 1102 1121"),
+    ("pantry", "pantry", "50 95 52 54 51 101 56 57 120 102 58 96 122 104 103 100 55 53 1105 1114 1115 1116 1119 80 99 121 1999"),
+    ("frozen", "frozen", "60 59 1106 98 1107"),
+    ("snacks", "pantry", "1108 1109"),
+    ("drinks", "drinks", "67 61 62 1110 1111 1112 1113"),
+    ("household", "household", "126 127 134 131 128 133 137 135 130 132 136 129 1118 1117"),
+    ("care", "household", "145 143 141 138 147 139 153 151 152 149 154 155 156 157 158 159 160 140 146 148 1120"),
     ("baby", "other", "161 162 125 123 124 142 144 150 163"),
 )}
 SHELF_OF = {group: shelf for shelf, (_, groups) in SHELVES.items() for group in groups}
@@ -96,6 +97,28 @@ KINDS = {int(number): {"en": en, "hu": hu} for number, en, hu in (line.split("|"
 161|nappies|nadrágpelenka
 162|nappy pants|bugyipelenka
 163|baby powder|hintőpor
+1101|more fruit and vegetables|más zöldség és gyümölcs
+1102|cold cuts and sausages|felvágottak és kolbászok
+1103|more dairy|más tejtermékek
+1104|pastries|péksütemények
+1105|ready meals|készételek
+1106|pizza and frozen snacks|pizza és fagyasztott falatok
+1107|more frozen food|más fagyasztott ételek
+1108|sweets and biscuits|édességek és kekszek
+1109|crisps and nuts|chipsek és magvak
+1110|soft drinks|üdítők
+1111|beer and cider|sör és cider
+1112|wine and sparkling wine|bor és pezsgő
+1113|spirits|tömény italok
+1114|sauces and spices|szószok és fűszerek
+1115|tins and jars|konzervek és befőttek
+1116|cereals and spreads|gabonapelyhek és krémek
+1117|pet food|állateledel
+1118|more household items|más háztartási áruk
+1119|baking and more|sütés és egyebek
+1120|more body care|más testápolás
+1121|more meat and fish|más hús és hal
+1999|other products|egyéb termékek
 """.strip().splitlines())}
 KINDS.update({id: group.label() for id, group in GROUPS.items()})
 WORDS = {id: [fold(text) for text in (label["en"], label["hu"], *(GROUPS[id].names if id in GROUPS else ()))] for id, label in KINDS.items()}
@@ -170,6 +193,9 @@ def short_name(product):
 def view(product):
     """A product as the app shows it: what one press of + adds, and its price. The price of a unit stays out where it says
     nothing, such as one sheet of paper or a litre that is the whole pack."""
+    if product["price"] is None:
+        return {"id": product["id"], "name": short_name(product), "price": None, "was": None, "unit_price": None, "unit": product["unit"],
+                "step": step(product) if product["loose"] else 0, "size": "", "picture": False}
     share = step(product) / 1000 if product["loose"] else 1
     size = format_amount(step(product), "g") if product["loose"] else pack_text(product)
     unit_price = round(product["unit_price"], 1)
@@ -179,7 +205,8 @@ def view(product):
         alone = True
     return {"id": product["id"], "name": short_name(product), "price": round(product["price"] * share), "was": round(product["was"] * share) if product["was"] else None,
             "unit_price": None if alone else unit_price, "unit": product["unit"], "step": step(product) if product["loose"] else 0,
-            "size": "" if product["unit"] == "db" and not 1 < product["pack"] < 200 else size, "picture": bool(product["picture"])}
+            "size": "" if product["unit"] == "db" and not 1 < product["pack"] < 200 else size, "picture": bool(product["picture"]),
+            **{key: product[key] for key in ("with", "until", "seen", "family") if product.get(key)}}
 
 
 def by_kind(products):

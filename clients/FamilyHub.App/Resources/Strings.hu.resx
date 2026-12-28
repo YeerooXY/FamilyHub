@@ -14,6 +14,7 @@
   <data name="1 GB" xml:space="preserve"><value>1 GB</value></data>
   <data name="1 day" xml:space="preserve"><value>1 nap</value></data>
   <data name="1 hour" xml:space="preserve"><value>1 óra</value></data>
+  <data name="1 kg" xml:space="preserve"><value>1 kg</value></data>
   <data name="1-minute load average" xml:space="preserve"><value>1 perces átlagterhelés</value></data>
   <data name="10 GB" xml:space="preserve"><value>10 GB</value></data>
   <data name="3 GB" xml:space="preserve"><value>3 GB</value></data>
@@ -26,8 +27,39 @@
   <data name="A file could not be uploaded. Try again." xml:space="preserve"><value>Egy fájlt nem sikerült feltölteni. Próbáld újra.</value></data>
   <data name="A new daily puzzle is ready." xml:space="preserve"><value>Elérhető az új napi feladvány.</value></data>
   <data name="A profile with this name already exists." xml:space="preserve"><value>Már létezik profil ezzel a névvel.</value></data>
+  <data name="A shop's scales printed this code for one bag. Search for the product by its name." xml:space="preserve"><value>Ezt a kódot egy bolti mérleg nyomtatta egyetlen zacskóhoz. Keresd a terméket a neve szerint.</value></data>
   <data name="A solid guess: it left few words, or no other word would have done much better." xml:space="preserve"><value>Jó tipp: kevés szót hagyott, vagy más szó sem lett volna sokkal jobb.</value></data>
   <data name="A strong opening word. It tests common letters in useful places." xml:space="preserve"><value>Erős kezdőszó. Gyakori betűket próbál ki hasznos helyeken.</value></data>
+  <data name="Close the price" xml:space="preserve"><value>Az ár bezárása</value></data>
+  <data name="Close the scanner" xml:space="preserve"><value>A beolvasó bezárása</value></data>
+  <data name="Each" xml:space="preserve"><value>Darab</value></data>
+  <data name="Enter a price" xml:space="preserve"><value>Ár beírása</value></data>
+  <data name="Enter a price at {0}" xml:space="preserve"><value>Ár beírása, {0}</value></data>
+  <data name="Enter the price in forints." xml:space="preserve"><value>Írd be az árat forintban.</value></data>
+  <data name="Enter the product's name." xml:space="preserve"><value>Írd be a termék nevét.</value></data>
+  <data name="Enter the weight of the pack in grams." xml:space="preserve"><value>Írd be a csomag súlyát grammban.</value></data>
+  <data name="FamilyHub may not use the camera. Allow it in the device's settings, or type the number." xml:space="preserve"><value>A FamilyHub nem használhatja a kamerát. Engedélyezd a készülék beállításaiban, vagy írd be a számot.</value></data>
+  <data name="Find this product" xml:space="preserve"><value>Termék keresése</value></data>
+  <data name="Hold the barcode inside the frame." xml:space="preserve"><value>Tartsd a vonalkódot a kereten belül.</value></data>
+  <data name="Loading your cards..." xml:space="preserve"><value>Kártyák betöltése...</value></data>
+  <data name="Looking for the product..." xml:space="preserve"><value>A termék keresése...</value></data>
+  <data name="No price yet" xml:space="preserve"><value>Még nincs ár</value></data>
+  <data name="Number under the barcode" xml:space="preserve"><value>A vonalkód alatti szám</value></data>
+  <data name="Open the product" xml:space="preserve"><value>Termék megnyitása</value></data>
+  <data name="Price" xml:space="preserve"><value>Ár</value></data>
+  <data name="Prices and photos from Árfigyelő and {1}'s website, {0}" xml:space="preserve"><value>Árak és képek: Árfigyelő és a(z) {1} honlapja, {0}</value></data>
+  <data name="Prices for 1 kg" xml:space="preserve"><value>Árak 1 kg-ra</value></data>
+  <data name="Remove this price" xml:space="preserve"><value>Ár törlése</value></data>
+  <data name="Report a wrong price" xml:space="preserve"><value>Hibás ár jelzése</value></data>
+  <data name="Save the price" xml:space="preserve"><value>Ár mentése</value></data>
+  <data name="Save the product" xml:space="preserve"><value>Termék mentése</value></data>
+  <data name="Scan a barcode" xml:space="preserve"><value>Vonalkód beolvasása</value></data>
+  <data name="Scan again" xml:space="preserve"><value>Újraolvasás</value></data>
+  <data name="Scan another" xml:space="preserve"><value>Új beolvasás</value></data>
+  <data name="Search by name" xml:space="preserve"><value>Keresés név szerint</value></data>
+  <data name="Starting the camera..." xml:space="preserve"><value>A kamera indítása...</value></data>
+  <data name="Sweets and snacks" xml:space="preserve"><value>Édesség és nassolnivaló</value></data>
+  <data name="That is not a barcode's number. Check its digits." xml:space="preserve"><value>Ez nem egy vonalkód száma. Ellenőrizd a számjegyeket.</value></data>
   <data name="The answer was within reach, and this guess was not it." xml:space="preserve"><value>A megoldás karnyújtásnyira volt, de ez a tipp nem az volt.</value></data>
   <data name="About {0} GB per hour" xml:space="preserve"><value>Kb. {0} GB óránként</value></data>
   <data name="About {0} left" xml:space="preserve"><value>Kb. {0} van hátra</value></data>
@@ -60,6 +92,15 @@
   <data name="All playlists" xml:space="preserve"><value>Összes lejátszási lista</value></data>
   <data name="All time" xml:space="preserve"><value>Minden időszak</value></data>
   <data name="Almost done" xml:space="preserve"><value>Hamarosan kész</value></data>
+  <data name="The camera could not start. Type the number." xml:space="preserve"><value>A kamera nem indult el. Írd be a számot.</value></data>
+  <data name="The card could not be saved. Try again." xml:space="preserve"><value>A kártyát nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The price at {0} is removed" xml:space="preserve"><value>Az ár törölve, {0}</value></data>
+  <data name="The price at {0} is saved" xml:space="preserve"><value>Az ár mentve, {0}</value></data>
+  <data name="The price could not be removed. Try again." xml:space="preserve"><value>Az árat nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="The price could not be saved. Try again." xml:space="preserve"><value>Az árat nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The price is for" xml:space="preserve"><value>Az ár erre vonatkozik</value></data>
+  <data name="The product could not be looked up. Check the connection and try again." xml:space="preserve"><value>A terméket nem sikerült megkeresni. Ellenőrizd a kapcsolatot, és próbáld újra.</value></data>
+  <data name="This device has no camera to use. Type the number." xml:space="preserve"><value>Ezen a készüléken nincs használható kamera. Írd be a számot.</value></data>
   <data name="This guess left very few words: at most 6% of those still possible." xml:space="preserve"><value>Ez a tipp nagyon kevés szót hagyott meg: a még lehetségesek legfeljebb 6%-át.</value></data>
   <data name="Alphabetical" xml:space="preserve"><value>Ábécésorrend</value></data>
   <data name="Already guessed." xml:space="preserve"><value>Ezt már tippelted.</value></data>
@@ -423,6 +464,16 @@
   <data name="Family" xml:space="preserve"><value>Család</value></data>
   <data name="Family activity" xml:space="preserve"><value>Családi tevékenység</value></data>
   <data name="Family and private folders" xml:space="preserve"><value>Családi és saját mappák</value></data>
+  <data name="This product is new here. What is it called?" xml:space="preserve"><value>Ez a termék még új itt. Mi a neve?</value></data>
+  <data name="Weight of the pack" xml:space="preserve"><value>A csomag súlya</value></data>
+  <data name="Which price is wrong?" xml:space="preserve"><value>Melyik ár hibás?</value></data>
+  <data name="Your cards could not be loaded." xml:space="preserve"><value>A kártyákat nem sikerült betölteni.</value></data>
+  <data name="Your loyalty cards" xml:space="preserve"><value>Hűségkártyáid</value></data>
+  <data name="entered on {0}" xml:space="preserve"><value>beírva: {0}</value></data>
+  <data name="seen on {0}" xml:space="preserve"><value>utoljára látva: {0}</value></data>
+  <data name="until {0}" xml:space="preserve"><value>{0}-ig</value></data>
+  <data name="with {0}" xml:space="preserve"><value>{0} kedvezménnyel</value></data>
+  <data name="{0} at {1}" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="{0}, not in your library" xml:space="preserve"><value>{0}, nincs a könyvtáradban</value></data>
   <data name="Find" xml:space="preserve"><value>Keresés</value></data>
   <data name="Because you watched {0}" xml:space="preserve"><value>Mert láttad: {0}</value></data>

@@ -359,6 +359,7 @@ public partial class MainPage : ContentPage
             settings.AllowFileAccess = false;
             settings.AllowContentAccess = false;
             settings.MixedContentMode = Android.Webkit.MixedContentHandling.NeverAllow;
+            if (OperatingSystem.IsAndroidVersionAtLeast(26) && args.WebView.WebChromeClient is { } client) args.WebView.SetWebChromeClient(new CameraChromeClient(client));
         };
 #endif
 #if WINDOWS

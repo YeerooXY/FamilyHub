@@ -17,7 +17,7 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Find the shops near you, to show their products and what your shopping list costs there.</string>
     <key>NSCameraUsageDescription</key>
-    <string>Take a photo to keep with a personal record.</string>
+    <string>Scan the barcode of a product, or take a photo to keep with a personal record.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Connect to your treadmill, heart rate strap or watch to show speed and heart rate during a workout.</string>
     <key>LSRequiresIPhoneOS</key>

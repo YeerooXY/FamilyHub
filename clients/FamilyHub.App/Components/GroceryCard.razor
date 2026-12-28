@@ -5,7 +5,8 @@
 <li class="gro-good">
     <button id="@Id" type="button" class="gro-good-open" @onclick="() => Host.OpenGood(Good, Id)">
         <GroceryPhoto Product="@Good.Id" Has="Good.Picture" />
-        <span class="gro-good-price">@Forints(Good.Price)@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }</span>
+        <span class="gro-good-price" data-none="@(Good.Price is null ? "true" : null)">@(Good.Price is { } price ? Forints(price) : L["No price"].Value)@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }</span>
+        @if (Good.With is { } card) { <span class="gro-good-with">@L["with {0}", card]</span> }
         <span class="gro-good-name">@Good.Name</span>
         @if (Details(Good) is { Length: > 0 } details) { <span class="gro-good-size">@details</span> }
     </button>

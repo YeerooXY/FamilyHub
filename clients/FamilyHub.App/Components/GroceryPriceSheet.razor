@@ -1,0 +1,116 @@
+@using System.Globalization
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.GroceryPriceModels
+@using static FamilyHub.App.Components.GroceryShopModels
+@* What someone saw on the shelf (28 Dec 2026): a price where a shop has none, or in place of a wrong one. *@
+
+<dialog id="gro-price-sheet" class="popup-panel animated-dialog popup-centered gro-sheet gro-place-sheet" aria-labelledby="gro-price-title" data-return-focus="@opener">
+    <div class="dialog-heading">
+        <h2 id="gro-price-title" tabindex="-1">@(shop is null ? L["Which price is wrong?"].Value : L["{0} at {1}", Good.Name, ShopName(shop.Shop)].Value)</h2>
+        <button type="button" id="gro-price-close" aria-label="@L["Close the price"].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    @if (shop is null)
+    {
+        @foreach (var offer in Offers.Where(offer => offer.Price is not null))
+        {
+            <button @key="offer.Shop" id="@($"gro-wrong-{offer.Shop}")" type="button" class="gro-pick" @onclick="() => Choose(offer)"><span class="gro-lines">@ShopName(offer.Shop)</span><span class="gro-price">@Forints(offer.Price!.Value)</span></button>
+        }
+    }
+    else
+    {
+        <form class="gro-sheet-form gro-price-form" @onsubmit="Save" @onsubmit:preventDefault>
+            <label for="gro-price-value">@L["Price"]</label>
+            <div class="gro-price-field"><input id="gro-price-value" inputmode="numeric" @bind="price" @bind:event="oninput" @bind:after="Clear" maxlength="9" autocomplete="off" enterkeyhint="done" aria-describedby="gro-price-problem" /><span aria-hidden="true">Ft</span></div>
+            @if (Fresh)
+            {
+                <div class="gro-per" role="group" aria-label="@L["The price is for"].Value">
+                    @foreach (var (id, label) in new[] { ("kg", "1 kg"), ("each", L["Each"].Value), ("pack", L["Pack"].Value) })
+                    {
+                        <button @key="id" id="@($"gro-per-{id}")" type="button" aria-pressed="@(per == id ? "true" : "false")" @onclick="() => per = id">@label</button>
+                    }
+                </div>
+                @if (per == "pack")
+                {
+                    <label for="gro-price-grams">@L["Weight of the pack"]</label>
+                    <div class="gro-price-field"><input id="gro-price-grams" inputmode="numeric" @bind="grams" @bind:event="oninput" @bind:after="Clear" maxlength="5" autocomplete="off" enterkeyhint="done" /><span aria-hidden="true">g</span></div>
+                }
+            }
+            <p id="gro-price-problem" class="gro-problem" role="alert">@problem</p>
+            <button id="gro-price-save" type="submit" class="gro-primary gro-wide" aria-disabled="@(busy ? "true" : null)">@if (busy) { <span class="fh-spinner" aria-hidden="true"></span> }<span>@L["Save the price"]</span></button>
+            @if (shop.Family) { <button id="gro-price-forget" type="button" class="gro-quiet gro-danger" aria-disabled="@(busy ? "true" : null)" @onclick="Forget">@L["Remove this price"]</button> }
+        </form>
+    }
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public Good Good { get; set; } = default!;
+    [Parameter, EditorRequired] public GoodOffer[] Offers { get; set; } = [];
+    [Parameter] public bool Fresh { get; set; }
+    [Parameter, EditorRequired] public Func<Task> Saved { get; set; } = default!;
+
+    private GoodOffer? shop;
+    private string opener = "gro-good-title", price = "", grams = "", per = "kg", problem = "";
+    private bool busy;
+
+    private string ShopName(string id) => Host.Shops?.FirstOrDefault(entry => entry.Id == id)?.Chain ?? "";
+
+    // For one shop, or for whichever of them is wrong.
+    public async Task Open(string from, GoodOffer? offer = null)
+    {
+        var priced = Offers.Where(entry => entry.Price is not null).ToArray();
+        opener = from;
+        Start(offer ?? (priced.Length == 1 ? priced[0] : null));
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "gro-price-sheet", shop is null ? $"gro-wrong-{priced[0].Shop}" : "gro-price-value", from);
+    }
+
+    private void Start(GoodOffer? offer) => (shop, price, grams, per, problem) = (offer, "", "", offer is { Unit.Length: > 0 } ? "each" : "kg", "");
+
+    private async Task Choose(GoodOffer offer)
+    {
+        Start(offer);
+        StateHasChanged();
+        await Task.Yield();
+        await Host.Focus("gro-price-value");
+    }
+
+    // "1 299", "1.299" and "1299 Ft" are all 1299.
+    private static int Number(string text) =>
+        int.TryParse(new string([.. text.Where(char.IsAsciiDigit)]), NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0;
+
+    private async Task Save()
+    {
+        if (busy) return;
+        int value = Number(price), weight = Number(grams);
+        if (value is < 1 or > 500_000) { await Refuse(L["Enter the price in forints."].Value, "gro-price-value"); return; }
+        if (Fresh && per == "pack" && weight is < 5 or > 50_000) { await Refuse(L["Enter the weight of the pack in grams."].Value, "gro-price-grams"); return; }
+        await Run(() => Host.EnterPrice(Good.Id, shop!.Shop, value, Fresh ? per : "", Fresh && per == "pack" ? weight : null), L["The price at {0} is saved", ShopName(shop!.Shop)].Value);
+    }
+
+    private Task Forget() => busy ? Task.CompletedTask : Run(() => Host.ForgetPrice(Good.Id, shop!.Shop), L["The price at {0} is removed", ShopName(shop!.Shop)].Value);
+
+    private void Clear() => problem = "";
+
+    private async Task Refuse(string why, string field)
+    {
+        problem = why;
+        StateHasChanged();
+        await Host.Focus(field);
+    }
+
+    private async Task Run(Func<Task<string?>> work, string done)
+    {
+        (busy, problem) = (true, "");
+        StateHasChanged();
+        problem = await work() ?? "";
+        busy = false;
+        StateHasChanged();
+        if (problem.Length > 0) return;
+        await Saved();
+        // "Enter a price" leaves its row with the new price, so the page's title takes the focus then.
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-price-sheet", opener.StartsWith("gro-enter-", StringComparison.Ordinal) ? "gro-good-title" : opener);
+        Host.Announce(done);
+    }
+}

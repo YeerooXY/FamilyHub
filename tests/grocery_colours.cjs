@@ -88,6 +88,10 @@ async function check(name, engine, options) {
         await page.locator('.gro-take').first().click();
         await see('shopping');
 
+        // The device keeps a trip and sends it again, also after the reset: this part starts without one.
+        await page.evaluate(() => localStorage.clear());
+        await page.goto('about:blank');
+        await page.waitForTimeout(500);
         await page.request.post(origin + '/fixture/groceries/shops');
         await page.goto(origin);
         await page.getByRole('button', {name: /^Groceries\b/}).click();

@@ -209,7 +209,7 @@ public partial class GroceriesView
         if (goods is not null) Announce(goods.Products.Length == 0 ? L["Nothing found at {0}", shop.Chain].Value : L["{0} products at {1}", goods.Products.Length, shop.Chain].Value);
     }
 
-    public Task<GoodResponse?> LoadGood(string id) => Load<GoodResponse>($"/api/groceries/products/{Uri.EscapeDataString(id)}{ShopsQuery}");
+    public Task<GoodResponse?> LoadGood(string id) => Load<GoodResponse>($"/api/groceries/products/{Uri.EscapeDataString(id)}{ShopsQuery}{(ShopsQuery.Length > 0 ? "&" : "?")}at={Uri.EscapeDataString(Shop?.Id ?? "")}");
 
     public Task<FoodFacts?> LoadNutrition(string id) => Load<FoodFacts>($"/api/groceries/products/{Uri.EscapeDataString(id)}/nutrition");
 

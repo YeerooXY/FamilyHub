@@ -3,7 +3,7 @@ import time
 import unittest
 
 from music_web.grocery_groups import GROUPS, guess_group
-from music_web.grocery_prices import DAY, KEEP, MAX_AGE, cost, leaf_categories, match, plan, read_branch, read_product, tidy, wanted
+from music_web.grocery_prices import DAY, KEEP, cost, last_night, leaf_categories, match, plan, read_branch, read_product, tidy, wanted
 from tests import test_wordle
 from tests.test_music_web import Base
 
@@ -246,13 +246,13 @@ class PriceRouteTests(Base):
 
     def test_a_smaller_list_is_saved_when_it_is_still_a_list(self):
         store, refresher = self.app.extensions["grocery_prices"]
-        rows = [(f"p{n}", 1, "x", "x", 1.0, "l", 0, 100.0, 100.0, "", None) for n in range(90)]
+        rows = [(f"p{n}", 1, "x", "x", 1.0, "l", 0, 100.0, 100.0, "", None, None) for n in range(90)]
         refresher.keep(LIDL, rows)
         refresher.keep(LIDL, rows[:40])
         self.assertEqual((store.held(LIDL)[0], refresher.later), (40, {}))
         refresher.keep(LIDL, rows[:10])
         self.assertEqual((store.held(LIDL)[0], list(refresher.later)), (40, [LIDL]), "a quarter of a list is a gap")
-        self.assertLess(MAX_AGE, DAY)
+        self.assertTrue(0 <= time.time() - last_night() < 25 * 3600)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,58 @@
+/* Loyalty prices, prices the family enters, loyalty cards and the barcode scanner (28 Dec 2026, docs/plans/groceries). */
+.gro-good-price[data-none] { color:var(--fh-muted); font-size:var(--fh-text-md); font-weight:var(--fh-weight-regular); }
+.gro-good-with { font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.gro-table th small { display:block; margin-top:1px; color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-link { min-height:var(--fh-target); margin-right:calc(-1 * var(--fh-space-2)); padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium);
+    text-decoration:underline; text-decoration-color:var(--fh-faint); text-underline-offset:4px; }
+.gro-table tr:has(.gro-link) > * { padding-block:0; }
+.gro-wrong { justify-self:start; margin:0 0 0 calc(-1 * var(--fh-space-2)); color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-page .gro-link:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+.workspace > main .gro-page.gro-page .gro-link:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 18%, transparent); }
+
+.gro-price-form { padding-top:var(--fh-space-2); }
+.gro-price-field { position:relative; display:grid; }
+.gro-sheet .gro-price-field input { padding-right:var(--fh-space-7); font-size:var(--fh-text-lead); font-variant-numeric:tabular-nums; }
+.gro-price-field span { position:absolute; right:var(--fh-space-3); top:50%; translate:0 -50%; color:var(--fh-muted); pointer-events:none; }
+.gro-per { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--fh-space-2); margin-block:var(--fh-space-2); }
+.gro-per button { min-height:var(--fh-target); padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised-2); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); }
+.gro-sheet .gro-per button[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
+.gro-sheet .gro-pick { justify-content:space-between; }
+
+/* The cards someone has. */
+.gro-loyalty { display:grid; justify-items:start; gap:var(--fh-space-3); }
+.gro-loyalty-cards { display:grid; width:100%; max-width:520px; margin:0; padding:0; list-style:none; }
+.gro-page label.gro-card-switch { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-4); min-height:64px; border-bottom:1px solid var(--fh-line); cursor:pointer; }
+.gro-loyalty-cards li:last-child .gro-card-switch { border-bottom:0; }
+.gro-card-switch span { display:grid; gap:1px; }
+.gro-card-switch b { color:var(--fh-ink); font-size:var(--fh-text-lead); font-weight:var(--fh-weight-medium); }
+.gro-card-switch small { color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-page .gro-card-switch input { position:relative; flex:none; appearance:none; width:48px; min-width:0; max-width:none; height:28px; min-height:0; margin:0; padding:0; border:0; border-radius:var(--fh-radius-lg); background:color-mix(in srgb, var(--fh-ink) 22%, transparent); cursor:pointer; }
+.gro-card-switch input::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--fh-ink); transition:translate var(--fh-medium) var(--fh-ease); }
+.gro-page .gro-card-switch input:checked { background:var(--fh-accent); }
+.gro-card-switch input:checked::after { translate:20px 0; background:var(--fh-on-accent); }
+.gro-page .gro-card-switch input:focus-visible { outline:none; scale:1.06; box-shadow:0 0 18px color-mix(in srgb, var(--fh-accent) 65%, transparent); }
+
+/* The scanner: the camera's picture with a frame, below it the number for a code that will not read. */
+.gro-camera { position:relative; display:grid; place-items:center; overflow:hidden; height:min(380px, 48dvh); border-radius:var(--fh-radius-lg); background:var(--fh-photo-ink); }
+.gro-camera[hidden] { display:none; }
+.gro-camera > * { grid-area:1 / 1; }
+.gro-camera video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.gro-camera-frame { position:relative; width:min(84%, 420px); height:min(50%, 190px); border-radius:var(--fh-radius-lg); box-shadow:0 0 0 3px var(--fh-photo), 0 0 0 600px color-mix(in srgb, var(--fh-photo-ink) 45%, transparent); }
+.gro-camera .fh-spinner { position:relative; --fh-spinner-size:var(--fh-icon-lg, 28px); }
+.gro-scan[open] { row-gap:var(--fh-space-3); }
+.gro-scan .gro-hint { margin-block:var(--fh-space-3); }
+.gro-scan-good { display:grid; grid-template-columns:88px minmax(0, 1fr); align-items:center; gap:var(--fh-space-4); }
+.gro-scan-good h3 { margin:0; font-size:var(--fh-text-lead); font-weight:var(--fh-weight-medium); line-height:1.3; overflow-wrap:anywhere; }
+.gro-scan-good .gro-hint { margin:2px 0 0; }
+.gro-scan :is(h2, h3, .gro-wait):focus-visible { outline:none; background:none; box-shadow:none; scale:none; }
+.gro-scan-prices { margin:var(--fh-space-3) 0; padding:0; list-style:none; }
+.gro-scan-prices li { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:var(--fh-target); border-bottom:1px solid var(--fh-line); font-size:var(--fh-text-md); font-variant-numeric:tabular-nums; }
+.gro-scan-prices li:last-child { border-bottom:0; }
+.gro-scan-prices .gro-lines { padding:var(--fh-space-1) 0; }
+.gro-scan .gro-count-wide { max-width:none; }
+.gro-scan .gro-count-wide button:hover { background:color-mix(in srgb, var(--fh-on-accent) 8%, transparent); }
+.gro-scan .gro-count-wide button:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-on-accent) 20%, transparent); }
+.gro-scan > .gro-primary { margin-top:var(--fh-space-4); }
+.gro-scan > .gro-quiet, .gro-price-form > .gro-quiet { width:100%; }
+@media (max-height:480px) { .gro-camera { height:56dvh; } }
+@media (prefers-reduced-motion:reduce) { .gro-card-switch input::after { transition:none; } .gro-page .gro-card-switch input:focus-visible { scale:1; } }

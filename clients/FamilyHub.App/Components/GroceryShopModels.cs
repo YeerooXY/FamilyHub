@@ -8,18 +8,22 @@ namespace FamilyHub.App.Components;
 // (music_web/grocery_shop_routes.py) chooses what stands on a shelf; the app shows it and sends how many of a product are wanted.
 public static class GroceryShopModels
 {
-    // Price is for one press of +: a pack, or Step grams of something sold by weight. Was is the price before an offer.
+    // Price is for one press of +: a pack, or Step grams of something sold by weight; null when nobody knows it. Was is the price
+    // before an offer, With the loyalty card it takes, Until its last day, Seen when it was last read or entered (Family: by one of us).
     public sealed record Good(
-        string Id, string Name, int Price, int? Was, [property: JsonPropertyName("unit_price")] double? UnitPrice, string Unit, int Step, string Size, bool Picture,
-        string? Shelf = null, GroupLabel? Label = null);
+        string Id, string Name, int? Price, int? Was, [property: JsonPropertyName("unit_price")] double? UnitPrice, string Unit, int Step, string Size, bool Picture,
+        string? Shelf = null, GroupLabel? Label = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false);
 
     public sealed record Shelf(string Id, int Count, Good[] Products);
     public sealed record AisleTile(string Id, string? Picture);
     public sealed record ShopFront(Shop Shop, bool Fetching, bool Failed, AisleTile[] Aisles, Shelf[] Shelves);
     public sealed record Kind(int Id, GroupLabel Label);
     public sealed record AisleGoods(Shop Shop, bool Fetching, bool Failed, Good[] Products, Kind[]? Kinds = null);
-    public sealed record GoodOffer(string Shop, int Price, int? Was, [property: JsonPropertyName("unit_price")] double? UnitPrice);
-    public sealed record GoodResponse(Good Product, GoodOffer[] Offers);
+    public sealed record GoodOffer(string Shop, int? Price, int? Was = null, string? Unit = null, string? With = null, string? Until = null, long? Seen = null, bool Family = false);
+    public sealed record GoodResponse(Good Product, GoodOffer[] Offers, string? Per = null); // Per "kg": the offers are for a kilo
+    public sealed record LoyaltyCard(string Id, string Chain, bool On);
+    public sealed record CardsResponse(LoyaltyCard[] Cards);
+    public sealed record CodeResponse(Good? Product, bool Scales = false); // Scales: a shop printed the code for one weighed bag
     public sealed record CountResponse(long Revision, GroceryModels.Item? Item);
     public sealed record NearResponse(Shop[]? Near);
 
@@ -32,8 +36,19 @@ public static class GroceryShopModels
     public static readonly (string Id, string Label)[] Shelves =
     [
         ("usual", "Usual items"), ("basics", "Basics"), ("offers", "On offer"), ("fruit", "Fruit"), ("vegetables", "Vegetables"), ("dairy", "Dairy and eggs"), ("bakery", "Bakery"),
-        ("meat", "Meat and fish"), ("pantry", "Pantry"), ("frozen", "Frozen"), ("drinks", "Drinks"), ("household", "Household"), ("care", "Body care"), ("baby", "Baby")
+        ("meat", "Meat and fish"), ("pantry", "Pantry"), ("frozen", "Frozen"), ("snacks", "Sweets and snacks"), ("drinks", "Drinks"), ("household", "Household"), ("care", "Body care"), ("baby", "Baby")
     ];
+
+    // "with Lidl Plus", "until 31 December", "seen 28 December": what a price depends on.
+    public static string PriceNote(Microsoft.Extensions.Localization.IStringLocalizer words, bool hungarian, string? with, string? until, long? seen, bool family)
+    {
+        string Named(DateTime day) => day.ToString("M", GroceryModels.Words(hungarian)).TrimEnd('.');
+        var parts = new List<string>();
+        if (with is not null) parts.Add(words["with {0}", with].Value);
+        if (DateTime.TryParseExact(until, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last)) parts.Add(words["until {0}", Named(last)].Value);
+        if (seen is { } at) parts.Add(words[family ? "entered on {0}" : "seen on {0}", Named(DateTimeOffset.FromUnixTimeSeconds(at).LocalDateTime)].Value);
+        return string.Join(", ", parts);
+    }
 
     public static string ShelfLabel(string id) => Shelves.FirstOrDefault(shelf => shelf.Id == id).Label ?? "Shop";
 

@@ -3,12 +3,15 @@ product an item means (23 Dec 2026). The chosen branches and products belong to 
 import json
 from types import SimpleNamespace
 
-from flask import jsonify, request
+from flask import g, jsonify, request
 
-from . import grocery_shop_routes
+from . import grocery_own_routes, grocery_shop_routes
 from .groceries_aisles import fold
 from .grocery_groups import GROUPS
-from .grocery_prices import PriceStore, Refresher, cost, fetch_json, match, plan, price_item, wanted
+from .grocery_own import OwnPrices, fetch_name
+from .grocery_price_store import CardPrices, PriceStore
+from .grocery_prices import Refresher, cost, fetch_json, match, plan, price_item, wanted
+from .grocery_sites import PAUSE as SITE_PAUSE, SiteReader, fetch_page
 from .recipe_costs import portion
 from .state import state_path
 
@@ -53,8 +56,22 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
     choices = PriceChoices(groceries)
     refresher = Refresher(prices, lambda: [*choices.shops(), *prices.visited()], cfg.get("GROCERY_PRICE_FETCH", fetch_json), cfg.get("GROCERY_PRICE_PAUSE", 0.15))
     app.extensions["grocery_prices"] = (prices, refresher)
-    if choices.shops() or prices.visited():
+    own = OwnPrices(groceries, prices, cfg.get("GROCERY_NAME_FETCH", fetch_name))
+    # A server whose tracker is replaced, a test, reads no shop's site unless it brings a stand-in for that as well.
+    site_fetch = cfg.get("GROCERY_SITE_FETCH", None if "GROCERY_PRICE_FETCH" in cfg else fetch_page)
+    sites = SiteReader(prices, lambda: {shop["chain"] for shop in prices.branches(ids=[*choices.shops(), *prices.visited()])}, site_fetch, cfg.get("GROCERY_SITE_PAUSE", SITE_PAUSE))
+    app.extensions["grocery_sites"] = sites
+
+    def read():
         refresher.start()
+        if site_fetch:
+            sites.start()
+    if choices.shops() or prices.visited():
+        read()
+
+    def mine():
+        """The prices as the person who asks pays them, with the loyalty cards they have."""
+        return CardPrices(prices, own.cards(g.user))
 
     def shop_view(shop, fetched):
         """updated is this branch's own date. empty: it listed nothing today and has no older prices either."""
@@ -68,7 +85,7 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         if not ids:
             return choices.shops()
         if set(ids) - set(choices.shops()) and prices.visit(ids):
-            refresher.start()
+            read()
         return ids
     app.extensions["grocery_shops_asked"] = asked
 
@@ -88,7 +105,8 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         fetched, remembered = prices.fetched(), choices.all()
         shops = chosen(fetched, asked())
         ids = [shop["id"] for shop in shops if shop["ready"]]
-        priced = {item["id"]: price_item(prices, ids, item["name"], item["amount"], remembered.get(fold(item["name"]))) for item in items}
+        paid = mine()
+        priced = {item["id"]: price_item(paid, ids, item["name"], item["amount"], remembered.get(fold(item["name"]))) for item in items}
         # A branch with no prices at all (the tracker lists a few) takes no part in the totals.
         ids = [id for id in ids if any(id in found for found in priced.values())]
         singles, pair = plan(ids, {item["id"]: {shop: offer["cost"] for shop, offer in priced[item["id"]].items()} for item in items if not item["done"]})
@@ -100,13 +118,13 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
     def portion_prices(recipes):
         """{recipe id: what a portion costs}, each product group read once however many recipes use it."""
         fetched, remembered, known = prices.fetched(), choices.all(), {}
-        ids = [id for id in choices.shops() if id in fetched]
+        ids, paid = [id for id in choices.shops() if id in fetched], mine()
 
         def products(group, product):
             if group is None and product is None:
                 return []
             if (group, product) not in known:
-                known[group, product] = prices.product(ids, product) if product else prices.group(ids, group)
+                known[group, product] = paid.product(ids, product) if product else paid.group(ids, group)
             return known[group, product]
         found = {recipe["id"]: portion(recipe, ids, products, remembered) for recipe in recipes} if ids else {}
         return {id: price for id, price in found.items() if price}
@@ -147,7 +165,7 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         if ids and not choices.shops():
             choices.choose_shops(ids)  # the first shops anyone picks price the family's recipes too, until they choose others
         if ids and prices.visit(ids):
-            refresher.start()
+            read()
         fetched = prices.fetched()
         return fresh(jsonify(chosen=chosen(), found=all_near[:20], near=[shop_view(shop, fetched) for shop in near]))
 
@@ -174,7 +192,7 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
             raise api_error("Choose one branch of each shop.")
         revision = choices.choose_shops(ids)
         if ids:
-            refresher.start()
+            read()
         return fresh(jsonify(revision=revision, chosen=chosen()))
 
     def offers(products, need, group):
@@ -188,7 +206,7 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         return sorted(best.values(), key=lambda offer: offer["cost"])
 
     def group_option(group, ids, item):
-        found = price_item(prices, ids, item["name"], item["amount"], {"group": group.id})
+        found = price_item(mine(), ids, item["name"], item["amount"], {"group": group.id})
         cheapest = min(found.values(), key=lambda offer: offer["cost"], default=None)
         return {"group": group.id, "label": group.label(), "cost": cheapest and cheapest["cost"],
                 "unit_price": cheapest and cheapest["unit_price"], "unit": cheapest and cheapest["unit"]}
@@ -202,19 +220,19 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         ids = [id for id in choices.shops() if id in fetched]
         choice = choices.all().get(fold(item["name"]))
         group_id, product_id = match(item["name"], item["amount"], choice)
-        need = wanted(item["amount"])
+        need, paid = wanted(item["amount"]), mine()
         if search.strip():
             words = fold(search).split()
             groups = [group for group in GROUPS.values() if all(any(word in fold(text) for text in (group.en, group.hu, *group.names)) for word in words)][:3]
-            found = offers(prices.search(ids, search), need, None)[:12]
+            found = offers(paid.search(ids, search), need, None)[:12]
         else:
             groups = [GROUPS[group_id]] if group_id else []
-            found = offers(prices.group(ids, group_id), need, GROUPS[group_id]) if group_id else []
+            found = offers(paid.group(ids, group_id), need, GROUPS[group_id]) if group_id else []
             # The cheapest at each branch first, then the next cheapest anywhere, five in all.
             firsts = {offer["shop"]: offer for offer in reversed(found)}.values()
             found = sorted([*firsts, *[offer for offer in found if offer not in firsts][:max(0, 5 - len(firsts))]], key=lambda offer: offer["cost"])
             if product_id and all(offer["product"] != product_id for offer in found):
-                found = offers(prices.product(ids, product_id), need, None) + found
+                found = offers(paid.product(ids, product_id), need, None) + found
         selected = "none" if choice == {} else f"product:{product_id}" if product_id else f"group:{group_id}" if group_id else "none"
         return fresh(jsonify(selected=selected, groups=[group_option(group, ids, item) for group in groups], products=found))
 
@@ -233,5 +251,6 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         choice = {"group": group} if group else {"product": product} if product else {}
         return fresh(jsonify(revision=choices.remember(item["name"], choice)))
 
-    mark = grocery_shop_routes.register(app, cfg, groceries, prices, refresher, choices, shop_view, resources, require_family, body, api_error, fresh)
+    mark = grocery_shop_routes.register(app, cfg, groceries, prices, mine, own, read, refresher, choices, shop_view, resources, require_family, body, api_error, fresh)
+    grocery_own_routes.register(app, prices, own, mine, asked, require_family, body, api_error, fresh)
     return SimpleNamespace(rows=price_rows, portions=portion_prices, mark=mark)

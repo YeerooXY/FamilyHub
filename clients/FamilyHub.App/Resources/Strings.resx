@@ -14,6 +14,7 @@
   <data name="1 GB" xml:space="preserve"><value>1 GB</value></data>
   <data name="1 day" xml:space="preserve"><value>1 day</value></data>
   <data name="1 hour" xml:space="preserve"><value>1 hour</value></data>
+  <data name="1 kg" xml:space="preserve"><value>1 kg</value></data>
   <data name="1-minute load average" xml:space="preserve"><value>1-minute load average</value></data>
   <data name="10 GB" xml:space="preserve"><value>10 GB</value></data>
   <data name="3 GB" xml:space="preserve"><value>3 GB</value></data>
@@ -26,8 +27,39 @@
   <data name="A file could not be uploaded. Try again." xml:space="preserve"><value>A file could not be uploaded. Try again.</value></data>
   <data name="A new daily puzzle is ready." xml:space="preserve"><value>A new daily puzzle is ready.</value></data>
   <data name="A profile with this name already exists." xml:space="preserve"><value>A profile with this name already exists.</value></data>
+  <data name="A shop's scales printed this code for one bag. Search for the product by its name." xml:space="preserve"><value>A shop's scales printed this code for one bag. Search for the product by its name.</value></data>
   <data name="A solid guess: it left few words, or no other word would have done much better." xml:space="preserve"><value>A solid guess: it left few words, or no other word would have done much better.</value></data>
   <data name="A strong opening word. It tests common letters in useful places." xml:space="preserve"><value>A strong opening word. It tests common letters in useful places.</value></data>
+  <data name="Close the price" xml:space="preserve"><value>Close the price</value></data>
+  <data name="Close the scanner" xml:space="preserve"><value>Close the scanner</value></data>
+  <data name="Each" xml:space="preserve"><value>Each</value></data>
+  <data name="Enter a price" xml:space="preserve"><value>Enter a price</value></data>
+  <data name="Enter a price at {0}" xml:space="preserve"><value>Enter a price at {0}</value></data>
+  <data name="Enter the price in forints." xml:space="preserve"><value>Enter the price in forints.</value></data>
+  <data name="Enter the product's name." xml:space="preserve"><value>Enter the product's name.</value></data>
+  <data name="Enter the weight of the pack in grams." xml:space="preserve"><value>Enter the weight of the pack in grams.</value></data>
+  <data name="FamilyHub may not use the camera. Allow it in the device's settings, or type the number." xml:space="preserve"><value>FamilyHub may not use the camera. Allow it in the device's settings, or type the number.</value></data>
+  <data name="Find this product" xml:space="preserve"><value>Find this product</value></data>
+  <data name="Hold the barcode inside the frame." xml:space="preserve"><value>Hold the barcode inside the frame.</value></data>
+  <data name="Loading your cards..." xml:space="preserve"><value>Loading your cards...</value></data>
+  <data name="Looking for the product..." xml:space="preserve"><value>Looking for the product...</value></data>
+  <data name="No price yet" xml:space="preserve"><value>No price yet</value></data>
+  <data name="Number under the barcode" xml:space="preserve"><value>Number under the barcode</value></data>
+  <data name="Open the product" xml:space="preserve"><value>Open the product</value></data>
+  <data name="Price" xml:space="preserve"><value>Price</value></data>
+  <data name="Prices and photos from Árfigyelő and {1}'s website, {0}" xml:space="preserve"><value>Prices and photos from Árfigyelő and {1}'s website, {0}</value></data>
+  <data name="Prices for 1 kg" xml:space="preserve"><value>Prices for 1 kg</value></data>
+  <data name="Remove this price" xml:space="preserve"><value>Remove this price</value></data>
+  <data name="Report a wrong price" xml:space="preserve"><value>Report a wrong price</value></data>
+  <data name="Save the price" xml:space="preserve"><value>Save the price</value></data>
+  <data name="Save the product" xml:space="preserve"><value>Save the product</value></data>
+  <data name="Scan a barcode" xml:space="preserve"><value>Scan a barcode</value></data>
+  <data name="Scan again" xml:space="preserve"><value>Scan again</value></data>
+  <data name="Scan another" xml:space="preserve"><value>Scan another</value></data>
+  <data name="Search by name" xml:space="preserve"><value>Search by name</value></data>
+  <data name="Starting the camera..." xml:space="preserve"><value>Starting the camera...</value></data>
+  <data name="Sweets and snacks" xml:space="preserve"><value>Sweets and snacks</value></data>
+  <data name="That is not a barcode's number. Check its digits." xml:space="preserve"><value>That is not a barcode's number. Check its digits.</value></data>
   <data name="The answer was within reach, and this guess was not it." xml:space="preserve"><value>The answer was within reach, and this guess was not it.</value></data>
   <data name="About {0} GB per hour" xml:space="preserve"><value>About {0} GB per hour</value></data>
   <data name="About {0} left" xml:space="preserve"><value>About {0} left</value></data>
@@ -60,6 +92,15 @@
   <data name="All playlists" xml:space="preserve"><value>All playlists</value></data>
   <data name="All time" xml:space="preserve"><value>All time</value></data>
   <data name="Almost done" xml:space="preserve"><value>Almost done</value></data>
+  <data name="The camera could not start. Type the number." xml:space="preserve"><value>The camera could not start. Type the number.</value></data>
+  <data name="The card could not be saved. Try again." xml:space="preserve"><value>The card could not be saved. Try again.</value></data>
+  <data name="The price at {0} is removed" xml:space="preserve"><value>The price at {0} is removed</value></data>
+  <data name="The price at {0} is saved" xml:space="preserve"><value>The price at {0} is saved</value></data>
+  <data name="The price could not be removed. Try again." xml:space="preserve"><value>The price could not be removed. Try again.</value></data>
+  <data name="The price could not be saved. Try again." xml:space="preserve"><value>The price could not be saved. Try again.</value></data>
+  <data name="The price is for" xml:space="preserve"><value>The price is for</value></data>
+  <data name="The product could not be looked up. Check the connection and try again." xml:space="preserve"><value>The product could not be looked up. Check the connection and try again.</value></data>
+  <data name="This device has no camera to use. Type the number." xml:space="preserve"><value>This device has no camera to use. Type the number.</value></data>
   <data name="This guess left very few words: at most 6% of those still possible." xml:space="preserve"><value>This guess left very few words: at most 6% of those still possible.</value></data>
   <data name="Alphabetical" xml:space="preserve"><value>Alphabetical</value></data>
   <data name="Already guessed." xml:space="preserve"><value>Already guessed.</value></data>
@@ -423,6 +464,16 @@
   <data name="Family" xml:space="preserve"><value>Family</value></data>
   <data name="Family activity" xml:space="preserve"><value>Family activity</value></data>
   <data name="Family and private folders" xml:space="preserve"><value>Family and private folders</value></data>
+  <data name="This product is new here. What is it called?" xml:space="preserve"><value>This product is new here. What is it called?</value></data>
+  <data name="Weight of the pack" xml:space="preserve"><value>Weight of the pack</value></data>
+  <data name="Which price is wrong?" xml:space="preserve"><value>Which price is wrong?</value></data>
+  <data name="Your cards could not be loaded." xml:space="preserve"><value>Your cards could not be loaded.</value></data>
+  <data name="Your loyalty cards" xml:space="preserve"><value>Your loyalty cards</value></data>
+  <data name="entered on {0}" xml:space="preserve"><value>entered on {0}</value></data>
+  <data name="seen on {0}" xml:space="preserve"><value>seen on {0}</value></data>
+  <data name="until {0}" xml:space="preserve"><value>until {0}</value></data>
+  <data name="with {0}" xml:space="preserve"><value>with {0}</value></data>
+  <data name="{0} at {1}" xml:space="preserve"><value>{0} at {1}</value></data>
   <data name="{0}, not in your library" xml:space="preserve"><value>{0}, not in your library</value></data>
   <data name="Find" xml:space="preserve"><value>Find</value></data>
   <data name="Because you watched {0}" xml:space="preserve"><value>Because you watched {0}</value></data>

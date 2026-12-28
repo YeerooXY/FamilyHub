@@ -12,7 +12,10 @@ from flask import g, jsonify, request, send_file
 from . import public_fetch
 from .groceries_aisles import fold
 from .grocery_nutrition import Nutrition, fetch_food
+from .grocery_own import plain_found
+from .grocery_own_routes import shop_offers
 from .grocery_prices import PICTURES, match
+from .grocery_sites import PHOTOS
 from .grocery_shelves import BASICS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, label, list_name, offers, search, usual_first, view
 from .recipe_pictures import PictureError, RecipePictures
 from .state import state_path
@@ -38,7 +41,7 @@ class ProductPictures:
         if path.is_file():
             return path
         product = self.prices.anywhere([id]).get(id)
-        if not product or not product["picture"].startswith(PICTURES):
+        if not product or not product["picture"].startswith((PICTURES, *PHOTOS)):
             return None
         with self.slots:
             if path.is_file():
@@ -63,7 +66,7 @@ class ProductPictures:
         return path
 
 
-def register(app, cfg, groceries, prices, refresher, choices, shop_view, resources, require_family, body, api_error, fresh):
+def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, shop_view, resources, require_family, body, api_error, fresh):
     pictures = ProductPictures(state_path(cfg, ".grocery-pictures"), prices, resources, cfg.get("GROCERY_PICTURE_FETCH", public_fetch.fetch))
     nutrition = Nutrition(prices, cfg.get("GROCERY_FOOD_FETCH", fetch_food))
     app.extensions.update(grocery_pictures=pictures, grocery_nutrition=nutrition)
@@ -73,7 +76,7 @@ def register(app, cfg, groceries, prices, refresher, choices, shop_view, resourc
         if not found:
             raise api_error("This shop is no longer in the price list. Choose another one.", 404)
         if id not in choices.shops() and prices.visit([id]):
-            refresher.start()
+            read()
         return shop_view(found[0], prices.fetched())
 
     def answer(shop, **more):
@@ -94,7 +97,7 @@ def register(app, cfg, groceries, prices, refresher, choices, shop_view, resourc
         """The first products of every shelf of one branch."""
         require_family()
         shop = find_shop(shop_id)
-        products = prices.all(shop["id"])
+        products = mine().all(shop["id"])
         kinds, shelves = by_kind(products), []
 
         def shelf(id, found, total):
@@ -122,7 +125,7 @@ def register(app, cfg, groceries, prices, refresher, choices, shop_view, resourc
         if aisle not in SHELVES and aisle != "offers":
             raise api_error("Unknown aisle.", 404)
         shop, kind = find_shop(shop_id), request.args.get("kind", type=int)
-        products = prices.all(shop["id"])
+        products = mine().all(shop["id"])
         if aisle == "offers":
             return answer(shop, id=aisle, kinds=[], products=[view(product) for product in offers(products, LONG)])
         kinds, groups = by_kind(products), SHELVES[aisle][1]
@@ -133,23 +136,26 @@ def register(app, cfg, groceries, prices, refresher, choices, shop_view, resourc
     def grocery_shop_search(shop_id):
         require_family()
         shop = find_shop(shop_id)
-        return answer(shop, products=[view(product) for product in search(prices.all(shop["id"]), request.args.get("q", "")[:60], LONG)])
+        text = request.args.get("q", "")[:60]
+        found = search(mine().all(shop["id"]), text, LONG)
+        known = {product["id"] for product in found}  # then what this shop has no price for: fruit, vegetables and scanned products
+        return answer(shop, products=[view(product) for product in [*found, *plain_found(text, found), *[product for product in own.search(text) if product["id"] not in known]]])
 
     def find_product(id):
-        product = prices.anywhere([id[:40]]).get(id)
+        product = mine().anywhere([id[:40]]).get(id) or own.find(id[:40])
         if not product:
             raise api_error("This product is no longer sold at your shops.", 404)
         return product
 
     @app.get("/api/groceries/products/<id>")
     def grocery_product(id):
-        """One product with its price at each of the shops asked for."""
+        """One product with its price at each of the shops asked for; the first of them that has it says what the page shows."""
         require_family()
         product, shops = find_product(id), app.extensions["grocery_shops_asked"]()
-        found = {entry["shop"]: view(entry) for entry in prices.product(shops, id)}
-        shown = view(product)
-        return fresh(jsonify(product=shown | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])},
-                             offers=[{"shop": shop, **{key: found[shop][key] for key in ("price", "was", "unit_price")}} for shop in shops if shop in found]))
+        per, offers_ = shop_offers(mine(), shops, product)
+        shop = request.args.get("at", "")
+        product = next((entry for entry in mine().product([shop], id)), product) if shop in shops else product
+        return fresh(jsonify(product=view(product) | {"shelf": SHELF_OF.get(product["category"], "pantry"), "label": label(product["category"])}, per=per, offers=offers_))
 
     @app.get("/api/groceries/products/<id>/nutrition")
     def grocery_product_nutrition(id):
@@ -184,7 +190,8 @@ def register(app, cfg, groceries, prices, refresher, choices, shop_view, resourc
         meant = {item["id"]: (remembered.get(fold(item["name"])) or {}).get("product") for item in items}
         known = prices.anywhere({id for id in meant.values() if id}) if any(meant.values()) else {}
         for item in items:
-            if product := known.get(meant[item["id"]]):
+            id = meant[item["id"]]
+            if product := known.get(id) or id and own.find(id):
                 item.update(product=product["id"], count=count_of(product, item["amount"]), picture=bool(product["picture"]))
         return items
 

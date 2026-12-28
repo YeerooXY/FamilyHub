@@ -97,6 +97,61 @@ TABLE = """
 122|coffee beans|szemes kávé|1||coffee bean; szemes kave
 68|plant drink|növényi ital|1||oat milk; almond milk; soy milk; plant milk; zabital; zabtej; mandulatej; novenyi tej; novenyi ital
 134|washing-up liquid|mosogatószer|0.5||dish soap; washing up liquid; dishwashing liquid; mosogatoszer
+1001|sweet potatoes|édesburgonya|1|250|sweet potato; edesburgonya; edes-burgonya; edes burgonya; batata
+1002|mushrooms|gomba|0.5|15|mushroom; button mushroom; gomba; csiperke; csiperkegomba; barna csiperke; champignon
+1003|courgettes|cukkini|0.5|250|courgette; zucchini; cukkini
+1004|avocados|avokádó|0.4|200|avocado; avokado
+1005|aubergines|padlizsán|0.5|300|aubergine; eggplant; padlizsan
+1006|grapes|szőlő|0.5||grape; szolo; feher szolo; piros szolo; kek szolo; magnelkuli szolo; magnelkuli feher szolo; magnelkuli piros szolo; mag nelkuli feher szolo; mag nelkuli piros szolo; seedless grapes
+1007|iceberg lettuce|jégsaláta|0.4|400|iceberg; iceberg lettuce; lettuce; jegsalata; salata; fejes salata
+1008|red onions|lilahagyma|0.5|110|lilahagyma; lila hagyma
+1009|beetroot|cékla|0.5|150|beet; beetroot; cekla
+1010|kiwis|kivi|0.5|90|kiwi; kivi
+1011|pomelos|pomelo|1|1000|pomelo
+1012|mandarins|mandarin|1|80|mandarin; tangerine; clementine; mandarinok; klementin
+1013|grapefruit|grapefruit|0.5|350|grapefruit; grepfrut
+1014|limes|lime|0.2|70|lime
+1015|ginger|gyömbér|0.1|100|ginger; fresh ginger; gyomber; friss gyomber
+1016|radishes|retek|0.3|15|radish; retek; honapos retek; csomagolt honapos retek
+1017|blueberries|áfonya|0.125||blueberry; afonya; fekete afonya; kek afonya
+1018|kápia peppers|kápia paprika|0.5|130|kapia paprika; kapia; kaliforniai paprika; piros kaliforniai paprika
+1019|spring onions|újhagyma|0.1|15|spring onion; green onion; scallion; ujhagyma; zoldhagyma
+1020|leeks|póréhagyma|0.3|200|leek; porehagyma
+1021|celeriac|zellergumó|0.5|500|celeriac; celery root; zeller; zellergumo
+1022|celery|szárzeller|0.4|400|celery; szarzeller; halvanyito zeller
+1023|kohlrabi|karalábé|0.5|200|kohlrabi; karalabe
+1024|pumpkin|sütőtök|1|1000|pumpkin; butternut squash; sutotok
+1025|marrow|főzőtök|1|800|marrow; fozotok; tok
+1026|Brussels sprouts|kelbimbó|0.5|15|brussels sprout; kelbimbo
+1027|spinach|spenót|0.2||spinach; fresh spinach; spenot; friss spenot
+1028|rocket|rukkola|0.1||rocket; arugula; rukkola
+1029|lamb's lettuce|madársaláta|0.1||lamb's lettuce; madarsalata
+1030|Chinese cabbage|kínai kel|0.8|800|chinese cabbage; napa cabbage; kinai kel
+1031|red cabbage|lilakáposzta|1|1000|red cabbage; lilakaposzta; lila kaposzta; voroskaposzta
+1032|chillies|chilipaprika|0.05|15|chilli; chili; chili pepper; chilli pepper; chilipaprika; chili paprika; csipos zoldpaprika
+1033|green beans|zöldbab|0.5||green bean; zoldbab
+1034|asparagus|spárga|0.5||asparagus; sparga
+1035|sweetcorn on the cob|csöves kukorica|0.5|250|corn on the cob; csoves kukorica
+1036|peaches|őszibarack|0.5|150|peach; oszibarack
+1037|nectarines|nektarin|0.5|140|nectarine; nektarin
+1038|apricots|sárgabarack|0.5|45|apricot; sargabarack; kajszi; kajszibarack
+1039|plums|szilva|0.5|40|plum; szilva
+1040|cherries|cseresznye|0.5||cherry; cseresznye
+1041|sour cherries|meggy|0.5||sour cherry; meggy
+1042|watermelon|görögdinnye|4|5000|watermelon; gorogdinnye; dinnye
+1043|melon|sárgadinnye|1|1200|melon; cantaloupe; sargadinnye
+1044|pineapple|ananász|1|1200|pineapple; ananasz
+1045|mangoes|mangó|0.4|400|mango
+1046|raspberries|málna|0.125||raspberry; malna
+1047|blackberries|szeder|0.125||blackberry; szeder
+1048|pomegranates|gránátalma|0.3|300|pomegranate; granatalma
+1049|parsley|petrezselyem|0.03|30|parsley; fresh parsley; petrezselyem; petrezselyemzold; friss petrezselyem
+1050|dill|kapor|0.03|30|dill; fresh dill; kapor; friss kapor
+1051|fresh basil|friss bazsalikom|0.03|30|fresh basil; friss bazsalikom; cserepes bazsalikom
+1052|fresh coriander|friss koriander|0.03|30|fresh coriander; cilantro; friss koriander
+1053|chives|snidling|0.03|30|chives; chive; snidling; metelohagyma
+1054|persimmons|datolyaszilva|0.4|200|persimmon; kaki; datolyaszilva; kaki szilva
+1055|figs|füge|0.2|50|fresh fig; friss fuge
 """.strip()
 
 # Words that say nothing about which product is meant, so "large fresh onions" still means onions.
@@ -106,6 +161,8 @@ NEUTRAL = {"fresh", "friss", "large", "small", "nagy", "kicsi", "kis", "some", "
            "soft", "softened", "cold", "warm", "melted", "salted", "unsalted", "whole", "ripe"}
 
 
+# Meat, fish, cheese, cold cuts, fruit and vegetables: a one-kilo entry there is a price per kilo, unless its name says "1 kg".
+FRESH = {10, *range(15, 22), *range(24, 46), 64, *range(85, 94), 97, *range(105, 116), 118, 119, *range(1001, 1056)}
 COUNTED = {14, 38}  # eggs and cucumbers are sold by the piece
 TINNED = {56, 57}  # sweetcorn and gherkins come in tins and jars
 

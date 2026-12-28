@@ -3,22 +3,29 @@
 @* One product (27 Dec 2026): photo, price, how many are on the list, what is in it, and what it costs at the other shops. *@
 
 <article class="gro-good-page" aria-labelledby="gro-good-title">
-    <div class="gro-good-photo"><GroceryBack /><GroceryPhoto Product="@Good.Id" Has="Good.Picture" Large="true" /></div>
+    <div class="gro-good-photo"><GroceryBack /><GroceryPhoto Product="@Now.Id" Has="Now.Picture" Large="true" /></div>
     <div class="gro-good-main">
-        <h2 id="gro-good-title" class="gro-page-title" tabindex="-1">@Good.Name</h2>
-        <p class="gro-good-cost"><b>@Forints(Good.Price)</b>@if (Good.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }
-            <span>@string.Join(", ", new[] { Measure(Good.Size, Language.Hungarian), UnitPrice(Good.UnitPrice, Good.Unit, Language.Hungarian) }.Where(part => part.Length > 0))</span></p>
-        <GroceryCount Id="gro-good" Class="gro-count-wide" Good="Good" Count="Host.CountOf(Good.Id)" Text="@L["Add to the list"].Value" />
+        <h2 id="gro-good-title" class="gro-page-title" tabindex="-1">@Now.Name</h2>
+        <p class="gro-good-cost"><b>@(Now.Price is { } price ? Forints(price) : L["No price yet"].Value)</b>@if (Now.Was is { } was) { <s><span class="sr">@L["before"] </span>@Forints(was)</s> }
+            <span>@string.Join(", ", new[] { Measure(Now.Size, Language.Hungarian), UnitPrice(Now.UnitPrice, Now.Unit, Language.Hungarian), Now.With is { } card ? L["with {0}", card].Value : "" }.Where(part => part.Length > 0))</span></p>
+        <GroceryCount Id="gro-good" Class="gro-count-wide" Good="Now" Count="Host.CountOf(Now.Id)" Text="@L["Add to the list"].Value" />
 
-        @if (offers.Length > 1)
+        @if (offers.Length > 0)
         {
-            <h3 class="gro-heading">@L["Prices"]</h3>
-            <table class="gro-table"><tbody>
+            <h3 class="gro-heading" id="gro-offers">@(per == "kg" ? L["Prices for 1 kg"] : L["Prices"])</h3>
+            <table class="gro-table" aria-labelledby="gro-offers"><tbody>
                 @foreach (var offer in offers)
                 {
-                    <tr @key="offer.Shop"><th scope="row">@ShopName(offer.Shop)</th><td>@if (offer.Was is { } before) { <s><span class="sr">@L["before"] </span>@Forints(before)</s> }@Forints(offer.Price)</td></tr>
+                    <tr @key="offer.Shop"><th scope="row">@ShopName(offer.Shop)@if (PriceNote(L, Language.Hungarian, offer.With, offer.Until, offer.Seen, offer.Family) is { Length: > 0 } note) { <small>@note</small> }</th>
+                        <td>@if (offer.Price is { } cost)
+                            {
+                                @if (offer.Was is { } before) { <s><span class="sr">@L["before"] </span>@Forints(before)</s> }
+                                @(offer.Unit is { Length: > 0 } unit ? UnitPrice(cost, unit, Language.Hungarian) : Forints(cost))
+                            }
+                            else { <button id="@($"gro-enter-{offer.Shop}")" type="button" class="gro-link" aria-label="@L["Enter a price at {0}", ShopName(offer.Shop)].Value" @onclick='() => sheet.Open($"gro-enter-{offer.Shop}", offer)'>@L["Enter a price"]</button> }</td></tr>
                 }
             </tbody></table>
+            @if (offers.Any(offer => offer.Price is not null)) { <button id="gro-wrong" type="button" class="gro-link gro-wrong" aria-haspopup="dialog" @onclick='() => sheet.Open("gro-wrong")'>@L["Report a wrong price"]</button> }
         }
         @if (nutrition is { Source: not null, Values: { } values })
         {
@@ -35,10 +42,11 @@
             <p class="gro-hint">@(nutrition.Source == "label" ? L["From the label, by Open Food Facts. Check the pack for allergies."] : L["Typical values for this food, from USDA FoodData Central."])</p>
         }
         else if (loading) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading nutrition..."]</p> }
-        else if (Good.Shelf is not ("household" or "care")) { <p class="gro-hint">@L["No nutrition data for this product."]</p> }
+        else if (Now.Shelf is not ("household" or "care")) { <p class="gro-hint">@L["No nutrition data for this product."]</p> }
     </div>
 </article>
 <GroceryBar Items="Items" />
+<GroceryPriceSheet @ref="sheet" Good="Now" Offers="offers" Fresh='per == "kg"' Saved="LoadOffers" />
 
 @code {
     [CascadingParameter] public GroceriesView Host { get; set; } = default!;
@@ -51,7 +59,11 @@
         ("fibre", "Fibre", false), ("protein", "Protein", false), ("salt", "Salt", false)
     ];
 
+    private Good? read; // the product as its own page knows it; the card it was opened from may be older
+    private Good Now => read ?? Good;
     private GoodOffer[] offers = [];
+    private string per = "";
+    private GroceryPriceSheet sheet = default!;
     private FoodFacts? nutrition;
     private bool loading = true;
 
@@ -62,15 +74,20 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var prices = Host.LoadGood(Good.Id);
+        var prices = LoadOffers();
         var food = Host.LoadNutrition(Good.Id);
-        if (await prices is { } answer)
-        {
-            Good = Good with { Shelf = answer.Product.Shelf };
-            offers = answer.Offers.OrderBy(offer => offer.Price).ToArray();
-            StateHasChanged();
-        }
+        await prices;
         nutrition = await food;
         loading = false;
+    }
+
+    // The cheapest first, then the shops without a price.
+    private async Task LoadOffers()
+    {
+        if (await Host.LoadGood(Good.Id) is not { } answer) return;
+        read = answer.Product;
+        per = answer.Per ?? "";
+        offers = [.. answer.Offers.OrderBy(offer => offer.Price ?? int.MaxValue)];
+        StateHasChanged();
     }
 }

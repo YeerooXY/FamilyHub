@@ -46,17 +46,19 @@ public static partial class GroceriesFixture
     public static int Counts; // how many changes of an amount reached the server
 
     // Penny asks a little more for everything, and Spar has no meat.
-    static int? PriceAt(Thing thing, string shop) => shop.StartsWith("spar", StringComparison.Ordinal) && thing.Shelf == "meat" ? null : thing.Price + (shop.StartsWith("penny", StringComparison.Ordinal) ? 40 : 0);
+    static int? PriceAt(Thing thing, string shop) => Entered.TryGetValue((thing.Id, shop.Split('-')[0]), out var entered) ? entered : thing.Price == 0 ? null
+        : CardFor(thing, shop) is not null ? 299 : shop.StartsWith("spar", StringComparison.Ordinal) && thing.Shelf == "meat" ? null : thing.Price + (shop.StartsWith("penny", StringComparison.Ordinal) ? 40 : 0);
 
     static object Card(Thing thing, string shop) => new Dictionary<string, object?>
     {
-        ["id"] = thing.Id, ["name"] = thing.Name, ["price"] = PriceAt(thing, shop) ?? thing.Price, ["was"] = thing.Was, ["unit_price"] = thing.UnitPrice, ["unit"] = thing.Unit,
+        ["id"] = thing.Id, ["name"] = thing.Name, ["price"] = PriceAt(thing, shop) ?? (thing.Price == 0 ? null : thing.Price), ["was"] = CardFor(thing, shop) is null ? thing.Was : thing.Price, ["with"] = CardFor(thing, shop), ["unit_price"] = thing.UnitPrice, ["unit"] = thing.Unit,
         ["step"] = thing.Step, ["size"] = thing.Size, ["picture"] = thing.Picture, ["shelf"] = thing.Shelf, ["label"] = new { en = thing.Shelf, hu = thing.Shelf }
     };
 
     static void ResetShop(string state)
     {
         Meant.Clear(); asked = []; Counts = 0;
+        ResetOwn();
         partly = state == "reading" ? 2 : 0;
         if (state is "shops" or "reading") Shops.AddRange(["lidl-1", "spar-1", "penny-1"]);
     }
@@ -69,7 +71,7 @@ public static partial class GroceriesFixture
     {
         var copy = (JsonObject)item.DeepClone();
         if (Meant.TryGetValue((string)item["name"]!, out var meant))
-            (copy["product"], copy["count"], copy["picture"]) = (meant.Product, meant.Count, Things.First(thing => thing.Id == meant.Product).Picture);
+            (copy["product"], copy["count"], copy["picture"]) = (meant.Product, meant.Count, ThingOf(meant.Product)!.Picture);
         return copy;
     }
 
@@ -102,16 +104,17 @@ public static partial class GroceriesFixture
                 }).ToArray()
             });
         }
+        if (OwnReply(request, path, body) is { } own) return own;
         if (path.StartsWith("/api/groceries/shop/", StringComparison.Ordinal))
         {
             var parts = path["/api/groceries/shop/".Length..].Split('/');
             var branch = Branches.First(shop => shop.Id == parts[0]);
-            var sold = Things.Where(thing => PriceAt(thing, branch.Id) is not null).ToArray();
+            var sold = Things.Append(Sweet).Where(thing => PriceAt(thing, branch.Id) is not null).ToArray();
             object Cards(IEnumerable<Thing> things) => things.Select(thing => Card(thing, branch.Id)).ToArray();
             if (parts is [_, "search"])
             {
                 var words = (query["q"] ?? "").ToLowerInvariant();
-                return Json(new { shop = View(branch), fetching = false, failed = false, products = Cards(sold.Where(thing => thing.Name.Contains(words, StringComparison.OrdinalIgnoreCase))) });
+                return Json(new { shop = View(branch), fetching = false, failed = false, products = Cards(sold.Concat(new[] { Sweet }.Where(_ => PriceAt(Sweet, branch.Id) is null)).Where(thing => thing.Name.Contains(words, StringComparison.OrdinalIgnoreCase))) });
             }
             if (parts is [_, "aisles", var aisle])
             {
@@ -138,7 +141,7 @@ public static partial class GroceriesFixture
         }
         if (!path.StartsWith("/api/groceries/products/", StringComparison.Ordinal)) return null;
         var rest = path["/api/groceries/products/".Length..].Split('/');
-        if (Things.FirstOrDefault(entry => entry.Id == rest[0]) is not { } chosen) return Json(new { error = "This product is no longer sold at your shops." }, HttpStatusCode.NotFound);
+        if (ThingOf(rest[0]) is not { } chosen) return Json(new { error = "This product is no longer sold at your shops." }, HttpStatusCode.NotFound);
         if (rest is [_, "nutrition"])
             return Json(chosen.Id switch
             {
@@ -149,7 +152,8 @@ public static partial class GroceriesFixture
         if (request.Method != HttpMethod.Put)
         {
             var shops = asked.Length > 0 ? asked : [.. Shops];
-            return Json(new { product = Card(chosen, "lidl-1"), offers = shops.Where(shop => PriceAt(chosen, shop) is not null).Select(shop => new { shop, price = PriceAt(chosen, shop), was = chosen.Was }).ToArray() });
+            var everywhere = Fresh(chosen) || chosen.Id.All(char.IsDigit);
+            return Json(new { product = Card(chosen, query["at"] ?? "lidl-1"), per = Fresh(chosen) && chosen.Step > 0 ? "kg" : "", offers = shops.Where(shop => everywhere || PriceAt(chosen, shop) is not null).Select(shop => Row(chosen, shop)).ToArray() });
         }
         var count = (int)body!["count"]!;
         Counts++;

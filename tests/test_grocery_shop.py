@@ -36,7 +36,7 @@ JPEG = b"\xff\xd8\xff picture"
 
 
 def product(id, category, *args, **more):
-    fields = ("id", "category", "name", "search", "pack", "unit", "loose", "price", "unit_price", "picture", "was")
+    fields = ("id", "category", "name", "search", "pack", "unit", "loose", "price", "unit_price", "picture", "was", "card")
     return dict(zip(fields, read_product(raw(id, *args, **more), category)))
 
 

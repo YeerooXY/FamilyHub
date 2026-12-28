@@ -1,0 +1,40 @@
+@using static FamilyHub.App.Components.GroceryShopModels
+@* The loyalty cards of the person who is signed in (28 Dec 2026). Their prices count for them alone. *@
+
+<article class="gro-loyalty" aria-labelledby="gro-cards-title">
+    <GroceryBack />
+    <h2 id="gro-cards-title" class="gro-page-title" tabindex="-1">@L["Your loyalty cards"]</h2>
+    @if (Host.Cards is { } cards)
+    {
+        <ul class="gro-loyalty-cards">
+            @foreach (var card in cards)
+            {
+                <li @key="card.Id"><label class="gro-card-switch">
+                    <span><b>@card.Id</b><small>@card.Chain</small></span>
+                    <input id="@($"gro-card-{card.Chain.ToLowerInvariant()}")" type="checkbox" role="switch" checked="@card.On" @onchange="change => Host.ChooseCard(card, change.Value is true)" />
+                </label></li>
+            }
+        </ul>
+    }
+    else if (failed) { <p class="gro-empty" role="alert">@L["Your cards could not be loaded."]</p> <button id="gro-cards-retry" type="button" class="gro-primary gro-start" @onclick="Load">@L["Try again"]</button> }
+    else { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading your cards..."]</p> }
+</article>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    private bool failed;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        var retry = failed;
+        failed = false;
+        await Host.LoadCards();
+        failed = Host.Cards is null;
+        if (!retry) return;
+        StateHasChanged();
+        await Task.Yield();
+        await Host.Focus(failed ? "gro-cards-retry" : "gro-cards-title");
+    }
+}

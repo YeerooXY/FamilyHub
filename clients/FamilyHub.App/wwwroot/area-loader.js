@@ -12,7 +12,7 @@
     fitness,
     movies: { css: ['movies.css'], js: [] },
     files: { css: ['files.css'], js: [] },
-    groceries: { css: ['groceries.css', 'groceries-shopping.css', 'groceries-shop.css'], js: [] },
+    groceries: { css: ['groceries.css', 'groceries-shopping.css', 'groceries-shop.css', 'groceries-prices.css'], js: [] },
     wordle: { css: ['daily-wordle.css'], js: [] },
   };
   const pending = new Map();
