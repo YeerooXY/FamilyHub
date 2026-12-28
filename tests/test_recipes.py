@@ -8,6 +8,7 @@ import unittest
 import zlib
 
 from music_web import public_fetch
+from music_web.ai_service import Harmful, NoAnswer
 from tests import test_wordle
 from tests.test_grocery_prices import LIDL, PENNY, SPAR, PriceRouteTests, fake_fetch
 from tests.test_music_web import Base
@@ -57,11 +58,13 @@ TOLD = {"title": "Csirkés tészta", "portions": 0, "steps": ["Kisütjük a  hú
     {"name": "csirkemell", "amount": "500 g", "note": "csíkokra vágva"}, {"name": "olaj", "amount": "kevés", "note": ""}, {"name": "", "amount": "2", "note": ""}, {"name": "tejszín", "amount": "2 dl", "note": ""}]}
 
 
-def fake_helper(text):
+def fake_helper(who, instructions, text, name, form):
     if "csirkés" in text:
         return json.dumps(TOLD)
     if "lemerült" in text:
-        raise ConnectionRefusedError
+        raise NoAnswer("HTTP 429")
+    if "tiltott" in text:
+        raise Harmful("harmful text")
     return "limit" if "zavaros" in text else json.dumps({"title": "", "portions": 0, "ingredients": [], "steps": []})
 
 
@@ -117,7 +120,7 @@ class RecipeTests(Base):
         self.assertEqual(self.post(a, token, RECIPES, json=answer["recipe"]).status_code, 201)
         page = read(link="https://pelda.hu/video").json
         self.assertEqual((page["reason"], page["recipe"]["ingredients"], page["recipe"]["source"]), (None, lines, "https://pelda.hu/video"), "the text under a video")
-        for text, reason in (("Boldog új évet mindenkinek!\nHolnap találkozunk.", "none"), ("Paprikás\nlemerült", "unread"), ("Paprikás\nzavaros", "unread")):
+        for text, reason in (("Boldog új évet mindenkinek!\nHolnap találkozunk.", "none"), ("Paprikás\nlemerült", "unread"), ("Paprikás\nzavaros", "unread"), ("Paprikás\ntiltott", "none")):
             answer = read(text=text).json
             self.assertEqual((answer["reason"], answer["recipe"]["notes"], answer["recipe"]["ingredients"]), (reason, text, []), "nothing that was pasted is lost")
         self.assertEqual(read(text="Ezt nézd meg! https://pelda.hu/palacsinta").json["recipe"]["title"], "Karajos palacsinta", "a shared link with words around it")

@@ -5,8 +5,9 @@ import threading
 from flask import g, jsonify, request, send_file
 
 from . import public_fetch
+from .ai_service import AiService
 from .recipe_book import BODY, RecipeBook, clean_recipe, text
-from .recipe_helper import RecipeHelper, ask
+from .recipe_helper import RecipeHelper
 from .recipe_pictures import PictureError, RecipePictures
 from .recipe_reader import METHOD, link_of, read_link
 from .groceries_aisles import scale_amount
@@ -21,7 +22,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     fetch = cfg.get("RECIPE_FETCH", public_fetch.fetch)
     book, pictures = RecipeBook(groceries), RecipePictures(state_path(cfg, ".recipe-pictures"), resources, fetch)
     app.extensions["recipe_book"] = (book, pictures)
-    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER", ask))
+    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER") or AiService(cfg).ask)
 
     def sent_recipe():
         recipe = clean_recipe(body(limit=BODY))
@@ -104,7 +105,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
 
     def told(text):
         """The recipe in a pasted text. When none comes of it, the text itself waits under Method, so nothing is lost."""
-        found = helper.read(text)
+        found = helper.read(text, g.user)
         recipe = {"title": "", "portions": 4, "ingredients": [], "notes": text.strip()[:METHOD], **(found if found and found["ingredients"] else {}), "source": link_of(text) or "", "picture": ""}
         return fresh(jsonify(recipe=recipe, reason=None if recipe["ingredients"] else "unread" if found is None else "none"))
 
@@ -134,7 +135,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
             try:
                 recipe, words = read_link(link, fetch)
                 if not recipe["ingredients"]:
-                    found = helper.read(words)
+                    found = helper.read(words, g.user)
                     if found and found["ingredients"]:
                         recipe |= {**found, "title": found["title"] or recipe["title"], "notes": found["notes"] or recipe["notes"]}
                 reason = None if recipe["ingredients"] else "empty"
