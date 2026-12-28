@@ -434,6 +434,8 @@ GET /api/groceries/products/<id>
 PUT /api/groceries/products/<id>
 PUT /api/groceries/products/<id>/price
 DELETE /api/groceries/products/<id>/price
+PUT /api/groceries/products/<id>/liked
+PUT /api/groceries/products/<id>/sold
 GET /api/groceries/cards
 PUT /api/groceries/cards
 GET /api/groceries/barcodes/<raw>
