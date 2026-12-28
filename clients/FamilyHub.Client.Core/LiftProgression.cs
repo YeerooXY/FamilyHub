@@ -115,7 +115,9 @@ public static class LiftProgression
             var typical = (int)Math.Round(last.Working.Where(set => set.Reps > 0).Average(set => set.Reps));
             // After a break, a lighter rep range, or sessions 3 or more reps under the target (5-rep strength sets before an 8-rep
             // day), the load starts again from the estimate.
-            if ((now - all[0].When).TotalDays > BreakDays || typical - targetReps > RepRangeTolerance || targetReps - typical >= 3)
+            // So does a session planned for fewer reps than this one: 40 kg for 6 on a strength day is no weight for 8.
+            var planned = last.Working.Select(set => set.Goal?.Reps).FirstOrDefault(goal => goal > 0) ?? targetReps;
+            if ((now - all[0].When).TotalDays > BreakDays || planned < targetReps && typical < targetReps || typical - targetReps > RepRangeTolerance || targetReps - typical >= 3)
                 return Estimate(all, now) is { } fresh ? fromEstimate(fresh, targetReps, targetRir) : null;
 
             var (weight, outcome) = Outcome(last, targetReps);
@@ -156,7 +158,7 @@ public static class LiftProgression
     {
         PlanItem Fresh(PlanItem item, PlanDay day)
         {
-            if (day.Strong || day.Type is DayType.Max or DayType.Rest || ExerciseCatalog.Find(item.Exercise) is not { } exercise || exercise.Weighted && item.Kg <= 0)
+            if (day.Strong || item.MaxCheck || day.Type is DayType.Max or DayType.Rest || ExerciseCatalog.Find(item.Exercise) is not { } exercise || exercise.Weighted && item.Kg <= 0)
                 return item;
             var date = week.Monday.AddDays(day.Day);
             var before = logs.Where(log => WorkoutRecents.Matches(log, exercise.Name) && DateOnly.FromDateTime(log.When.LocalDateTime) < date).ToList();

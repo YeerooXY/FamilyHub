@@ -44,8 +44,13 @@ internal static class PlanChecks
         // Rotation: types change across weeks, and a max check comes every fourth week on the first lift day.
         var types = Enumerable.Range(0, 8).Select(w => PlanEngine.Build(monday.AddDays(7 * w), [0, 2, 4], available, "bulk", max)).ToList();
         Check(types.Select(w => w.Days.Where(d => d.Type != DayType.Rest).Select(d => d.Type).ToArray()).Distinct(new SequenceComparer()).Count() >= 3, "Day types vary from week to week");
-        Check(types.Count(w => w.Days[0].Type == DayType.Max) == 2, "A max check comes every fourth week");
-        Check(types.Where(w => w.Days[0].Type == DayType.Max).All(w => w.Days[0].Items.Count <= 3 && w.Days[0].Items.All(i => i.Sets == 1 && i.Reps == 1)), "A max day is a few single reps");
+        var pressed = new PlanContext(["barbell", "rack", "bench", "dumbbell"], Strength: new Dictionary<string, int> { ["push"] = 3, ["pull"] = 2, ["squat"] = 3 }, Age: 30);
+        var known = ExerciseCatalog.All.Where(e => e.Weighted).ToDictionary(e => e.Id, e => LiftEstimates.StartingMax(e, 80, "male", pressed.Strength)!.Value);
+        types = Enumerable.Range(0, 8).Select(w => PlanEngine.Build(monday.AddDays(7 * w), [0, 2, 4], available, "bulk", known, context: pressed)).ToList();
+        var tests = types.Where(w => w.Days.Any(d => d.Items.Any(i => i.MaxCheck))).ToList();
+        Check(tests.Count == 2, "A max check comes every fourth week");
+        Check(tests.All(w => w.Days.SelectMany(d => d.Items).Count(i => i.MaxCheck) == 1 && w.Days.Single(d => d.Items.Any(i => i.MaxCheck)) is var d && d.Type is DayType.Hypertrophy or DayType.Strength
+            && d.Items[0].MaxCheck && ExerciseCatalog.Find(d.Items[0].Exercise)!.Group == "chest" && d.Items.Count >= 4 && d.Items.Skip(1).All(i => i.Sets >= 2 && i.Reps != 1)), "One lift is tested first and the rest of the workout is normal");
         Check(types.Select(w => string.Join(",", w.Days.SelectMany(d => d.Items).Select(i => i.Exercise))).Distinct().Count() >= 4, "Exercises rotate across weeks");
 
         // Weights follow the estimated max; unknown lifts start at 0 so the lifter finds a weight; bodyweight lifts carry none.
@@ -136,6 +141,7 @@ internal static class PlanChecks
         var oldStrong = day with { Strong = true, Items = [new("burpee", 4, 8, 0, 105)] };
         Check(PlanEdits.Strong(oldStrong, false, _ => null).Items[0].RestSeconds == 120, "A saved strong day from before shorter rests still reverses the old rest step");
         Check(LiftEstimates.Intensity(50, 100) == "warmup" && LiftEstimates.Intensity(70, 100) == "moderate" && LiftEstimates.Intensity(80, 100) == "hard" && LiftEstimates.Intensity(90, 100) == "heavy" && LiftEstimates.Intensity(84, 100) != "heavy", "Set colours follow the share of the max");
+        Check(LiftEstimates.WarmUps(new PlanItem("bench-press", 1, 1, 100, 300), null) is [(50, 8), (70, 5), (85, 2)], "A max check has a third warm-up");
         Check(LiftEstimates.WarmUps(new PlanItem("bench-press", 3, 5, 60, 120), null) is [(30, 8), (42, 5)], "Warm-ups ramp at half and 70 percent of the working weight");
         Check(LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), 57.5) && !LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), 60) && !LiftEstimates.Record(new PlanItem("bench-press", 3, 5, 60, 120), null), "A record needs a logged best to beat");
         var plan = FitnessSetupEntries.Plan(new PlanWeek(new DateOnly(2026, 12, 7), [strongDay with { Day = 0 }]), DateTimeOffset.UnixEpoch);
@@ -309,16 +315,16 @@ internal static class PlanChecks
                 var block = Enumerable.Range(0, 4).Select(week => Week(goal, week, days)).ToList();
                 foreach (var day in days)
                 {
-                    var trained = block.Select(week => week.Days[day]).Where(planned => planned.Type != DayType.Max).ToList();
-                    Check(trained.Select(planned => string.Join(",", Ids(planned, "chest", "back", "legs"))).Distinct().Count() == 1, $"{goal}, {days.Length} days: day {day} keeps its big lifts for four weeks");
+                    var trained = block.Select(week => week.Days[day]).ToList();
+                    Check(trained.Select(planned => string.Join(",", Ids(planned, "chest", "back", "legs").Order())).Distinct().Count() == 1, $"{goal}, {days.Length} days: day {day} keeps its big lifts for four weeks");
                     Check(trained.All(planned => PlanEngine.Minutes(planned) <= PlanEngine.LongestMinutes), $"{goal}, {days.Length} days: day {day} stays within the longest day");
                     if (Ids(trained[0], "legs").Length > 0)
                         Check(trained.All(planned => planned.Items.Any(item => ExerciseCatalog.Find(item.Exercise)!.Category == "quads")), $"{goal}, {days.Length} days: every leg day trains the quads");
                 }
                 Check(days.Any(day => !Ids(block[0].Days[day], "chest", "back", "legs").SequenceEqual(Ids(Week(goal, 4, days).Days[day], "chest", "back", "legs"))), $"{goal}: the next block brings other lifts");
                 if (days.Length > 1) Check(block.All(week => week.Days.Any(day => day.Items.Any(item => ExerciseCatalog.Find(item.Exercise)!.Category == "calves"))), $"{goal}, {days.Length} days: calves come every week");
-                foreach (var day in block[3].Days.Where(day => day.Type == DayType.Max))
-                    Check(day.Items.All(item => block.Take(3).Any(week => week.Days[day.Day].Items.Any(trained => trained.Exercise == item.Exercise))), $"{goal}, {days.Length} days: the max check tests lifts of the block");
+                foreach (var day in block[3].Days)
+                    Check(day.Items.Where(item => item.MaxCheck).All(item => block.Take(3).Any(week => week.Days[day.Day].Items.Any(trained => trained.Exercise == item.Exercise))), $"{goal}, {days.Length} days: the max check tests lifts of the block");
             }
 
         // Each goal builds a plan of its own.

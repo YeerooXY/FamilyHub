@@ -4,16 +4,23 @@ namespace FamilyHub.Client.Core;
 public static class MusclePlan
 {
     /// <summary>
-    /// This week's saved plan, or a new one from the setup when the saved plan is from another week. A saved week with a max check
-    /// is rebuilt for someone the age rule spares it (under 18, from 50). An exercise the lifter cannot do, or that does not suit them, is swapped.
+    /// This week's saved plan, or a new one from the setup when the saved plan is from another week. A saved day with a max check
+    /// is planned anew for someone the age rule spares it (under 18, from 50). An exercise the lifter cannot do, or that does not suit them, is swapped.
     /// </summary>
     public static PlanWeek Current(FitnessState state, DateOnly today, IReadOnlyDictionary<string, double> maxes, PlanContext? context)
     {
         var monday = PlanEngine.MondayOf(today);
         var maxChecks = state.AthleteOn(today).MaxChecks;
         var choices = state.Choices!;
-        if (state.Week is not { } saved || saved.Monday != monday || (!maxChecks && saved.Days.Any(day => day.Type == DayType.Max)))
+        if (state.Week is not { } saved || saved.Monday != monday)
             return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
+        // Until 28 December 2026 a max check was a whole day of single reps: such a day becomes this week's normal one.
+        bool Replaced(PlanDay day) => day.Type == DayType.Max || !maxChecks && day.Items.Any(item => item.MaxCheck);
+        if (saved.Days.Any(Replaced))
+        {
+            var built = PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks);
+            saved = saved with { Days = saved.Days.Select(day => Replaced(day) && built.Days.First(other => other.Day == day.Day) is { Type: not DayType.Rest } other ? other with { Light = day.Light } : day).ToList() };
+        }
         if (context is null) return saved;
         var updated = saved.Days.Select(day =>
         {
@@ -22,7 +29,7 @@ public static class MusclePlan
             var items = FamilyWorkoutDay.Fitted(day.Items.Select(item => item.Exercise), choices, context,
                     exercise => planned.TryGetValue(exercise.Id, out var kept) ? kept : PlanEngine.Item(exercise, day.Type, maxes, context))
                 .Select(item => ExerciseCatalog.Find(item.Exercise) is { Weighted: true } exercise && item.Kg > 0 && !context.LadderFor(exercise).Weights.Contains(item.Kg)
-                    ? PlanEngine.Item(exercise, day.Type, maxes, context) with { Sets = item.Sets, InsteadOf = item.InsteadOf } : item).ToList();
+                    ? PlanEngine.Item(exercise, item.MaxCheck ? DayType.Max : day.Type, maxes, context) with { Sets = item.Sets, InsteadOf = item.InsteadOf } : item).ToList();
             if (items.Count == 0)
                 return PlanEngine.Build(monday, choices.Days, choices.Exercises, state.Target!.Type, maxes, context: context, maxChecks: maxChecks).Days.First(item => item.Day == day.Day);
             return items.SequenceEqual(day.Items) ? day : day with { Items = items };

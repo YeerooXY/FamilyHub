@@ -48,7 +48,7 @@ public sealed record FamilyWorkoutDay(string Author, int Day, DayType Type, IRea
     public static PlanDay ForLifter(int day, DayType type, IEnumerable<string> ids, FitnessSetupChoices choices,
         IReadOnlyDictionary<string, double> maxes, PlanContext? context, bool maxChecks)
     {
-        if (type == DayType.Max && !maxChecks) type = DayType.Hypertrophy;
+        if (type == DayType.Max) type = DayType.Hypertrophy; // a max check is for the lifter it was planned for
         return new(day, type, Fitted(ids, choices, context, exercise => PlanEngine.Item(exercise, type, maxes, context),
             exercise => PlanEngine.Fits(exercise, type, maxes, context)));
     }

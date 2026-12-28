@@ -106,12 +106,12 @@ public static class LiftEstimates
         return grades;
     }
 
-    /// <summary>Two ramp-up sets before the first heavy lift of the day: about half the working weight for 8, then 70 percent for 5.</summary>
+    /// <summary>Two ramp-up sets before the first heavy lift of the day: about half the working weight for 8, then 70 percent for 5. A max check takes a third, 85 percent for 2.</summary>
     public static IReadOnlyList<(double Kg, int Reps)> WarmUps(PlanItem item, WeightLadder? ladder)
     {
         if (item.Kg <= 0) return [];
         double Snap(double kg) => ladder is { Weights.Count: > 0 } known ? known.Nearest(kg) : Math.Round(kg * 2) / 2;
-        return [(Snap(item.Kg * 0.5), 8), (Snap(item.Kg * 0.7), 5)];
+        return [(Snap(item.Kg * 0.5), 8), (Snap(item.Kg * 0.7), 5), .. item.MaxCheck ? [(Snap(item.Kg * 0.85), 2)] : Array.Empty<(double, int)>()];
     }
 
     /// <summary>A planned set is a personal record when its weight is above the heaviest weight ever lifted for the exercise.</summary>
@@ -184,7 +184,7 @@ public static class PlanEdits
     public static PlanDay Sets(PlanDay day, int direction)
     {
         var (min, max) = SetRange(day.Type);
-        var open = day.Items.Select((item, index) => (item, index)).Where(pair => direction > 0 ? pair.item.Sets < max : pair.item.Sets > min).ToList();
+        var open = day.Items.Select((item, index) => (item, index)).Where(pair => !pair.item.MaxCheck && (direction > 0 ? pair.item.Sets < max : pair.item.Sets > min)).ToList();
         if (open.Count == 0) return day;
         // More sets go to the earliest exercise with the fewest; fewer come from the latest with the most.
         var (_, at) = direction > 0 ? open.MinBy(pair => pair.item.Sets) : open.OrderByDescending(pair => pair.item.Sets).ThenByDescending(pair => pair.index).First();
@@ -207,7 +207,7 @@ public static class PlanEdits
         var items = day.Items.Select(item =>
         {
             if (ExerciseCatalog.Find(item.Exercise) is not { } exercise) return item;
-            var sets = exercise.Compound ? Math.Clamp(item.Sets + direction, setMin, setMax) : item.Sets;
+            var sets = exercise.Compound && !item.MaxCheck ? Math.Clamp(item.Sets + direction, setMin, setMax) : item.Sets;
             // Remember the rest before shortening, since a clamped step cannot be reversed from its result alone.
             var floor = Math.Min(restMin, Floor(item, day.Type));
             var rest = on ? Math.Min(restMax, Math.Max(Math.Min(floor, item.RestSeconds), item.RestSeconds - RestStep))
@@ -222,7 +222,7 @@ public static class PlanEdits
                     : on ? weights.Where(weight => weight >= target - 1e-9).DefaultIfEmpty(kg).Min()
                          : weights.Where(weight => weight <= target + 1e-9).DefaultIfEmpty(kg).Max();
                 // An 8 kg kettlebell whose next one is 12 kg, or the heaviest weight owned: two more reps at the same weight instead.
-                if (day.Type != DayType.Max && (Math.Abs(next - kg) < 1e-9 || Math.Max(next, kg) > Math.Min(next, kg) * MostStrongStep + 1e-9))
+                if (day.Type != DayType.Max && !item.MaxCheck && (Math.Abs(next - kg) < 1e-9 || Math.Max(next, kg) > Math.Min(next, kg) * MostStrongStep + 1e-9))
                     reps = Math.Max(1, reps + direction * (exercise.Hold ? 10 : 2));
                 else kg = next;
             }
@@ -247,7 +247,7 @@ public static class PlanEdits
             Items = day.Items.Select(planned =>
             {
                 // A planned single is the estimated max: five reps with two in reserve sit at 84 percent of it.
-                var item = day.Type == DayType.Max ? planned with { Sets = 4, Reps = 5, Kg = planned.Kg * 0.84, RestSeconds = 120 } : planned;
+                var item = day.Type == DayType.Max || planned.MaxCheck ? planned with { Sets = 4, Reps = 5, Kg = planned.Kg * 0.84, RestSeconds = 120 } : planned;
                 var weights = item.Kg > 0 && ExerciseCatalog.Find(item.Exercise) is { } exercise ? ladder(exercise)?.Weights : null;
                 var kg = item.Kg > 0 ? Lighter(item.Kg, weights) : null;
                 // 84 percent of a max is seldom a weight the lifter has.

@@ -21,6 +21,8 @@ public sealed record Exercise(string Id, string Name, string Group, bool Compoun
     public bool Band => Bodyweight && Required.Contains("bands");
     /// <summary>A big lift a max check can test: timed work has no one-rep max.</summary>
     public bool HasMax => Compound && !Hold;
+    /// <summary>A lift the plan tests with one heavy rep: presses, squats and deadlifts with a weight. Rows, lunges and good mornings lose their form first.</summary>
+    public bool Tested => HasMax && Weighted && (Category is "press" or "quads" && Id is not ("lunge" or "reverse-lunge") || Id is "deadlift" or "trap-bar-deadlift");
     /// <summary>Timed exercises whose sets were logged in reps before 22 December 2026; a log from then says so itself (LiftLog.InSeconds).</summary>
     public bool OnceCounted => Id is "farmer-carry" or "suitcase-carry" or "jump-rope";
     public string Icon => "lift-" + (Archetype ?? Id);

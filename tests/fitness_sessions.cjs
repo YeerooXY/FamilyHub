@@ -54,7 +54,7 @@ async function screen(browser, options) {
             for (const end = Date.now() + 8000; Date.now() < end; await page.waitForTimeout(150)) if ((await list(kind)).some(matches)) return;
             assert.fail(label + ' reaches the server: ' + JSON.stringify(await list(kind)));
         },
-        sets: () => page.locator('.fit-ex-card small').allInnerTexts().then(all => all.reduce((sum, line) => sum + Number(line.match(/^\d+/)[0]), 0)),
+        sets: () => page.locator('.fit-ex-card small').allInnerTexts().then(all => all.reduce((sum, line) => sum + Number(line.match(/^\d+/)?.[0] ?? 1), 0)),
         async shoot(name, label) {
             if (!output) return;
             fs.mkdirSync(output, {recursive: true});

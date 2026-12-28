@@ -93,7 +93,6 @@ internal static class PlanLimitChecks
                     for (var week = 0; week < 12; week++)
                     {
                         var plan = PlanEngine.Build(monday.AddDays(7 * week), days, Everything(own), goal, Maxes(80, "male", three), context: new PlanContext(own, Strength: three, Age: 30));
-                        if (plan.Days.Any(day => day.Type == DayType.Max)) continue;
                         var trained = plan.Days.Where(day => day.Type != DayType.Rest).Select(day => day.Items.Select(item => ExerciseCatalog.Find(item.Exercise)!).ToList()).ToList();
                         foreach (var group in new[] { "chest", "back", "legs" })
                             Check(trained.All(day => day.Any(exercise => exercise.Group == group)), $"{goal}, {days.Length} full-body days: every day trains the {group}");

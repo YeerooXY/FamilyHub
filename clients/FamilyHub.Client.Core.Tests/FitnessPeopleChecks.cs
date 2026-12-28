@@ -120,7 +120,7 @@ internal static class FitnessPeopleChecks
                     if (item.Kg > 0 && context.LadderFor(exercise!).Weights is { Count: > 0 } weights)
                         Check(weights.Any(kg => Math.Abs(kg - item.Kg) < 1e-6), $"week {day / 7}: {item.Kg} kg of {item.Exercise} cannot be loaded");
                 }
-                if (athlete.Minor) Check(plan.Days.All(planned => planned.Type != DayType.Max), $"week {day / 7}: no max check under 18");
+                if (athlete.Minor) Check(plan.Days.All(planned => planned.Items.All(item => !item.MaxCheck)), $"week {day / 7}: no max check under 18");
                 var top = logs.GroupBy(log => log.Exercise).OrderByDescending(group => group.Count()).FirstOrDefault();
                 report.Append(CultureInfo.InvariantCulture, $"| {day / 7} | {athlete.Kg:0.0} kg | {trueKg:0.0} kg | {energy.Kcal} of {energy.MaintenanceKcal} | {energy.Reason} | {(top is null ? "" : $"{top.Key} {top.Last().Working.Max(set => set.Kg):0.#} kg")} |\n");
             }
@@ -151,10 +151,10 @@ internal static class FitnessPeopleChecks
                     body = strength[exercise.Id] = (estimate * person.Factor, estimate * person.Factor * person.Ceiling);
                 }
                 var count = sessions[exercise.Id] = sessions.GetValueOrDefault(exercise.Id) + 1;
-                if (last.TryGetValue((exercise.Id, baseReps), out var before) && date.DayNumber - before.Day.DayNumber <= 14)
+                if (!item.MaxCheck && last.TryGetValue((exercise.Id, baseReps), out var before) && date.DayNumber - before.Day.DayNumber <= 14)
                     Check(item.Kg <= LoadSteps.Up(before.Base, weights, share) + 1e-9,
                         $"{date}: {exercise.Name} jumps from {before.Base} kg to {item.Kg} kg x {item.Reps}, more than one step (last time: {Sets(logs.Last(log => WorkoutRecents.Matches(log, exercise.Name)))})");
-                if (count > 2)
+                if (count > 2 && !item.MaxCheck)
                     Check(item.Kg <= body.Max / (1 + (item.Reps - 2) / 30.0) + 1e-9,
                         $"{date}: {item.Kg} kg x {item.Reps} of {exercise.Name} on a {fresh.Type} day is too heavy for a {body.Max:0.0} kg max (before: {string.Join(" | ", logs.Where(log => WorkoutRecents.Matches(log, exercise.Name)).TakeLast(3).Select(log => $"{log.When:MM-dd} {Sets(log)}"))})");
 
@@ -177,7 +177,7 @@ internal static class FitnessPeopleChecks
                 var log = workout.Result();
                 logs.Add(log);
                 var done = log.Working.Where(done => done.Reps >= item.Reps).Select(done => done.Kg).DefaultIfEmpty(0).Max();
-                last[(exercise.Id, baseReps)] = (date, Math.Max(item.Kg, done));
+                if (!item.MaxCheck) last[(exercise.Id, baseReps)] = (date, Math.Max(item.Kg, done));
                 if (hard >= 2) strength[exercise.Id] = (body.Max + (body.Ceiling - body.Max) * person.Gain * 4, body.Ceiling);
             }
         }

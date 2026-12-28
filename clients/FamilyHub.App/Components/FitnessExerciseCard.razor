@@ -7,7 +7,7 @@
 <li class="fit-ex" data-tone="@Tone" data-done="@(Done ? "true" : null)" data-open="@(Open ? "true" : null)">
     <button type="button" id="@Id" class="fit-row fit-row-big fit-row-level fit-ex-card" data-level="@Tone"
             aria-expanded="@(Open ? "true" : "false")" aria-controls="@(Id + "-detail")" @onclick="Toggled">
-        <span><b>@L[Exercise.Name]</b><small>@L[Item.Sets == 1 ? "{0} set, {1}" : "{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Item.InsteadOf is { } from && ExerciseCatalog.Find(from) is { } wanted)
+        <span><b>@L[Exercise.Name]</b><small>@L[Item.MaxCheck ? "Max check, {1}" : Item.Sets == 1 ? "{0} set, {1}" : "{0} sets, {1}", Item.Sets.ToString(CultureInfo.InvariantCulture), L[ExerciseRegions.Name(ExerciseRegions.Of(Exercise))].Value]</small>@if (Item.InsteadOf is { } from && ExerciseCatalog.Find(from) is { } wanted)
             {
                 <small class="fit-ex-instead">@L["Instead of {0}", L[wanted.Name].Value]</small>
             }

@@ -149,7 +149,7 @@ internal static class FitnessHouseholdChecks
             var planned = person.Days.Contains(day % 7);
             if (away || day / 7 == 17 || random.NextDouble() < (planned ? person.Skips : 1 - Math.Max(person.Extras, 0.4))) continue;
             sessions++;
-            Expect(PlanEngine.Minutes(plan) <= 90 && (plan.Type == DayType.Max || PlanEngine.Minutes(plan) >= 15), "Length", $"{date:MM-dd} {plan.Type} day lasts {PlanEngine.Minutes(plan)} min");
+            Expect(PlanEngine.Minutes(plan) <= 90 && PlanEngine.Minutes(plan) >= 15, "Length", $"{date:MM-dd} {plan.Type} day lasts {PlanEngine.Minutes(plan)} min");
             var squat = context.Level("squat");
             var suggestion = CardioAdvice.Suggest(athlete, squat, plan, cardio.Select(run => run.Date).ToHashSet());
             var peak = suggestion?.Blocks.Max(block => block.SpeedKmh) ?? 0;
@@ -177,10 +177,10 @@ internal static class FitnessHouseholdChecks
                 shown++;
                 Expect(exercise.Possible(person.Owned), "Equipment", where);
                 if (person.Age >= 50) Expect(!Impact.Contains(exercise.Id), "Impact over 50", where);
-                if (person.Age >= 50) Expect(plan.Type != DayType.Max, "Max check over 50", where);
+                if (person.Age >= 50) Expect(!item.MaxCheck, "Max check over 50", where);
                 var gain = growth.GetValueOrDefault(exercise.Group, 1);
                 var lower = StrengthScaling.LowerBody(exercise.Id);
-                if (plan.Type == DayType.Max && exercise.Weighted) Expect(logs.Any(log => WorkoutRecents.Matches(log, exercise.Name)), "Max check of an unknown lift", where + $" at {item.Kg} kg");
+                if (item.MaxCheck) Expect(logs.Any(log => WorkoutRecents.Matches(log, exercise.Name)), "Max check of an unknown lift", where + $" at {item.Kg} kg");
                 if (exercise is { Hold: true, Loaded: false })
                 {
                     // The plank answer is how long they last, and it grows with training.
@@ -205,7 +205,7 @@ internal static class FitnessHouseholdChecks
                 var weights = context.LadderFor(exercise).Weights;
                 var can = 30 * (trueMax / item.Kg - 1);
                 var seen = logs.Count(log => WorkoutRecents.Matches(log, exercise.Name));
-                if (plan.Type != DayType.Max)
+                if (!item.MaxCheck)
                 {
                     Expect(item.Reps >= 4, "Very few reps", $"{where}: {item.Sets}x{item.Reps} at {item.Kg} kg (lightest {weights[0]} kg)");
                     Expect(can >= item.Reps - (seen == 0 ? 3 : 2), seen == 0 ? "Too heavy, first time" : "Too heavy, known lift", $"{where}: {item.Kg} kg x {item.Reps}, true max {trueMax:0.#} kg");

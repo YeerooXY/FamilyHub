@@ -80,7 +80,8 @@ async function run(name, engine, options, sizes) {
         await page.locator('[id^="fit-choose-day-"]', {hasText: 'Push'}).first().click();
         await focused('fit-screen-title', 'the chosen day takes focus at its title');
         await page.waitForFunction(() => /Bench press/.test(document.querySelector('.fit-plan')?.innerText || ''));
-        assert.match(await text('.fit-plan'), /Bench press 4 sets, [^]*?Last time: ?(\+|−|Same)/, `${name} the bench press says what changed since last time`);
+        // Every fourth week the first workout is a max check: one set, not compared with last time.
+        assert.match(await text('.fit-plan'), /Bench press ([45] sets, [^]*?Last time: ?(\+|−|Same)|Max check, )/, `${name} the bench press says what changed since last time`);
         await shoot('1-plan');
         await openChoices();
         await page.locator('#' + today).click();
@@ -114,6 +115,8 @@ async function run(name, engine, options, sizes) {
         }
         await page.locator('#wk-next:not([aria-disabled="true"])').waitFor({timeout: 9000});
         assert.equal(await page.evaluate(() => window.__both), false, `${name} the celebration never covers Next`);
+        // A max check is one set, so its record page can still be open here.
+        if (await page.locator('#wk-pr-continue').count()) await page.locator('#wk-pr-continue').dispatchEvent('click');
         const plate = page.locator('.wk-finished .fit-plates button.fit-plate').last();
         const plateId = await plate.getAttribute('id');
         await plate.click();

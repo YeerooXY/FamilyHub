@@ -112,10 +112,22 @@ internal static class FoundationChecks
         var fourth = new DateOnly(2026, 1, 26);
         var exercises = new Dictionary<string, IReadOnlyList<string>> { ["legs"] = ["squat"], ["chest"] = ["bench-press"], ["back"] = ["barbell-row"] };
         var maxes = new Dictionary<string, double> { ["squat"] = 100, ["bench-press"] = 80, ["barbell-row"] = 70 };
-        Check(PlanEngine.Build(fourth, [0, 3], exercises, "strength", maxes).Days.Any(day => day.Type == DayType.Max), "adults get a max check in the fourth week");
-        Check(PlanEngine.Build(fourth, [0, 3], exercises, "strength", maxes, maxChecks: false).Days.All(day => day.Type != DayType.Max), "under 18 there is no max check");
+        Check(PlanEngine.Build(fourth, [0, 3], exercises, "strength", maxes).Days.Any(day => day.Items.Any(item => item.MaxCheck)), "adults get a max check in the fourth week");
+        Check(PlanEngine.Build(fourth, [0, 3], exercises, "strength", maxes, maxChecks: false).Days.All(day => day.Items.All(item => !item.MaxCheck)), "under 18 there is no max check");
         var teen = new FitnessState { Person = new(today.AddYears(-15), "male", 170), Target = goal };
         Check(teen.AthleteOn(today) is { Minor: true, MaxChecks: false } && !new FitnessState { Person = new(today.AddYears(-18), "male", 170) }.AthleteOn(today).Minor, "18 is the first adult birthday");
+        // A week saved while a max check was a whole day of singles becomes one tested lift with a normal workout behind it; the other days stay.
+        var adult = new FitnessState
+        {
+            Person = new(today.AddYears(-30), "male", 180), Target = goal,
+            Choices = new([0, 3], exercises, [])
+        };
+        var thursday = PlanEngine.Build(fourth, [0, 3], exercises, "strength", maxes).Days[3];
+        adult.Week = new(fourth, [.. Enumerable.Range(0, 7).Select(day => day == 0 ? new PlanDay(0, DayType.Max, [new("bench-press", 1, 1, 80, 300)]) : day == 3 ? thursday : new PlanDay(day, DayType.Rest, []))]);
+        var mended = MusclePlan.Current(adult, fourth, maxes, null);
+        Check(mended.Days[0] is { Type: not DayType.Max, Items: [{ Exercise: "bench-press", MaxCheck: true }, _, ..] } && mended.Days[0].Items.Skip(1).All(item => item.Sets > 1) && mended.Days[3].Items.SequenceEqual(thursday.Items), "an old max day keeps its test and gets the rest of a workout");
+        var easy = PlanEdits.Shown(mended.Days[0] with { Light = true }, _ => null);
+        Check(easy.Items[0] is { Sets: 3, Reps: 5 } && easy.Items.Skip(1).Zip(mended.Days[0].Items.Skip(1)).All(pair => pair.First.Sets == pair.Second.Sets - 1), "under the weather the test becomes light sets");
         return checks;
     }
 }
