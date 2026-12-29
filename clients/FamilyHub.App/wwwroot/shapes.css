@@ -48,6 +48,10 @@
 .shapes .sh-cell.sh-wall { --wall:color-mix(in srgb, var(--sd-ink) 46%, var(--sd-paper)); cursor:default; border-radius:calc(var(--fh-radius-sm) + var(--sh-gap));
     background:linear-gradient(color-mix(in srgb, var(--wall) 86%, var(--fh-ink)), var(--wall)) padding-box; border:var(--sh-gap) solid transparent;
     box-shadow:inset 0 2px 0 color-mix(in srgb, var(--fh-ink) 26%, transparent); }
+/* A barrier with a number: green when the right number of pieces touches it, red when it cannot get right as the board is. */
+.shapes .sh-cell.sh-number { padding:0; color:var(--fh-bg); font-size:calc(var(--sh-cell) * .5); font-weight:800; line-height:1; transition:background-color var(--fh-medium) var(--fh-ease); }
+.shapes .sh-cell.sh-number-right { --wall:var(--fh-tile-green); color:var(--fh-ink); }
+.shapes .sh-cell.sh-number-wrong { --wall:var(--fh-tile-red); color:var(--fh-ink); }
 /* Hard boards: a dot on the end of some pieces, and rings no piece covers. A ring takes the colour of the first dot next to it, and
    with a second one a block grows there and joins the two pieces, from one colour into the other. */
 .shapes .sh-cell.sh-dot, .shapes .sh-piece i.sh-dot, .sh-ghost i.sh-dot { position:relative; }

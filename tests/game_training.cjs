@@ -27,19 +27,19 @@ const hungarian = () => process.env.FAMILYHUB_LANGUAGE === 'hu';
 const listed = game => [...fs.readFileSync(path.join(root, `clients/FamilyHub.Client.Core/${game}Training.Boards.cs`), 'utf8')
     .matchAll(/new\("([a-z-]+)", \d, [^\n]*\n\s*\[([\s\S]*?)\n\s*\]\)/g)].map(([, id, boards]) => ({id, boards: [...boards.matchAll(/"([^"]+)"/g)].map(found => found[1])}));
 
-// The shortest way to the hole, with weak tiles, the bridge and lifts.
+// The shortest way to the hole, with weak tiles, the bridge, lifts and falling tiles.
 function solve(text) {
     const [rows, from] = text.split('|'), floor = rows.split('/'), [r, c] = from.split(',').map(Number);
     const tips = [[[-2, 0, 2], [0, 1, 1], [1, 0, 2], [0, -2, 1]], [[-1, 0, 1], [0, 2, 0], [1, 0, 1], [0, -1, 0]], [[-1, 0, 0], [0, 1, 2], [2, 0, 0], [0, -1, 2]]];
     const lifts = floor.flatMap((line, row) => [...line].flatMap((kind, column) => kind === 'O' ? [[row, column]] : []));
-    const seen = new Set(), line = [[[r, c, 0, false], []]];
-    for (const [[row, column, lie, bridge], way] of line) for (const [move, [down, right, next]] of tips[lie].entries()) {
+    const seen = new Set(), line = [[[r, c, 0, false, ''], []]], under = (y, x, lie) => [[y, x], ...lie === 1 ? [[y, x + 1]] : lie === 2 ? [[y + 1, x]] : []];
+    for (const [[row, column, lie, bridge, gone], way] of line) for (const [move, [down, right, next]] of tips[lie].entries()) {
         let at = [row + down, column + right];
-        const tiles = [at, ...next === 1 ? [[at[0], at[1] + 1]] : next === 2 ? [[at[0] + 1, at[1]]] : []], kinds = tiles.map(([y, x]) => floor[y]?.[x] ?? '.');
+        const kinds = under(...at, next).map(([y, x]) => gone.includes(`(${y} ${x})`) ? '.' : floor[y]?.[x] ?? '.');
         if (kinds.some(kind => kind === '.' || kind === '=' && !bridge || kind === '~' && next === 0)) continue;
         if (next === 0 && kinds[0] === 'X') return [...way, move];
         if (next === 0 && kinds[0] === 'O') at = lifts.find(([y, x]) => y !== at[0] || x !== at[1]);
-        const state = [...at, next, kinds.includes('o') ? !bridge : bridge];
+        const state = [...at, next, kinds.includes('o') ? !bridge : bridge, gone + under(row, column, lie).filter(([y, x]) => floor[y][x] === 'v').map(([y, x]) => `(${y} ${x})`).join('')];
         if (!seen.has(state.join())) { seen.add(state.join()); line.push([state, [...way, move]]); }
     }
 }

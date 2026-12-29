@@ -44,7 +44,8 @@
                 <ul id="tp-floor" class="tp-words">
                     @for (var row = 0; row < game.Board.Rows; row++)
                     {
-                        <li>@L["Row {0}: {1}", row + 1, string.Join(", ", game.Board.Floor[row].Select(TileName))]</li>
+                        var line = row;
+                        <li>@L["Row {0}: {1}", row + 1, string.Join(", ", game.Board.Floor[row].Select((tile, column) => TileName(game.Board.HasFallen(game.At, new(line, column)) ? '.' : tile)))]</li>
                     }
                 </ul>
             </div>
@@ -160,6 +161,7 @@
                 <li><i class="tp-switch"></i><span>@L["Switch: lowers the bridge, or raises it again"]</span></li>
                 <li><i class="tp-bridge"></i><span>@L["Bridge: holds the block only while it is lowered"]</span></li>
                 <li><i class="tp-lift"></i><span>@L["Lift: a block standing upright on it comes out of the other lift"]</span></li>
+                <li><i class="tp-falling"></i><span>@L["Falling tile: drops away once the block has left it"]</span></li>
             </ul>
             <p>@L["Each day has a puzzle at every level."]</p>
         </div>

@@ -5514,4 +5514,15 @@
   <data name="Impossible" xml:space="preserve"><value>Impossible</value></data>
   <data name="Each day has a puzzle at every level." xml:space="preserve"><value>Each day has a puzzle at every level.</value></data>
   <data name="Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it.</value></data>
+  <data name="The tile behind the block fell." xml:space="preserve"><value>The tile behind the block fell.</value></data>
+  <data name="falling tile" xml:space="preserve"><value>falling tile</value></data>
+  <data name="Falling tile: drops away once the block has left it" xml:space="preserve"><value>Falling tile: drops away once the block has left it</value></data>
+  <data name="A number says how many different pieces touch it." xml:space="preserve"><value>A number says how many different pieces touch it.</value></data>
+  <data name="Every piece is down, but a number is wrong. It says how many different pieces have to touch it." xml:space="preserve"><value>Every piece is down, but a number is wrong. It says how many different pieces have to touch it.</value></data>
+  <data name="{0}: barrier with the number {1}, touched by {2}" xml:space="preserve"><value>{0}: barrier with the number {1}, touched by {2}</value></data>
+  <data name="A number on a barrier says how many different pieces have to touch it." xml:space="preserve"><value>A number on a barrier says how many different pieces have to touch it.</value></data>
+  <data name="Falling tiles" xml:space="preserve"><value>Falling tiles</value></data>
+  <data name="A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need." xml:space="preserve"><value>A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need.</value></data>
+  <data name="Numbers on barriers" xml:space="preserve"><value>Numbers on barriers</value></data>
+  <data name="The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there." xml:space="preserve"><value>The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there.</value></data>
 </root>

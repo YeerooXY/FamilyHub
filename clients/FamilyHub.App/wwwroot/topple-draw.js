@@ -1,5 +1,7 @@
 // Draws a Topple board on its canvas: the floor with its special tiles, and the block at rest, tipping, falling, sinking or leaping.
 // One tile is one unit; x runs right, y towards you and z up. The floor's top is at z 0. The light comes from the far left.
+import {area, fade, hull, shape, soft, trace} from './topple-pen.js';
+
 export const UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
 export const UPRIGHT = 0, ACROSS = 1, ALONG = 2;
 // How deep the block stands in the hole of a board solved in the fewest moves.
@@ -90,6 +92,10 @@ function camera(floor, width, height) {
     return {scale, spot: (x, y, z) => { const [px, py] = view(x, y, z); return [left + px * scale, top + py * scale]; }};
 }
 
+// Falling tiles: the bit of each in effects.gone, counted in reading order, and whether it has fallen.
+const bitOf = (floor, r, c) => { let bit = 1; for (let row = 0; row <= r; row++) for (let column = 0; column < (row === r ? c : floor[row].length); column++) if (floor[row][column] === 'v') bit <<= 1; return bit; };
+export const gone = ({floor, effects}, r, c) => floor[r]?.[c] === 'v' && !!(effects.gone & bitOf(floor, r, c));
+
 export function paint(screen) {
     const {canvas, board, floor, pose, effects} = screen;
     const width = board.clientWidth, height = board.clientHeight;
@@ -123,7 +129,7 @@ export function paint(screen) {
         if (before >= scene.rows) block(scene);
     };
     // While only the block moves, the floor is a finished picture under it. A picture is made once the floor has stood still for a frame.
-    const still = [key, wide, scene.dark, effects.span, effects.rise, effects.quakes?.map(({time}) => time), effects.broken?.time, effects.lit, effects.gild, effects.charge, effects.sunk ? pose.at.row * scene.columns + pose.at.column : '', switches].join('|');
+    const still = [key, wide, scene.dark, effects.span, effects.rise, effects.quakes?.map(({time}) => time), effects.broken?.time, effects.gone, effects.leaving?.time, effects.lit, effects.gild, effects.charge, effects.sunk ? pose.at.row * scene.columns + pose.at.column : '', switches].join('|');
     const layer = screen.layer ??= {canvas: document.createElement('canvas')};
     if (falling || effects.shake || layer.still !== still && layer.last !== still || layer.colour !== scene.colour) tiles(pen);
     else {
@@ -157,31 +163,6 @@ export function holeAt({camera: {spot, hole}}) {
     return {spot: spot(x, y, 0), leap};
 }
 
-function trace(pen, points) {
-    pen.beginPath();
-    points.forEach(([x, y], at) => at ? pen.lineTo(x, y) : pen.moveTo(x, y));
-}
-function shape(pen, points, fill, stroke, line = 1) {
-    trace(pen, points);
-    pen.closePath();
-    if (fill) { pen.fillStyle = fill; pen.fill(); }
-    if (stroke) { pen.strokeStyle = stroke; pen.lineWidth = line; pen.stroke(); }
-}
-// The same with its corners rounded.
-function soft(pen, points, radius, fill) {
-    const middle = ([ax, ay], [bx, by]) => [(ax + bx) / 2, (ay + by) / 2];
-    pen.beginPath();
-    pen.moveTo(...middle(points.at(-1), points[0]));
-    points.forEach((point, at) => pen.arcTo(...point, ...middle(point, points[(at + 1) % points.length]), radius));
-    pen.closePath();
-    pen.fillStyle = fill;
-    pen.fill();
-}
-function fade(pen, [x0, y0], [x1, y1], ...stops) {
-    const paint = pen.createLinearGradient(x0, y0, x1, y1);
-    stops.forEach((stop, at) => paint.addColorStop(at / (stops.length - 1), stop));
-    return paint;
-}
 // A pool of light lying on the floor. Each quarter ends inside the canvas, so no side of it is cut off.
 function pool({pen, scale, spot, width, height}, x, y, reach, rgb, alpha) {
     const [px, py] = spot(x, y, 0), size = reach * scale, paint = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -262,9 +243,19 @@ function tile(scene, r, c) {
     const lean = toss ? [[.5, 0], [0, .5]].map(([x, y]) => (thrown(scene, c + .5 + x, r + .5 + y) - thrown(scene, c + .5 - x, r + .5 - y)) * .8) : [0, 0];
     const spot = (x, y, level) => scene.spot(x, y, level + lean[0] * (x - c - .5) + lean[1] * (y - r - .5));
 
-    const solid = (row, column) => { const near = floor[row]?.[column] ?? '.'; return z < .01 && near !== '.' && (near !== '=' || effects.span > .98) && !breaks(effects, row, column); };
+    const lone = kind === 'v', edge = lone ? .13 : GAP;
+    const solid = (row, column) => { const near = floor[row]?.[column] ?? '.'; return z < .01 && !lone && near !== '.' && near !== 'v' && (near !== '=' || effects.span > .98) && !breaks(effects, row, column); };
     const flat = (inset, level = z) => [[c + inset, r + inset], [c + 1 - inset, r + inset], [c + 1 - inset, r + 1 - inset], [c + inset, r + 1 - inset]].map(([x, y]) => spot(x, y, level));
     const on = (points, level = z) => points.map(([x, y]) => spot(c + x, r + y, level));
+    if (lone && gone(scene, r, c)) {
+        // Where a tile fell a dark mark stays, and the tile itself drops out of sight.
+        pen.globalAlpha = alpha * .8;
+        soft(pen, flat(.3), scale * .06, shade(mix(colour.floor, colour.hole, dark ? .72 : .5), 1, dark ? 1 : .5));
+        const time = effects.leaving?.bits & bitOf(floor, r, c) ? effects.leaving.time : 1;
+        if (time >= 1) return;
+        z -= time * time * 2.6;
+        alpha *= 1 - time;
+    }
     if (kind === '=') {
         // The raised bridge shows only where it will be.
         if (effects.span < 1) {
@@ -278,19 +269,19 @@ function tile(scene, r, c) {
         alpha *= effects.span;
     }
     pen.globalAlpha = alpha;
-    const odd = (r + c) % 2, plain = kind === '~' ? colour.weak : kind === '=' ? colour.bridge : odd ? colour['floor-2'] : colour.floor;
+    const odd = (r + c) % 2, plain = kind === '~' ? colour.weak : kind === '=' ? colour.bridge : lone ? mix(colour.floor, [255, 255, 255], dark ? .5 : .62) : odd ? colour['floor-2'] : colour.floor;
     // The light of the hole goes along with the throw.
     const base = bright(mix(mix(plain, colour.gold.map(value => value * (odd ? .88 : 1)), gold * (kind === '~' ? .8 : .94)), mix(colour.rim, colour.gold, effects.gild ?? 0), Math.min(.6, toss * 1.3)), 1 + glow);
     const deep = kind === '~' ? THICK * .45 : THICK;
     // The sides darken downwards and end in the haze.
     const side = (x0, y0, x1, y1, light) => shape(pen, [spot(x0, y0, z), spot(x1, y1, z), spot(x1, y1, z - deep), spot(x0, y0, z - deep)],
         fade(pen, spot(x0, y0, z), spot(x0, y0, z - deep), shade(base, light), shade(base, light * (dark ? .42 : .8), dark ? 1 : .85)));
-    const low = GAP + .02;
-    if (!solid(r, c + 1) && c + 1 < columns / 2) side(c + 1 - GAP, r + low, c + 1 - GAP, r + 1 - low, .7);
-    if (!solid(r, c - 1) && c > columns / 2) side(c + GAP, r + low, c + GAP, r + 1 - low, .78);
-    if (!solid(r + 1, c)) side(c + low, r + 1 - GAP, c + 1 - low, r + 1 - GAP, .6);
+    const low = edge + .02;
+    if (!solid(r, c + 1) && c + 1 < columns / 2) side(c + 1 - edge, r + low, c + 1 - edge, r + 1 - low, .7);
+    if (!solid(r, c - 1) && c > columns / 2) side(c + edge, r + low, c + edge, r + 1 - low, .78);
+    if (!solid(r + 1, c)) side(c + low, r + 1 - edge, c + 1 - low, r + 1 - edge, .6);
 
-    const outer = flat(kind === 'X' ? .01 : GAP), round = scale * .09;
+    const outer = flat(kind === 'X' ? .01 : edge), round = scale * .09;
     if (kind === 'X') {
         const charge = effects.charge ?? 0, rim = mix(colour.rim, colour.gold, Math.max(charge, effects.gild ?? 0));
         soft(pen, outer, round, fade(pen, outer[0], outer[3], shade(rim, 1.3), shade(rim, .86)));
@@ -313,8 +304,9 @@ function tile(scene, r, c) {
     }
     // A light upper edge and a dark lower one around a softly lit top.
     soft(pen, outer, round, fade(pen, outer[0], outer[3], shade(base, 1.26), shade(base, .74)));
-    const inner = flat(GAP + BEVEL);
+    const inner = flat(edge + BEVEL);
     soft(pen, inner, round * .7, fade(pen, inner[0], inner[2], shade(base, 1.09 + gold * .14), shade(base, .93 - gold * .06)));
+    if (lone) { const heart = flat(.31); soft(pen, heart, round * .6, fade(pen, heart[0], heart[2], shade(mix(odd ? colour['floor-2'] : colour.floor, colour.gold, gold), .94), shade(mix(colour.floor, colour.gold, gold), .84))); }
     if (kind === '~') {
         // Thinner than the floor, with a crack from edge to edge, cut in: dark, with light on its lower lip.
         for (const [shift, light] of [[.022, 1.25], [0, .42]])
@@ -445,9 +437,12 @@ function block(scene, above = false) {
 
 // Adds every tile that is there, with its joints, to the path.
 function cells({pen, floor, effects, spot}, without = '') {
+    // A falling tile is smaller than the others; its shadow stays on it.
+    const inset = (r, c) => floor[r][c] === 'v' ? .13 : 0;
     floor.forEach((row, r) => [...row].forEach((kind, c) => {
-        if (kind === '.' || kind === without || kind === '=' && effects.span < .98 || breaks(effects, r, c)) return;
-        [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].forEach(([x, y], at) => at ? pen.lineTo(...spot(x, y, 0)) : pen.moveTo(...spot(x, y, 0)));
+        if (kind === '.' || kind === without || kind === '=' && effects.span < .98 || breaks(effects, r, c) || gone({floor, effects}, r, c)) return;
+        const i = inset(r, c);
+        [[c + i, r + i], [c + 1 - i, r + i], [c + 1 - i, r + 1 - i], [c + i, r + 1 - i]].forEach(([x, y], at) => at ? pen.lineTo(...spot(x, y, 0)) : pen.moveTo(...spot(x, y, 0)));
         pen.closePath();
     }));
 }
@@ -477,20 +472,3 @@ function dust({pen, colour, dark, spot, scale}, {x, y, dx, dy, size, age}) {
     pen.fillRect(px - reach, py - reach, reach * 2, reach * 2);
 }
 
-function area(points) {
-    return points.reduce((sum, [x, y], at) => { const [nx, ny] = points[(at + 1) % points.length]; return sum + x * ny - nx * y; }, 0);
-}
-
-// The outline around a set of points.
-function hull(points) {
-    const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const half = list => {
-        const line = [];
-        for (const point of list) {
-            while (line.length > 1 && (line.at(-1)[0] - line.at(-2)[0]) * (point[1] - line.at(-2)[1]) <= (line.at(-1)[1] - line.at(-2)[1]) * (point[0] - line.at(-2)[0])) line.pop();
-            line.push(point);
-        }
-        return line.slice(0, -1);
-    };
-    return [...half(sorted), ...half(sorted.reverse())];
-}

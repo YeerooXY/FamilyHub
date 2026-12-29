@@ -87,7 +87,14 @@
     .sudoku .tr-levels[data-many] .tr-strategy { grid-template-columns:36px minmax(0,1fr); gap:var(--fh-space-2); min-height:46px; padding-block:3px; } .tr-levels[data-many] .tr-picture { width:36px; height:36px; padding:2px; }
 }
 @media (max-height:500px) and (orientation:landscape) {
-    .sudoku .tr-levels[data-many] { display:block; columns:2; column-gap:var(--fh-space-5); } .tr-levels[data-many] section { break-inside:avoid; } .sudoku .tr-levels[data-many] .tr-strategy { min-height:44px; }
+    /* One row a level: its name, then its strategies. */
+    .sudoku .tr-levels[data-many] { grid-template-columns:minmax(0,1fr); }
+    .tr-levels[data-many] section { display:grid; grid-template-columns:88px minmax(0,1fr); align-items:center; }
+    .tr-levels[data-many] .tr-two { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .sudoku .tr-levels[data-many] .tr-strategy { min-height:44px; line-height:1.15; }
+}
+@media (max-height:700px) and (orientation:portrait) {
+    .sudoku .tr-levels[data-many] h3 { line-height:1.1; } .sudoku .tr-levels[data-many] .tr-strategy { min-height:44px; padding-block:2px; line-height:1.2; }
 }
 @media (max-width:380px) { .sudoku .tr-strategy { font-size:var(--fh-text-sm); } }
 @media (prefers-reduced-motion:reduce) { .sudoku .tr-actions button { transition:none; scale:1; } }

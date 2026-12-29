@@ -47,10 +47,10 @@ public partial class ShapesView
         return (Other(-1, 0) ? "sh-et " : "") + (Other(0, 1) ? "sh-er " : "") + (Other(1, 0) ? "sh-eb " : "") + (Other(0, -1) ? "sh-el" : "");
     }
 
-    private string CellLabel(Square at, int owner, bool wall, IReadOnlyList<(int Piece, Square At)>? ring)
+    private string CellLabel(int[,] owners, Square at, int owner, bool wall, IReadOnlyList<(int Piece, Square At)>? ring)
     {
         var place = L["Row {0}, column {1}", at.Row + 1, at.Column + 1].Value;
-        if (wall) return L["{0}: barrier", place].Value;
+        if (wall) return WallLabel(L, game.Puzzle, owners, at, place);
         if (ring is not null) return L[ring.Count switch { 0 => "{0}: ring", 1 => "{0}: ring, one dot next to it", _ => "{0}: ring, filled" }, place].Value;
         if (hintCells.Contains(at)) return L["{0}: hint", place].Value;
         if (owner < 0) return L["{0}: empty", place].Value;

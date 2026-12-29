@@ -22,8 +22,11 @@ public static partial class ShapesTraining
             var dot = own.FindIndex(cell => char.IsLower(cell.Sign));
             return new ShapePiece(Id(name), Shapes.Normalize(turned)) { Dot = dot < 0 ? null : new Square(turned[dot].Row - top, turned[dot].Column - left) };
         }).OrderBy(piece => piece.Id).ToList();
-        var puzzle = new ShapesPuzzle($"training-{strategy.Id}-{board}", ShapesLevel.Easy, rows.Length, rows[0].Length, pieces, [.. cells.Where(cell => cell.Sign == '#').Select(cell => cell.At)])
-            { Rings = [.. cells.Where(cell => cell.Sign == '*').Select(cell => cell.At)] };
+        var puzzle = new ShapesPuzzle($"training-{strategy.Id}-{board}", ShapesLevel.Easy, rows.Length, rows[0].Length, pieces, [.. cells.Where(cell => cell.Sign == '#' || char.IsAsciiDigit(cell.Sign)).Select(cell => cell.At)])
+            {
+                Rings = [.. cells.Where(cell => cell.Sign == '*').Select(cell => cell.At)],
+                Numbers = cells.Where(cell => char.IsAsciiDigit(cell.Sign)).ToDictionary(cell => cell.At, cell => cell.Sign - '0')
+            };
         var wrong = strategy.Id == "gap" ? parts[2].Split(',').Select(int.Parse).ToArray() : null;
         return new(puzzle, Id('A'), wrong is null ? null : new(wrong[0], wrong[1], wrong[2]));
     }

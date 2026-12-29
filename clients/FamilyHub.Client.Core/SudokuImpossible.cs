@@ -61,6 +61,9 @@ internal static class SudokuImpossible
 /// <summary>The lists of boards in Data, one board a line.</summary>
 internal static class BoardLists
 {
+    /// <summary>Which board of a list a day gets: they start on 26 December 2026, and earlier days count from the end of the list.</summary>
+    public static int Days(DateOnly day) => day.DayNumber - HardBoards.From.DayNumber is var days && days < 0 ? days + 1000 : days;
+
     public static string[] Read(string name)
     {
         using var stream = typeof(BoardLists).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException("Boards are missing: " + name);

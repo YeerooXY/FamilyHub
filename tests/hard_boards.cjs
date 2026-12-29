@@ -193,8 +193,8 @@ async function shapes(page, name, {options, shot, open, fits}) {
     await help.waitFor({state: 'hidden'});
     await page.locator('#sh-new-open').click();
     const choose = page.getByRole('dialog', {name: t('New puzzle')});
-    // Hard is the middle step now: nine pieces. Impossible is as large as the boards above.
-    for (const [level, pieces, rings] of [['Hard', 9, 1], ['Impossible', 11, 2]]) {
+    // Hard is the middle step now: nine pieces and a ring. Impossible is as large as the boards above, with one ring or two and numbers.
+    for (const [level, pieces, rings] of [['Hard', 9, 1], ['Impossible', 11, 1]]) {
         if (level === 'Impossible') await page.locator('#sh-new-open').click();
         await choose.getByRole('group', {name: t('Free play')}).getByRole('button', {name: new RegExp('^' + t(level))}).click();
         await choose.waitFor({state: 'hidden'});
@@ -205,7 +205,7 @@ async function shapes(page, name, {options, shot, open, fits}) {
         await fits(level + ' board');
         await shot('shapes-6-' + level.toLowerCase());
     }
-    assert.equal(await note.count(), 0, name + ': the note stays after a ring was filled');
+    assert.equal(await note.textContent(), t('A number says how many different pieces touch it.'), name + ': with rings known, the note explains the numbers');
 }
 
 async function topple(page, name, {options, shot, open, fits}) {

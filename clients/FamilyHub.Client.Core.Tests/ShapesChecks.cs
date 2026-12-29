@@ -247,7 +247,7 @@ internal static class ShapesChecks
         {
             var seed = i < 120 ? Shapes.DailySeed(HardBoards.From.AddDays(i), "hard") : "1101-check-" + i;
             // The large boards of before, whatever day the smaller hard ones start on.
-            var puzzle = ShapesHard.Board(seed, ShapesLevel.Hard);
+            var puzzle = ShapesHard.Board(seed);
             Check(puzzle is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 2 or 3 }, "Size of " + seed);
             Check(puzzle.Pieces.Sum(p => p.Cells.Count) + puzzle.Blocked.Count + puzzle.Rings.Count == 56 && puzzle.Blocked.Concat(puzzle.Rings).Distinct().Count() == puzzle.Blocked.Count + puzzle.Rings.Count,
                 "Pieces cover all but barriers and rings on " + seed);
@@ -308,16 +308,31 @@ internal static class ShapesChecks
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
         var last = HardBoards.Levels.AddDays(-1);
         Check(Shapes.Daily(last, ShapesLevel.Hard) is { Columns: 8, Pieces.Count: 11 } && Shapes.Generate("1101456789abcdef", ShapesLevel.Hard).Pieces.Count == 11, "Hard boards of December changed");
-        Check(ShapesHard.AllSevens.Count == 2000 && ShapesHard.AllSevens.Distinct().Count() == 2000, "The list of hard boards");
+        Check(ShapesHard.AllSevens.Count == 2000 && ShapesHard.AllSevens.Distinct().Count() == 2000 && ShapesHard.AllEights.Count > 1600 && ShapesHard.AllEights.Distinct().Count() == ShapesHard.AllEights.Count, "The lists of boards with numbers");
+        // A number counts different pieces, and the board is solved only with every number right.
+        foreach (var (level, line, columns) in ShapesHard.AllSevens.Take(150).Select(line => (ShapesLevel.Hard, line, 7)).Concat(ShapesHard.AllEights.Take(150).Select(line => (ShapesLevel.Impossible, line, 8))))
+        {
+            var made = ShapesHard.Board("list", level, line, columns, 1);
+            var way = ShapesSolver.Solutions(made, 2).Single();
+            var any = ShapesSolver.Solutions(made with { Numbers = new Dictionary<Square, int>() }, 5);
+            Check(any.Count > 1 && made.Numbers.Count > 1 && made.Numbers.Keys.All(made.Blocked.Contains), "A board needs its numbers: " + line);
+            foreach (var other in any.Append(way))
+            {
+                var game = new ShapesGame(made, false);
+                for (var piece = 0; piece < other.Length; piece++) game.Place(piece, other[piece]);
+                Check(game.Full && game.Solved == game.CellsOf(0, game[0]).ToHashSet().SetEquals(game.CellsOf(0, way[0])) || game.Full && !game.Solved, "Numbers decide: " + line);
+                if (ReferenceEquals(other, way)) Check(game.Solved, "The solution has every number right: " + line);
+            }
+        }
         var seen = Enumerable.Range(0, 1000).Select(i => Shapes.DailySeed(HardBoards.From.AddDays(i), "hard")).Take(6).Select(seed => Look(Shapes.FromSeed(seed, ShapesLevel.Hard))).ToHashSet();
         for (var i = 0; i < 160; i++)
         {
             var hard = Shapes.FromSeed(i < 120 ? Shapes.DailySeed(HardBoards.Levels.AddDays(i), "hard") : Shapes.NewSeed(ShapesLevel.Hard), ShapesLevel.Hard);
-            Check(hard is { Rows: 7, Columns: 7, Pieces.Count: 9, Rings.Count: 1 or 2, Level: ShapesLevel.Hard } && hard.Blocked.Count > 0, "Size of " + hard.Seed);
+            Check(hard is { Rows: 7, Columns: 7, Pieces.Count: 9, Rings.Count: 1, Numbers.Count: 2 or 3, Level: ShapesLevel.Hard } && hard.Blocked.Count > 0, "Size of " + hard.Seed);
             Check(ShapesSolver.Solutions(hard, 2).Count == 1, hard.Seed + " has one solution");
             Check(i >= 120 || seen.Add(Look(hard)), hard.Seed + " was there before");
             var impossible = Shapes.FromSeed(i < 120 ? Shapes.DailySeed(new DateOnly(2026, 12, 29).AddDays(i), "impossible") : Shapes.NewSeed(ShapesLevel.Impossible), ShapesLevel.Impossible);
-            Check(impossible is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 2 or 3, Level: ShapesLevel.Impossible }, "Size of " + impossible.Seed);
+            Check(impossible is { Rows: 7, Columns: 8, Pieces.Count: 11, Rings.Count: 1 or 2, Numbers.Count: >= 2, Level: ShapesLevel.Impossible }, "Size of " + impossible.Seed);
             Check(i >= 120 || seen.Add(Look(impossible)), impossible.Seed + " was there before");
         }
         // A result on one of the large boards counts as impossible, whatever it was called when it was played.

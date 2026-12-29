@@ -54,7 +54,7 @@ static class ToppleChecks
         }
         Check(print == Fingerprint, "The family's boards changed; raise Topple.Version and pin " + print);
 
-        checks += Hard();
+        checks += Hard() + Falling();
 
         // A game: falls count and put the block back, saving and restoring keeps every move, a solve can be bettered.
         var first = Topple.Daily(new(2026, 12, 21));
@@ -114,7 +114,7 @@ static class ToppleChecks
         var bridges = 0;
         for (var i = 0; i < 160; i++)
         {
-            var made = i < 120 ? ToppleHard.Build(Shapes.DailySeed(HardBoards.From.AddDays(i), "hard"), ToppleLevel.Hard, false) : Topple.Generate("1101-check-" + i, ToppleLevel.Hard);
+            var made = i < 120 ? ToppleHard.Build(Shapes.DailySeed(HardBoards.From.AddDays(i), "hard")) : Topple.Generate("1101-check-" + i, ToppleLevel.Hard);
             var way = Topple.Solve(made, made.Start)!;
             Check(made.Best >= 40 && way.Count == made.Best, $"{made.Seed} takes {way.Count} moves, not {made.Best}");
             var lifts = Enumerable.Range(0, made.Floor.Count).SelectMany(row => Enumerable.Range(0, made.Floor[row].Length).Where(column => made.Floor[row][column] == 'O').Select(column => (row, column))).ToList();
@@ -132,6 +132,41 @@ static class ToppleChecks
         }
         Check(bridges is > 60 and < 150, bridges + " boards with a bridge");
         Check(print == HardPrint, "The family's hard boards changed; pin " + print);
+        return checks;
+    }
+
+    // Tiles that fall once the block has left them, on hard and impossible boards since the four levels.
+    static int Falling()
+    {
+        var checks = 0;
+        void Check(bool condition, string message) { if (!condition) throw new Exception("Topple: " + message); checks++; }
+
+        var board = new ToppleBoard("falling", ToppleLevel.Hard, ["##v##", "#v###", "####X"], new(0, 0, ToppleLie.Upright), 0);
+        var on = board.After(board.Start, ToppleMove.Right)!.Value;
+        Check(on is { Row: 0, Column: 1, Lie: ToppleLie.Across, Gone: 0 }, "A falling tile holds a lying block");
+        var off = board.After(on, ToppleMove.Right)!.Value;
+        Check(off is { Column: 3, Lie: ToppleLie.Upright, Gone: 1 } && board.HasFallen(off, new(0, 2)) && !board.HasFallen(off, new(1, 1)), "The tile falls once the block has left it");
+        Check(board.After(off, ToppleMove.Left) is null, "A fallen tile held the block");
+        Check(board.After(board.After(new(1, 2, ToppleLie.Across), ToppleMove.Left)!.Value, ToppleMove.Right) is { Gone: 2 }, "A falling tile holds a standing block, and each has its own mark");
+        var game = new ToppleGame(board, false);
+        foreach (var move in new[] { ToppleMove.Right, ToppleMove.Right, ToppleMove.Left }) game.Tip(move);
+        Check(game.Steps[^1].Fell && game.At == off, "After a fall the tile stays away");
+        game.StartOver();
+        Check(game.At.Gone == 0, "A new start brings the tiles back");
+
+        foreach (var level in new[] { ToppleLevel.Hard, ToppleLevel.Impossible })
+        {
+            var all = ToppleHard.All(level);
+            Check(all.Count == 2000 && all.Distinct().Count() == 2000, "The list of " + level);
+            for (var i = 0; i < all.Count; i += i < 400 ? 1 : 16)
+            {
+                var made = ToppleHard.Read("list", level, all[i], i % 4);
+                Check(Topple.Solve(made, made.Start)?.Count == made.Best && (level == ToppleLevel.Hard ? made.Best is >= 28 and <= 35 : made.Best >= 40), $"{level} {i} takes {made.Best}");
+                var lasting = Topple.Solve(made with { Floor = [.. made.Floor.Select(row => row.Replace('v', '#'))] }, made.Start)!.Count;
+                Check(ToppleHard.Fallen(made) >= 2, $"{level} {i} goes around its falling tiles");
+                Check(lasting <= made.Best - 6, $"{level} {i} needs no falling tile");
+            }
+        }
         return checks;
     }
 

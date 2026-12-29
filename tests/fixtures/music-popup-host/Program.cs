@@ -178,7 +178,10 @@ app.MapGet("/fixture/shapes/today", () =>
     return new
     {
         puzzle.Rows, puzzle.Columns, Level = puzzle.Level.ToString(), Blocked = puzzle.Blocked.Select(cell => new[] { cell.Row, cell.Column }), Rings = puzzle.Rings.Select(cell => new[] { cell.Row, cell.Column }),
-        Pieces = Laid(answer), Loose = puzzle.Rings.Count > 0 ? Laid(FamilyHub.Client.Core.ShapesSolver.Solutions(plain, 40).First(Loose)) : null
+        Pieces = Laid(answer), Loose = puzzle.Rings.Count > 0 && FamilyHub.Client.Core.ShapesSolver.Solutions(plain, 40).FirstOrDefault(Loose) is { } loose ? Laid(loose) : null,
+        // On a board with numbers: every piece down and the rings filled, but a number wrong.
+        Numbers = puzzle.Blocked.Where(puzzle.Numbers.ContainsKey).OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).Select(cell => new { At = new[] { cell.Row, cell.Column }, Count = puzzle.Numbers[cell] }),
+        Miscounted = puzzle.Numbers.Count > 0 ? Laid(FamilyHub.Client.Core.ShapesSolver.Solutions(puzzle with { Numbers = new Dictionary<FamilyHub.Client.Core.Square, int>() }, 40).First(Loose)) : null
     };
 });
 // A solved board by a family member, last piece first, three seconds a piece. The listener's own ("fixture") goes to the normal results.

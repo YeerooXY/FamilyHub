@@ -40,6 +40,9 @@ public sealed record ShapesPuzzle(string Seed, ShapesLevel Level, int Rows, int 
 {
     /// <summary>Squares no piece covers. A block grows in a ring once the dots of two pieces are next to it, and the board wins only with every ring filled.</summary>
     public IReadOnlyList<Square> Rings { get; init; } = [];
+
+    /// <summary>Barriers with a number: so many different pieces have to touch their sides (owner, 29 Dec 2026).</summary>
+    public IReadOnlyDictionary<Square, int> Numbers { get; init; } = new Dictionary<Square, int>();
 }
 
 /// <summary>
@@ -128,8 +131,8 @@ public static class Shapes
 
     public static ShapesPuzzle Generate(string seed, ShapesLevel level)
     {
-        if (level == ShapesLevel.Impossible || level == ShapesLevel.Hard && HardBoards.Has(seed)) return ShapesHard.Board(seed, level);
-        if (level == ShapesLevel.Hard && HardBoards.Between(seed)) return ShapesHard.Seven(seed);
+        if (level == ShapesLevel.Impossible || level == ShapesLevel.Hard && HardBoards.Between(seed)) return ShapesHard.Listed(seed, level);
+        if (level == ShapesLevel.Hard && HardBoards.Has(seed)) return ShapesHard.Board(seed);
         var (rows, columns, smallest, largest) = Size(level);
         var random = new SeededRandom(StableHash(seed + ":" + level));
         for (var attempt = 0; attempt < 5000; attempt++)
@@ -245,7 +248,7 @@ public static class Shapes
         return false;
     }
 
-    internal static IEnumerable<Square> Neighbours(Square cell, int rows, int columns)
+    public static IEnumerable<Square> Neighbours(Square cell, int rows, int columns)
     {
         if (cell.Row > 0) yield return cell with { Row = cell.Row - 1 };
         if (cell.Row < rows - 1) yield return cell with { Row = cell.Row + 1 };

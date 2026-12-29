@@ -17,6 +17,7 @@ public static class ShapesSolver
         var smallest = puzzle.Pieces.Min(piece => piece.Cells.Count);
         var found = new List<Placement[]>();
         var placed = new Placement[puzzle.Pieces.Count];
+        var touching = new int[board.Numbers.Length];
         Dots(0, board.Free, 0);
         return found;
 
@@ -33,8 +34,27 @@ public static class ShapesSolver
             {
                 if ((way.Mask & ~free) != 0) continue;
                 placed[dotted[next]] = way.At;
-                Dots(next + 1, free & ~way.Mask, dots | way.Dot);
+                if (Touch(way.Mask, free & ~way.Mask)) Dots(next + 1, free & ~way.Mask, dots | way.Dot);
+                Leave(way.Mask);
             }
+        }
+
+        // Counts a piece at the numbers it touches; false when a number has too many, or can no longer get enough.
+        bool Touch(ulong piece, ulong free)
+        {
+            var good = true;
+            for (var at = 0; at < touching.Length; at++)
+            {
+                var (around, number) = board.Numbers[at];
+                if ((piece & around) != 0) touching[at]++;
+                good &= touching[at] <= number && ((free & around) != 0 || touching[at] == number);
+            }
+            return good;
+        }
+
+        void Leave(ulong piece)
+        {
+            for (var at = 0; at < touching.Length; at++) if ((piece & board.Numbers[at].Around) != 0) touching[at]--;
         }
 
         void Fill(ulong free, uint used)
@@ -49,7 +69,8 @@ public static class ShapesSolver
                 {
                     if ((way.Mask & first) == 0 || (way.Mask & ~free) != 0) continue;
                     placed[piece] = way.At;
-                    Fill(free & ~way.Mask, used | 1u << piece);
+                    if (Touch(way.Mask, free & ~way.Mask)) Fill(free & ~way.Mask, used | 1u << piece);
+                    Leave(way.Mask);
                     if (found.Count >= most) return;
                 }
             }
@@ -73,10 +94,12 @@ public static class ShapesSolver
             }
             Free = puzzle.Blocked.Concat(puzzle.Rings).Aggregate(whole, (free, cell) => free & ~Bit(cell));
             Around = [.. puzzle.Rings.Select(ring => Grown(Bit(ring)) & Free)];
+            Numbers = [.. puzzle.Numbers.Select(number => (Grown(Bit(number.Key)) & Free, number.Value))];
         }
 
         public ulong Free { get; }
         public ulong[] Around { get; }
+        public (ulong Around, int Number)[] Numbers { get; }
 
         private ulong Bit(Square cell) => 1UL << cell.Row * puzzle.Columns + cell.Column;
         private ulong Grown(ulong area) => (area | (area & ~right) << 1 | (area & ~left) >> 1 | area << puzzle.Columns | area >> puzzle.Columns) & whole;

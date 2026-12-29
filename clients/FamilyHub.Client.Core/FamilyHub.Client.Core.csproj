@@ -9,6 +9,9 @@
     <InternalsVisibleTo Include="FamilyHub.Client.Core.Tests" />
     <EmbeddedResource Include="Data/shapes-hard.txt" LogicalName="FamilyHub.Shapes.Hard" />
     <EmbeddedResource Include="Data/shapes-seven.txt" LogicalName="FamilyHub.Shapes.Seven" />
+    <EmbeddedResource Include="Data/shapes-eight.txt" LogicalName="FamilyHub.Shapes.Eight" />
+    <EmbeddedResource Include="Data/topple-hard.txt" LogicalName="FamilyHub.Topple.Hard" />
+    <EmbeddedResource Include="Data/topple-impossible.txt" LogicalName="FamilyHub.Topple.Impossible" />
     <EmbeddedResource Include="Data/sudoku-impossible.txt" LogicalName="FamilyHub.Sudoku.Impossible" />
     <EmbeddedResource Include="Data/word-families-daily.json" LogicalName="FamilyHub.WordFamilies.Daily" />
   </ItemGroup>

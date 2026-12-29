@@ -18,7 +18,7 @@ Every starting screen switches between Play and Training. A lesson is four small
 | Beginner | Only number left, Pencil notes | Three tiles forward, One tile forward, Two tiles forward, Change lanes | Awkward pieces first, Along the edge |
 | Skilled | Pairs, Locked in a line | Where to turn, One tile diagonally, Go around, Back from the hole | Count the gap, Around the barriers |
 | Advanced | Hidden pairs, Triples | Cross weak tiles, Switch and bridge | Narrow passages, Two pieces as one |
-| Expert | X-Wing, Y-Wing | Lifts, Read the board | Two dots at a ring, Light and dark squares |
+| Expert | X-Wing, Y-Wing | Lifts, Falling tiles, Read the board | Two dots at a ring, Numbers on barriers, Light and dark squares |
 
 The owner asked on 26 December 2026 for patterns to know by heart in Topple instead of a lesson on the fewest moves: how many moves and tiles each takes, and where the block can turn. From standing to standing:
 

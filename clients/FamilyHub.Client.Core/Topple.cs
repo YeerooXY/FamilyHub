@@ -9,8 +9,9 @@ public enum ToppleMove { Up, Right, Down, Left }
 /// <summary>How the block lies: upright on one tile, or over two tiles, across (the second to the right) or down (the second below).</summary>
 public enum ToppleLie { Upright, Across, Down }
 
-/// <summary>Where the block is. Row and Column name its top-left tile. Bridge tells whether the bridge is down.</summary>
-public readonly record struct ToppleState(int Row, int Column, ToppleLie Lie, bool Bridge = false)
+/// <summary>Where the block is. Row and Column name its top-left tile. Bridge tells whether the bridge is down, and Gone
+/// which falling tiles have fallen: one bit each, in reading order.</summary>
+public readonly record struct ToppleState(int Row, int Column, ToppleLie Lie, bool Bridge = false, int Gone = 0)
 {
     public IEnumerable<Square> Tiles
     {
@@ -42,8 +43,8 @@ public readonly record struct ToppleState(int Row, int Column, ToppleLie Lie, bo
 
 /// <summary>
 /// A floor over nothing. '#' is floor, '~' a weak tile that breaks under the upright block, 'o' the switch that raises or lowers
-/// the bridge, '=' the bridge, 'O' one of two lifts, 'X' the hole and '.' nothing. A block that comes to stand upright on a lift
-/// comes out of the other one. Best is the fewest moves that bring the block into the hole.
+/// the bridge, '=' the bridge, 'O' one of two lifts, 'v' a tile that falls once the block has left it, 'X' the hole and '.' nothing.
+/// A block that comes to stand upright on a lift comes out of the other one. Best is the fewest moves that bring the block into the hole.
 /// </summary>
 public sealed record ToppleBoard(string Seed, ToppleLevel Level, IReadOnlyList<string> Floor, ToppleState Start, int Best)
 {
@@ -60,11 +61,25 @@ public sealed record ToppleBoard(string Seed, ToppleLevel Level, IReadOnlyList<s
         foreach (var tile in next.Tiles)
         {
             var kind = At(tile);
-            if (kind == '.' || kind == '=' && !next.Bridge || kind == '~' && next.Lie == ToppleLie.Upright) return null;
+            if (kind == '.' || kind == '=' && !next.Bridge || kind == '~' && next.Lie == ToppleLie.Upright || kind == 'v' && (from.Gone & Falling(tile)) != 0) return null;
             pressed |= kind == 'o';
         }
+        foreach (var tile in from.Tiles) if (At(tile) == 'v') next = next with { Gone = next.Gone | Falling(tile) };
         if (next.Lie == ToppleLie.Upright && At(new(next.Row, next.Column)) == 'O') next = Lifted(next);
         return pressed ? next with { Bridge = !next.Bridge } : next;
+    }
+
+    /// <summary>Whether a falling tile there has fallen.</summary>
+    public bool HasFallen(ToppleState at, Square tile) => At(tile) == 'v' && (at.Gone & Falling(tile)) != 0;
+
+    // The bit of a falling tile in ToppleState.Gone.
+    private int Falling(Square tile)
+    {
+        var bit = 1;
+        for (var row = 0; row <= tile.Row; row++)
+            for (var column = 0; column < (row == tile.Row ? tile.Column : Columns); column++)
+                if (Floor[row][column] == 'v') bit <<= 1;
+        return bit;
     }
 
     private ToppleState Lifted(ToppleState at)
@@ -139,8 +154,8 @@ public static class Topple
 
     public static ToppleBoard Generate(string seed, ToppleLevel level)
     {
-        var between = level == ToppleLevel.Hard && HardBoards.Between(seed);
-        if (between || level == ToppleLevel.Impossible || level == ToppleLevel.Hard && HardBoards.Has(seed)) return ToppleHard.Build(seed, level, between);
+        if (level == ToppleLevel.Impossible || level == ToppleLevel.Hard && HardBoards.Between(seed)) return ToppleHard.Listed(seed, level);
+        if (level == ToppleLevel.Hard && HardBoards.Has(seed)) return ToppleHard.Build(seed);
         var (rows, columns, fewest, most, gaps) = Size(level);
         var random = new SeededRandom(Shapes.StableHash("topple:" + Version + ":" + seed + ":" + level));
         for (var attempt = 0; attempt < 20000; attempt++)

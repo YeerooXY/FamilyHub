@@ -5,7 +5,8 @@ using System.Text;
 using System.Text.Json;
 using FamilyHub.Client.Core;
 
-if (args is ["make-boards", var lists]) { BoardMaker.Run(lists); return; }
+if (args is ["make-lessons"]) { BoardMaker.Lessons(); return; }
+if (args is ["make-boards", var lists, .. var rest]) { BoardMaker.Run(lists, rest.FirstOrDefault(), rest.Length > 1 ? int.Parse(rest[1]) : 2000); return; }
 var origin = new Uri("https://music.test:8444/");
 var checks = 0;
 void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }

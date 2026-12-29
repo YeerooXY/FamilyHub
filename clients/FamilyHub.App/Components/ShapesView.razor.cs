@@ -150,6 +150,7 @@ public partial class ShapesView : IAsyncDisposable
         openedOn = Today();
         reoriented = (-1, false, reoriented.Count);
         ringNote = game.Puzzle.Rings.Count > 0 && !Preferences.Default.Get(RingsKnownKey, false);
+        numberNote = !ringNote && game.Puzzle.Numbers.Count > 0 && !Preferences.Default.Get(NumbersKnownKey, false);
         ShowFinished();
         FindSolutions();
         Remember();
@@ -301,7 +302,7 @@ public partial class ShapesView : IAsyncDisposable
         selected = null;
         ClearHint();
         reoriented = (-1, false, reoriented.Count);
-        announcement = game.Full ? RingWaits : L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
+        announcement = game.Full ? Missing : L["Piece {0} placed. {1} of {2} placed.", piece + 1, game.PlacedCount, game.Puzzle.Pieces.Count].Value;
         if (!game.Solved) Sound(FilledRings > filled ? "link" : "plop", game.PlacedCount);
         if (game.Full && !game.Solved) JS.PlayGameSound("missing", 260);
         Changed();
@@ -374,7 +375,7 @@ public partial class ShapesView : IAsyncDisposable
 
     private void Changed()
     {
-        if (game.Solved) Finished();
+        if (game.Solved) { Finished(); if (game.Puzzle.Numbers.Count > 0) Preferences.Default.Set(NumbersKnownKey, true); }
         if (FilledRings > 0) Preferences.Default.Set(RingsKnownKey, true);
         Save();
     }

@@ -12,7 +12,7 @@ static class TrainingChecks
         foreach (var game in new[] { "sudoku", "topple", "shapes" })
         {
             var strategies = GameTraining.For(game);
-            Check(strategies.GroupBy(strategy => strategy.Level).Select(level => (level.Key, level.Count())).SequenceEqual(game == "topple" ? [(0, 2), (1, 4), (2, 4), (3, 2), (4, 2)] : [(0, 2), (1, 2), (2, 2), (3, 2), (4, 2)]), $"{game} goes from newbie to expert, in pairs");
+            Check(strategies.GroupBy(strategy => strategy.Level).Select(level => (level.Key, level.Count())).SequenceEqual(game == "topple" ? [(0, 2), (1, 4), (2, 4), (3, 2), (4, 3)] : [(0, 2), (1, 2), (2, 2), (3, 2), (4, game == "shapes" ? 3 : 2)]), $"{game} goes from newbie to expert, in pairs");
             Check(strategies.Select(strategy => strategy.Id).Distinct().Count() == strategies.Count, $"{game} names each strategy once");
             Check(strategies.All(strategy => strategy.Boards.Distinct().Count() == 4), $"{game} has four different boards a strategy");
         }
@@ -101,6 +101,7 @@ static class TrainingChecks
             "weak" => Needs('~'),
             "bridge" => Needs('=') && Needs('o'),
             "lifts" => Needs('O'),
+            "falling" => Needs('v') && Topple.Solve(board with { Floor = [.. board.Floor.Select(row => row.Replace('v', '#'))] }, board.Start)!.Count < board.Best,
             "detour" => way.Distinct().Count() == 4,
             "back" => way.Distinct().Count() > 1,
             _ => false
@@ -136,6 +137,7 @@ static class TrainingChecks
         {
             "edge" => ways.All(way => OnEdge([.. Cells(way)])),
             "rings" => puzzle.Rings.Count == 1 && puzzle.Pieces.Count(piece => piece.Dot is not null) == 2,
+            "numbers" => puzzle.Numbers.Values.Contains(1) && ways.Count == 1 && ShapesSolver.Solutions(puzzle with { Numbers = new Dictionary<Square, int>() }, 2).Count > 1,
             "barriers" or "passages" => puzzle.Blocked.Count > 2 && ways.Count == 1,
             "turn-flip" => ways.Count == 1 && ways[0][lesson.Key].Orientation >= 4,
             "colours" => puzzle.Pieces[lesson.Key].Cells.Count == 5 && Math.Abs(free.Count(cell => (cell.Row + cell.Column) % 2 == 0) * 2 - free.Count) >= 3,

@@ -5514,4 +5514,15 @@
   <data name="Impossible" xml:space="preserve"><value>Lehetetlen</value></data>
   <data name="Each day has a puzzle at every level." xml:space="preserve"><value>Minden nap van feladvány mind a négy szinten.</value></data>
   <data name="Hard and impossible boards have one solution, and rings that no piece covers. Put the dots of two pieces next to a ring and a block fills it." xml:space="preserve"><value>A nehéz és a lehetetlen tábláknak egyetlen megoldásuk van, és gyűrűk is vannak rajtuk, amelyeket elem nem fedhet. Tedd két elem pöttyét egy gyűrű mellé, és egy kocka kitölti.</value></data>
+  <data name="The tile behind the block fell." xml:space="preserve"><value>A hasáb mögötti lap leesett.</value></data>
+  <data name="falling tile" xml:space="preserve"><value>leeső lap</value></data>
+  <data name="Falling tile: drops away once the block has left it" xml:space="preserve"><value>Leeső lap: eltűnik, miután a hasáb lelépett róla</value></data>
+  <data name="A number says how many different pieces touch it." xml:space="preserve"><value>A szám megmondja, hány különböző elem ér hozzá.</value></data>
+  <data name="Every piece is down, but a number is wrong. It says how many different pieces have to touch it." xml:space="preserve"><value>Minden elem a táblán van, de egy szám nem stimmel. Annyi különböző elemnek kell hozzáérnie, amennyit mutat.</value></data>
+  <data name="{0}: barrier with the number {1}, touched by {2}" xml:space="preserve"><value>{0}: akadály {1} számmal, {2} elem ér hozzá</value></data>
+  <data name="A number on a barrier says how many different pieces have to touch it." xml:space="preserve"><value>Az akadályon lévő szám megmondja, hány különböző elemnek kell hozzáérnie.</value></data>
+  <data name="Falling tiles" xml:space="preserve"><value>Leeső lapok</value></data>
+  <data name="A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need." xml:space="preserve"><value>A kis világos lap leesik, miután a hasáb lelépett róla, ezért csak egyszer visz át. Tartogasd arra az útra, amelyikhez kell.</value></data>
+  <data name="Numbers on barriers" xml:space="preserve"><value>Számok az akadályokon</value></data>
+  <data name="The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there." xml:space="preserve"><value>A szám megmondja, hány különböző elem ér az akadályhoz. Az 1-es mellett egyetlen elem van, ezért kezdj ott.</value></data>
 </root>

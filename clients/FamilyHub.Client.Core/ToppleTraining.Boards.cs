@@ -99,6 +99,13 @@ public static partial class ToppleTraining
             "..O./X##./###./O###|3,1",
             ".##../###../.##../.OX#./.#O##|4,4"
         ]),
+        new("falling", 4, "Falling tiles", "Bring the block into the hole.", "A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need.",
+        [
+            "####/#X##/#v##/####|2,3",
+            "###X/.###/##v#/#v##/.#..|2,1",
+            "..#../#.##./.###v/.#v##/X####|2,2",
+            "#####./#v#..#/.##.##/.##v##/.####X/.###v.|0,3"
+        ]),
         new("plan", 4, "Read the board", "Bring the block into the hole.", "Count the tiles to the hole both ways. Take threes first, then the patterns for one and two.",
         [
             "#.../###./###./####/##../#X##|0,0",

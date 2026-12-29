@@ -4,7 +4,7 @@ export {open} from './daily-wordle.js';
 export {closeDialog, focus, isVisible} from './shapes.js';
 import {motionAllowed} from './shapes.js';
 import {bindTheme} from './sudoku.js';
-import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, SOCKET, QUAKE, colours, holeAt, paint} from './topple-draw.js';
+import {UP, RIGHT, DOWN, LEFT, UPRIGHT, ACROSS, ALONG, SOCKET, QUAKE, colours, holeAt, gone, paint} from './topple-draw.js';
 import {confetti} from './topple-confetti.js';
 import {play as sound, ready} from './game-sounds.js';
 
@@ -94,7 +94,7 @@ export function pictures(surface, boards) {
     for (const {level, floor, at, solved, way} of boards) {
         const board = surface.querySelector(`.pc-board[data-level="${level}"]`), canvas = board?.querySelector('canvas');
         if (!canvas) continue;
-        const picture = {surface, board, canvas, floor, pose: {at, turn: 0}, effects: {span: at.bridge ? 1 : 0, sunk: solved ? SOCKET : 0}};
+        const picture = {surface, board, canvas, floor, pose: {at, turn: 0}, effects: {span: at.bridge ? 1 : 0, gone: at.gone, sunk: solved ? SOCKET : 0}};
         if (way) gild(picture, way);
         paint(picture);
     }
@@ -170,7 +170,9 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function rest(screen, at) {
     screen.pose = {at, turn: 0};
     screen.effects.span = at.bridge ? 1 : 0;
+    screen.effects.gone = at.gone;
     screen.board.dataset.at = [at.row, at.column, at.lie].join(',');
+    screen.board.dataset.gone = at.gone;
 }
 
 // The tiles under a block.
@@ -229,16 +231,24 @@ async function tip(screen, step, run, ms) {
         if (run !== screen.run) return;
     }
     rest(screen, step);
+    drop(screen, step.gone & ~from.gone, run);
     thud(screen, step, move, run);
     if (from.bridge !== step.bridge) sound('bridge');
     if (from.bridge !== step.bridge) await animate(screen, run, 260, t => { screen.effects.span = step.bridge ? t : 1 - t; });
     else paint(screen);
 }
 
+// The falling tiles the block has just left go down behind it. The next move goes on meanwhile.
+function drop(screen, bits, run) {
+    if (!bits || !motionAllowed()) return;
+    const leaving = screen.effects.leaving = {bits, time: 0};
+    animate(screen, run, 420, t => { leaving.time = t; if (t === 1 && screen.effects.leaving === leaving) screen.effects.leaving = null; });
+}
+
 // Off the floor. A block with one half on a tile tips over the edge of that tile, into the gap; one with nothing under it goes straight
 // down. It turns freely where the gap is open, and only below the floor where a tile lies on the other side.
 async function fall(screen, from, at, move, back, run) {
-    const {effects, floor} = screen, holds = ([row, column]) => { const kind = floor[row]?.[column] ?? '.'; return kind !== '.' && (kind !== '=' || at.bridge); };
+    const {effects, floor} = screen, holds = ([row, column]) => { const kind = floor[row]?.[column] ?? '.'; return kind !== '.' && (kind !== '=' || at.bridge) && !gone(screen, row, column); };
     const tiles = under(at), held = tiles.map(holds), half = tiles.length === 2 && held[0] !== held[1];
     const way = !half ? move : at.lie === ACROSS ? held[0] ? RIGHT : LEFT : held[0] ? DOWN : UP, [down, across] = [[-1, 0], [0, 1], [1, 0], [0, -1]][way];
     const gaps = tiles.filter((_, one) => !held[one]), open = !gaps.some(([row, column]) => holds([row + down, column + across]));
@@ -325,7 +335,8 @@ async function finish(screen, run, landed, improved) {
 function gild(screen, way) {
     const trail = new Map(), columns = screen.floor[0].length;
     way.forEach((at, step) => under(at).forEach(([row, column]) => { const tile = row * columns + column; if (!trail.has(tile)) trail.set(tile, step); }));
-    Object.assign(screen.effects, {trail, steps: way.length, lit: 1, gild: 1, sunk: SOCKET});
+    // Tiles that fell on the way are back in it.
+    Object.assign(screen.effects, {trail, steps: way.length, lit: 1, gild: 1, sunk: SOCKET, gone: 0, leaving: null});
 }
 
 // The way from the first tile to the hole turns to gold, tile after tile.

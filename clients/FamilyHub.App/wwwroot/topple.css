@@ -118,6 +118,7 @@
 .topple .tp-legend .tp-weak { background:var(--tp-weak); }
 .topple .tp-legend .tp-weak::after { content:""; display:block; height:100%; background:color-mix(in srgb, var(--tp-weak) 34%, var(--fh-bg));
     clip-path:polygon(0 34%, 26% 42%, 44% 28%, 55% 0, 61% 0, 50% 32%, 64% 54%, 100% 46%, 100% 53%, 62% 62%, 72% 100%, 65% 100%, 54% 62%, 42% 38%, 27% 50%, 0 42%); }
+.topple .tp-legend .tp-falling { width:20px; height:20px; margin:var(--fh-space-1); background:linear-gradient(var(--tp-floor), var(--tp-floor)) center / 42% 42% no-repeat, color-mix(in srgb, var(--tp-floor) 45%, var(--fh-ink)); }
 .topple .tp-legend .tp-switch { background:radial-gradient(circle, var(--tp-bridge) 46%, color-mix(in srgb, var(--tp-floor) 60%, var(--fh-bg)) 48% 56%, transparent 58%), var(--tp-floor); }
 .topple .tp-legend .tp-lift { background:linear-gradient(var(--tp-lift), var(--tp-lift)) center / 60% 60% no-repeat, linear-gradient(color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg)), color-mix(in srgb, var(--tp-lift) 42%, var(--fh-bg))) center / 76% 76% no-repeat, var(--tp-floor); }
 .topple .tp-legend .tp-lift { display:grid; place-items:center; }

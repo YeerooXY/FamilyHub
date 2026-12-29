@@ -21,10 +21,10 @@
                         var ring = rings.GetValueOrDefault(at);
                         var mark = preview?.Cells.Contains(at) == true ? (preview.Value.Fits ? "sh-preview" : "sh-blocked") : "";
                         <div role="gridcell" class="sh-gridcell" @key="column">
-                            <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && owner == selected ? "sh-selected" : "") @(owner >= 0 && game.DotOf(owner, game[owner]) == at ? "sh-dot" : "") @(owner >= 0 && misplaced.Contains(owner) ? "sh-misplaced" : "") @HintClass(at) @ShapesView.RingClass(ring) @ShapesView.Edges(owners, rings, at) @((at.Row + at.Column) % 2 == 0 ? "tr-light" : "") @mark"
+                            <button type="button" class="sh-cell @(wall ? "sh-wall" : "") @(owner >= 0 ? "sh-filled" : "") @(owner >= 0 && owner == selected ? "sh-selected" : "") @(owner >= 0 && game.DotOf(owner, game[owner]) == at ? "sh-dot" : "") @(owner >= 0 && misplaced.Contains(owner) ? "sh-misplaced" : "") @HintClass(at) @ShapesView.NumberClass(game.Puzzle, owners, at) @ShapesView.RingClass(ring) @ShapesView.Edges(owners, rings, at) @((at.Row + at.Column) % 2 == 0 ? "tr-light" : "") @mark"
                                     data-row="@at.Row" data-col="@at.Column" data-piece="@(owner >= 0 ? owner : null)" data-wall="@(wall || ring is not null ? "" : null)" data-ring="@(ring?.Count)" tabindex="@(at == cursor ? "0" : "-1")"
-                                    style="@(owner >= 0 ? ShapesView.PieceColour(owner) : ring is not null ? ShapesView.RingColours(ring) : null)" aria-label="@Label(at, owner, wall, ring)"
-                                    @onclick="() => TapAsync(at)" @onmouseenter="() => hover = at" @onfocus="() => Focused(at)"></button>
+                                    style="@(owner >= 0 ? ShapesView.PieceColour(owner) : ring is not null ? ShapesView.RingColours(ring) : null)" aria-label="@Label(owners, at, owner, wall, ring)"
+                                    @onclick="() => TapAsync(at)" @onmouseenter="() => hover = at" @onfocus="() => Focused(at)">@(game.Puzzle.Numbers.TryGetValue(at, out var number) ? number : null)</button>
                         </div>
                     }
                 </div>
@@ -139,10 +139,10 @@
         return "sh-hint" + (Rim(-1, 0) ? " sh-ht" : "") + (Rim(0, 1) ? " sh-hr" : "") + (Rim(1, 0) ? " sh-hb" : "") + (Rim(0, -1) ? " sh-hl" : "") + (game.DotOf(place!.Value.Piece, place.Value.At) == at ? " sh-dot" : "");
     }
 
-    private string Label(Square at, int owner, bool wall, IReadOnlyList<(int Piece, Square At)>? ring)
+    private string Label(int[,] owners, Square at, int owner, bool wall, IReadOnlyList<(int Piece, Square At)>? ring)
     {
         var where = L["Row {0}, column {1}", at.Row + 1, at.Column + 1].Value;
-        return wall ? L["{0}: barrier", where].Value : ring is not null ? L[ring.Count switch { 0 => "{0}: ring", 1 => "{0}: ring, one dot next to it", _ => "{0}: ring, filled" }, where].Value
+        return wall ? ShapesView.WallLabel(L, game.Puzzle, owners, at, where) : ring is not null ? L[ring.Count switch { 0 => "{0}: ring", 1 => "{0}: ring, one dot next to it", _ => "{0}: ring, filled" }, where].Value
             : placeCells.Contains(at) ? L["{0}: hint", where].Value : owner < 0 ? L["{0}: empty", where].Value : L["{0}: piece {1}", where, owner + 1].Value;
     }
 
@@ -179,7 +179,7 @@
         Clear();
         if (game.Solved) { finished = true; Sound("right"); await Solved.InvokeAsync(); return; }
         Sound(Filled > filled ? "ring" : "wood");
-        if (game.Full) await Missed.InvokeAsync(L["Every piece is down, but a ring is still empty. Each ring needs two dots next to it."].Value);
+        if (game.Full) await Missed.InvokeAsync(Filled < game.Puzzle.Rings.Count ? L["Every piece is down, but a ring is still empty. Each ring needs two dots next to it."].Value : ShapesView.NumberWaits(L));
     }
 
     private int Filled => game.Puzzle.Rings.Count(ring => game.Dots(ring).Count > 1);

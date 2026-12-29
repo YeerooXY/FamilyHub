@@ -2,7 +2,7 @@ namespace FamilyHub.Client.Core;
 
 // The strategies of Shapes from newbie to expert, two for each level, with four boards each (docs/GAME-TRAINING.md). A search found the boards and
 // TrainingChecks proves that each one needs its strategy.
-// Each board: the solved layout ('#' a barrier, '*' a ring, a small letter a square with a dot, A the piece the strategy is about), how each piece is
+// Each board: the solved layout ('#' a barrier, a digit a barrier with a number, '*' a ring, a small letter a square with a dot, A the piece the strategy is about), how each piece is
 // turned in the tray, and a square or a piece that lies wrong at the start (turn, row, column).
 public static partial class ShapesTraining
 {
@@ -70,6 +70,13 @@ public static partial class ShapesTraining
             "EEBBB/EECCB/DeC#B/D*CCA/DaAAA|60336|",
             "CCCEE/CBBED/CBBDD/##b*D/AAAaD|17073|",
             "D#CAA/DCCA#/DECaB/EEc*B/EEBBB|37150|"
+        ]),
+        new("numbers", 4, "Numbers on barriers", "Fill the board with every piece.", "The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there.",
+        [
+            "BBBB/BAAA/BCA1/CCAA|160|",
+            "DDDCA/BBCCA/BCCAA/BBC21|7033|",
+            "1AAAA/AABCD/BBBCD/BECCD/EE3DD|45352|",
+            "DDDDB/EEDBB/EEAAB/EE3AA/CCCA1|10107|"
         ]),
         new("colours", 4, "Light and dark squares", "Fill the board with every piece.", "The plus covers four squares of one colour and one of the other. Count both colours to see where its middle goes.",
         [

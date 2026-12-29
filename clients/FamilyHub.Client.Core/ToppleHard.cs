@@ -6,6 +6,8 @@ namespace FamilyHub.Client.Core;
 /// Hard Topple boards of at least forty moves, with a pair of lifts (owner, 24 Dec 2026). A floor made at random is never that
 /// long, so one is changed tile by tile, keeping every change that does not make its shortest way shorter; after that, changes
 /// that open more ways to get lost. Whole numbers and plain loops only, so every device builds the same board from a seed.
+/// The boards since the four levels have tiles that fall as well (owner, 29 Dec 2026). Those take too long to build on a phone, so
+/// BoardMaker built them ahead for Data/topple-hard.txt and Data/topple-impossible.txt.
 /// </summary>
 internal static class ToppleHard
 {
@@ -16,37 +18,90 @@ internal static class ToppleHard
     // Lifts side by side would take the block nowhere.
     private const int LiftsApart = 4;
     // A board takes a phone some time, and the screens ask for the day's boards again and again.
-    private static readonly ConcurrentDictionary<(string Seed, ToppleLevel Level, bool Between), ToppleBoard> Built = new();
+    private static readonly ConcurrentDictionary<string, ToppleBoard> Built = new();
+    // The first boards of a list are the daily ones, in order; free play takes the others.
+    private const int Daily = 1000;
+    private static readonly Lazy<string[]> Hards = new(() => BoardLists.Read("FamilyHub.Topple.Hard")), Impossibles = new(() => BoardLists.Read("FamilyHub.Topple.Impossible"));
 
-    public static ToppleBoard Build(string seed, ToppleLevel level, bool between)
+    /// <summary>A board from the list of its level, as it is, mirrored, upside down or both.</summary>
+    public static ToppleBoard Listed(string seed, ToppleLevel level)
+    {
+        var all = (level == ToppleLevel.Hard ? Hards : Impossibles).Value;
+        var (number, first, count) = Shapes.TryParseDaily(seed, out var day)
+            ? (BoardLists.Days(day), 0, Daily)
+            : (Shapes.StableHash(seed), Daily, all.Length - Daily);
+        return Read(seed, level, all[first + number % count], number / count);
+    }
+
+    internal static IReadOnlyList<string> All(ToppleLevel level) => (level == ToppleLevel.Hard ? Hards : Impossibles).Value;
+
+    /// <summary>A line of a list: the floor row by row, then the row and column of the first tile and the fewest moves.</summary>
+    public static ToppleBoard Read(string seed, ToppleLevel level, string line, int turn)
+    {
+        var parts = line.Split('|');
+        var at = parts[1].Split(',').Select(int.Parse).ToArray();
+        var floor = Enumerable.Range(0, Rows).Select(row => parts[0].Substring(row * Columns, Columns)).ToArray();
+        var (mirrored, upended) = ((turn & 1) == 1, (turn & 2) == 2);
+        if (mirrored) floor = [.. floor.Select(row => new string([.. row.Reverse()]))];
+        if (upended) Array.Reverse(floor);
+        return new(seed, level, floor, new(upended ? Rows - 1 - at[0] : at[0], mirrored ? Columns - 1 - at[1] : at[1], ToppleLie.Upright), at[2]);
+    }
+
+    public static ToppleBoard Build(string seed)
     {
         if (Built.Count > 24) Built.Clear();
-        return Built.GetOrAdd((seed, level, between), board => Make(board.Seed, board.Level, board.Between));
-    }
-
-    private static ToppleBoard Make(string seed, ToppleLevel level, bool between)
-    {
-        var random = new SeededRandom(Shapes.StableHash("topple-hard:" + seed));
-        for (var attempt = 0; attempt < 500; attempt++)
+        return Built.GetOrAdd(seed, made =>
         {
-            var floor = new Floor(random);
-            if (floor.Lengthen(random, between ? FewestHard + random.Next(5) : Fewest + random.Next(11), between ? MostHard : int.MaxValue)
-                && floor.Finished() is { } board) return board(seed) with { Level = level };
-        }
-        throw new InvalidOperationException("Could not build a long board.");
+            var random = new SeededRandom(Shapes.StableHash("topple-hard:" + made));
+            for (var attempt = 0; attempt < 500; attempt++)
+            {
+                var floor = new Floor(random, 0);
+                if (floor.Lengthen(random, Fewest + random.Next(11), int.MaxValue) && floor.Finished() is { } board) return board(made);
+            }
+            throw new InvalidOperationException("Could not build a long board.");
+        });
     }
 
-    // The floor as one array. A state is one number: the tile, how the block lies on it, and whether the bridge is down.
+    /// <summary>A board with falling tiles as a line of its list, or null when this attempt gave none.</summary>
+    public static string? Make(ToppleLevel level, SeededRandom random)
+    {
+        var hard = level == ToppleLevel.Hard;
+        var floor = new Floor(random, hard ? 3 : 4);
+        if (!floor.Lengthen(random, hard ? FewestHard + random.Next(5) : Fewest + random.Next(11), hard ? MostHard : int.MaxValue) || floor.Finished() is not { } board) return null;
+        var made = board("maker");
+        // The falling tiles have to matter: every shortest way crosses at least two, and if they stayed it would be clearly shorter.
+        if (Fallen(made) < 2) return null;
+        var lasting = made with { Floor = [.. made.Floor.Select(row => row.Replace('v', '#'))] };
+        return Topple.Solve(lasting, made.Start)!.Count <= made.Best - (hard ? 6 : 8) ? string.Concat(made.Floor) + $"|{made.Start.Row},{made.Start.Column},{made.Best}" : null;
+    }
+
+    /// <summary>How many tiles fall on the way to the hole: the fewest over all shortest ways.</summary>
+    internal static int Fallen(ToppleBoard board)
+    {
+        var seen = new HashSet<ToppleState> { board.Start };
+        for (List<ToppleState> now = [board.Start]; now.Count > 0;)
+        {
+            var solved = now.Where(board.Solved).ToList();
+            if (solved.Count > 0) return solved.Min(at => int.PopCount(at.Gone));
+            now = [.. now.SelectMany(at => Topple.Moves.Select(move => board.After(at, move))).OfType<ToppleState>().Where(seen.Add)];
+        }
+        return 0;
+    }
+
+    // The floor as one array. A state is one number: the tile, how the block lies on it, whether the bridge is down, and
+    // which falling tiles are gone.
     private sealed class Floor
     {
+        private const int Places = Tiles * 6;
         private readonly char[] map = new char[Tiles];
-        private readonly int[] steps = new int[Tiles * 6], from = new int[Tiles * 6], queue = new int[Tiles * 6];
+        private readonly int[] steps, from, queue, falls = new int[Tiles];
         private readonly bool bridge;
         private int start, first, second, reached, end, weak, gaps;
 
         // Gaps grow from a few places, as on the other boards.
-        public Floor(SeededRandom random)
+        public Floor(SeededRandom random, int falling)
         {
+            (steps, from, queue) = (new int[Places << falling], new int[Places << falling], new int[Places << falling]);
             Array.Fill(map, '#');
             var missing = new List<int>();
             for (var i = 0; i < Tiles / 3; i++)
@@ -76,6 +131,7 @@ internal static class ToppleHard
                 map[other] = '#';
             }
             Put(random, 'X');
+            for (var i = 0; i < falling; i++) Put(random, 'v');
             start = Put(random, '#');
             weak = map.Count(kind => kind == '~');
             gaps = map.Count(kind => kind == '.');
@@ -166,7 +222,7 @@ internal static class ToppleHard
 
         private static (int Tile, int Other) Under(int state)
         {
-            var (tile, lie) = (state / 6, state / 2 % 3);
+            var (tile, lie) = (state % Places / 6, state / 2 % 3);
             return (tile, lie == 1 ? tile + 1 : lie == 2 ? tile + Columns : tile);
         }
 
@@ -175,12 +231,13 @@ internal static class ToppleHard
         {
             (first, second) = (Array.IndexOf(map, 'O'), Array.LastIndexOf(map, 'O'));
             Array.Fill(steps, -1);
+            for (var (tile, bit) = (0, 1); tile < Tiles; tile++) { falls[tile] = map[tile] == 'v' ? bit : 0; if (map[tile] == 'v') bit <<= 1; }
             (end, reached) = (-1, 1);
             (queue[0], steps[start * 6], from[start * 6]) = (start * 6, 0, -1);
             for (var next = 0; next < reached; next++)
             {
                 var at = queue[next];
-                if (at / 2 % 3 == 0 && map[at / 6] == 'X') { if (end < 0) end = at; if (stop) break; continue; }
+                if (at / 2 % 3 == 0 && map[at % Places / 6] == 'X') { if (end < 0) end = at; if (stop) break; continue; }
                 for (var move = 0; move < 4; move++)
                 {
                     var after = After(at, move);
@@ -195,7 +252,9 @@ internal static class ToppleHard
         // ToppleBoard.After on these numbers: 0 up, 1 right, 2 down, 3 left; upright, across or down the board.
         private int After(int state, int move)
         {
-            var (tile, lie, down) = (state / 6, state / 2 % 3, state & 1);
+            var (gone, place) = (state / Places, state % Places);
+            var (tile, lie, down) = (place / 6, place / 2 % 3, place & 1);
+            var left = falls[tile] | falls[lie == 1 ? tile + 1 : lie == 2 ? tile + Columns : tile];
             var (row, column) = (tile / Columns, tile % Columns);
             switch (lie, move)
             {
@@ -214,11 +273,13 @@ internal static class ToppleHard
             }
             if (row < 0 || column < 0 || row + (lie == 2 ? 1 : 0) >= Rows || column + (lie == 1 ? 1 : 0) >= Columns) return -1;
             tile = row * Columns + column;
-            var (a, b) = (map[tile], map[lie == 1 ? tile + 1 : lie == 2 ? tile + Columns : tile]);
+            var other = lie == 1 ? tile + 1 : lie == 2 ? tile + Columns : tile;
+            var (a, b) = (map[tile], map[other]);
+            if ((gone & (falls[tile] | falls[other])) != 0) return -1;
             if (a == '.' || b == '.' || down == 0 && (a == '=' || b == '=') || lie == 0 && a == '~') return -1;
             if (a == 'o' || b == 'o') down ^= 1;
             if (lie == 0 && a == 'O') tile = tile == first ? second : first;
-            return (tile * 3 + lie) * 2 + down;
+            return (gone | left) * Places + (tile * 3 + lie) * 2 + down;
         }
     }
 }

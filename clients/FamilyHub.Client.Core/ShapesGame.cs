@@ -40,8 +40,8 @@ public sealed class ShapesGame
     /// <summary>How often the player asked for help on this board.</summary>
     public int Hints { get; set; }
     public Placement this[int piece] => pieces[piece];
-    public bool Solved => Full && Puzzle.Rings.All(ring => Dots(ring).Count > 1);
-    /// <summary>Every piece is down. On a board with rings that is not always the solution.</summary>
+    public bool Solved => Full && Puzzle.Rings.All(ring => Dots(ring).Count > 1) && (Puzzle.Numbers.Count == 0 || Owners() is var owners && Puzzle.Numbers.All(number => Touching(owners, number.Key) == number.Value));
+    /// <summary>Every piece is down. On a board with rings or numbers that is not always the solution.</summary>
     public bool Full => pieces.All(piece => piece.OnBoard);
     public int PlacedCount => pieces.Count(piece => piece.OnBoard);
 
@@ -69,6 +69,9 @@ public sealed class ShapesGame
             if (DotOf(piece, pieces[piece]) is { } dot && Math.Abs(dot.Row - ring.Row) + Math.Abs(dot.Column - ring.Column) == 1) dots.Add((piece, dot));
         return dots;
     }
+
+    /// <summary>How many different pieces touch the sides of a square.</summary>
+    public static int Touching(int[,] owners, Square at) => Shapes.Neighbours(at, owners.GetLength(0), owners.GetLength(1)).Select(next => owners[next.Row, next.Column]).Where(owner => owner >= 0).Distinct().Count();
 
     /// <summary>The board square under a piece's dot, if it has one.</summary>
     public Square? DotOf(int piece, Placement at) => Puzzle.Pieces[piece].DotAt(at.Orientation) is { } dot ? new Square(dot.Row + at.Row, dot.Column + at.Column) : null;

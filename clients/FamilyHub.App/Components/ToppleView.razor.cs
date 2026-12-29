@@ -79,7 +79,7 @@ public partial class ToppleView : IAsyncDisposable
     }
 
     internal static object Pose(ToppleState at, bool fell = false, ToppleMove move = ToppleMove.Up) =>
-        new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, Fell = fell, Move = (int)move };
+        new { at.Row, at.Column, Lie = (int)at.Lie, at.Bridge, at.Gone, Fell = fell, Move = (int)move };
 
     // The fewest moves you had needed for this board when you solved it again.
     private int? before;
@@ -109,7 +109,7 @@ public partial class ToppleView : IAsyncDisposable
         await InvokeAsync(() =>
         {
             if (disposed || finished || direction is < 0 or > 3) return;
-            var landing = game.At.Tip((ToppleMove)direction);
+            var (landing, gone) = (game.At.Tip((ToppleMove)direction), game.At.Gone);
             if (game.Tip((ToppleMove)direction) is not { } step) return;
             if (game.Solved)
             {
@@ -120,6 +120,7 @@ public partial class ToppleView : IAsyncDisposable
             else announcement = step.Fell ? L["The block fell and is back on row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value
                 : (step.At.Row, step.At.Column) != (landing.Row, landing.Column) ? L["The lift took the block to row {0}, column {1}.", step.At.Row + 1, step.At.Column + 1].Value
                 : Place(step.At);
+            if (!game.Solved && step.At.Gone != gone) announcement += " " + L["The tile behind the block fell."].Value;
             Save();
             StateHasChanged();
             reply = new { Step = Pose(step.At, step.Fell, step.Move), game.Solved, Way = FewestWay, Improved };
@@ -273,7 +274,7 @@ public partial class ToppleView : IAsyncDisposable
         await LoadSolvesAsync();
     });
 
-    private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'O' => "lift tile", 'X' => "hole", _ => "gap" }].Value;
+    private string TileName(char tile) => L[tile switch { '#' => "floor", '~' => "weak tile", 'o' => "switch", '=' => "bridge", 'O' => "lift tile", 'v' => "falling tile", 'X' => "hole", _ => "gap" }].Value;
     private static string LevelName(ToppleLevel level) => level switch { ToppleLevel.Easy => "Easy", ToppleLevel.Medium => "Medium", ToppleLevel.Hard => "Hard", _ => "Impossible" };
 
     private static string Time(long ms)

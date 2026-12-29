@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using FamilyHub.Client.Core;
@@ -7,7 +8,7 @@ namespace FamilyHub.App.Components;
 /// <summary>A small picture of a strategy, drawn from its own first board: what it looks at in green, where it leads in yellow.</summary>
 public static class TrainingPicture
 {
-    private static readonly Dictionary<string, string> drawn = [];
+    private static readonly ConcurrentDictionary<string, string> drawn = new();
 
     public static string Of(string game, TrainingStrategy strategy)
     {
