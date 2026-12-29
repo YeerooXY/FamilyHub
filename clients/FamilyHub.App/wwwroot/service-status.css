@@ -122,13 +122,13 @@ body[data-effects=off] :is(.service-status, .service-status[data-reconnecting] .
     animation-name: service-status-strip;
 }
 /* Hub, Wordle, Movies, Files and Leaderboard hide the player and navigation, so the strip sits on the window edge there (it floated 144 px up on phones, 4 Dec 2026). */
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
     inset-block-end: env(safe-area-inset-bottom, 0px);
 }
 /* On phones these screens have the bottom row, and the strip lay behind it: Movies looked empty, without a reason or a Retry
    button (25 Dec 2026). It stands on the row now. Games keep the window edge: their row is at the top. */
 @media (max-width: 720px) {
-    body:not(.native-titlebar):has(.workspace:not([data-game]):is([data-app-view="Hub"], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
+    body:not(.native-titlebar):has(.workspace:not([data-game]):is([data-app-view="Hub"], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Leaderboard"])) #content .service-status[data-server-outage]:not(:where(section, article, dialog, form, aside) *) {
         inset-block-end: calc(66px + env(safe-area-inset-bottom, 0px));
     }
 }
@@ -224,7 +224,7 @@ body:has(#content .service-status[data-server-outage]:not([hidden])) .server-str
 body:has(.entry-screen) .server-strip { grid-area: 1 / 1 / -1 / -1; }
 body:has(.entry-screen, .workspace[data-app-view="Preferences"]) .server-strip { padding-block-end: max(6px, env(safe-area-inset-bottom, 0px)); }
 /* The middle of the top bar is empty where there is no search field. */
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .server-strip {
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .server-strip {
     grid-area: header;
     place-self: center;
     z-index: 31;

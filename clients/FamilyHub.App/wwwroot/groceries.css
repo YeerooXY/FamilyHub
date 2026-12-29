@@ -1,12 +1,12 @@
 /* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the shopping list by aisle, the recipe book and the week's dinners.
    One column of at most 1040 px for all of it, so the sections never move; rectangular controls with the shared radii.
    Focus grows and glows; no outline boxes (lesson, 8 Dec 2026). */
-.workspace[data-app-view="Groceries"] { --gro-gutter:var(--fh-space-5); --gro-ground:var(--fh-surface); --gro-card:var(--fh-raised); }
+.workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) { --gro-gutter:var(--fh-space-5); --gro-ground:var(--fh-surface); --gro-card:var(--fh-raised); }
 /* White takes the place of the theme's accent on every page and in every window of Groceries (owner, 27 Dec 2026). */
-.gro-tabs, .gro-page, .gro-sheet, #gro-dinner-sheet, body:has(.workspace[data-app-view="Groceries"]) #grocery-ask {
+:where(.workspace[data-app-view="Groceries"]) :is(.gro-tabs, .gro-page, .gro-sheet, #gro-dinner-sheet), body:has(.workspace[data-app-view="Groceries"]) #grocery-ask {
     --accent:var(--fh-groceries); --on-accent:var(--fh-on-groceries); --accent-blue:var(--fh-groceries); --focus:var(--fh-groceries);
     --fh-accent:var(--fh-groceries); --fh-on-accent:var(--fh-on-groceries); --fh-focus:var(--fh-groceries); }
-.workspace[data-app-view="Groceries"] > main { padding:0; scroll-padding-block:var(--fh-space-7); }
+.workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) > main { padding:0; scroll-padding-block:var(--fh-space-7); }
 .gro-tabs, .gro-page { box-sizing:border-box; width:min(100% - 2 * var(--gro-gutter), 1040px); margin-inline:auto; }
 .gro-page { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); padding-bottom:var(--fh-space-6); }
 .gro-part { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); animation:gro-in var(--fh-medium) var(--fh-ease) backwards; }
@@ -276,9 +276,9 @@ body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(
 /* Phones: the page reaches the window's edges on the plain background and ends above the bottom row, whose middle holds the
    sections, between the home button and the profile picture. */
 @media (max-width:720px) {
-    .workspace[data-app-view="Groceries"] { --gro-gutter:var(--fh-space-4); --gro-ground:var(--fh-bg); --gro-card:var(--fh-surface); margin:0; border-radius:0; background:var(--fh-bg); }
-    .workspace[data-app-view="Groceries"] > .panel-sky { display:none; }
-    html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] { grid-area:main; }
+    .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) { --gro-gutter:var(--fh-space-4); --gro-ground:var(--fh-bg); --gro-card:var(--fh-surface); margin:0; border-radius:0; background:var(--fh-bg); }
+    .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) > .panel-sky { display:none; }
+    html body:not(.native-titlebar) .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) { grid-area:main; }
     .gro-page { min-height:100%; align-content:start; padding-block:var(--fh-space-4); }
     .gro-view-title { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal; margin:var(--fh-space-1) 0 0; font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); line-height:1.15; }
     .gro-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-4) var(--fh-space-3); }
@@ -299,8 +299,8 @@ body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(
         width:auto; margin:0; padding:0; }
     /* The tabs live inside main (z-index 1) inside the workspace (isolation: isolate), which kept them under the
        bottom row's panel (z-index 3). Here neither forms a layer of its own, so the tabs rise above the panel. */
-    html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] { isolation:auto; }
-    html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] > main { z-index:auto; }
+    html body:not(.native-titlebar) .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) { isolation:auto; }
+    html body:not(.native-titlebar) .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) > main { z-index:auto; }
     body:not(.native-titlebar) .gro-tabs button { flex-direction:column; gap:2px; min-width:60px; min-height:var(--fh-target); padding:0 var(--fh-space-2); font-size:var(--fh-text-xs); background:transparent; }
     body:not(.native-titlebar) .gro-tabs button[aria-pressed="true"] { background:transparent; color:var(--fh-ink); }
 }

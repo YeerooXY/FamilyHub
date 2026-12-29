@@ -158,10 +158,12 @@ def register(app, cfg, require_family, body, api_error):
     def food_edit(raw_id):
         require_family()
         id, data = known(raw_id), body(limit=2048)
-        checks = {"amount": amount_in, "meal": meal_in, "planned": flag}
+        checks = {"amount": amount_in, "meal": meal_in, "planned": flag, "fresh": flag}
         if not data or set(data) - set(checks):
             raise api_error("Invalid change.")
-        if not store.change(g.user, id, **{name: checks[name](value) for name, value in data.items()}):
+        changes = {name: checks[name](value) for name, value in data.items()}
+        fresh_food = changes.pop("fresh", False)
+        if not store.change(g.user, id, fresh_food, **changes):
             raise api_error("This was already removed.", 404)
         return fresh(jsonify(ok=True))
 

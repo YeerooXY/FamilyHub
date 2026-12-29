@@ -1,0 +1,41 @@
+@using static FamilyHub.App.Components.FoodModels
+@* Everything that goes into the meal, with amounts to change before it is written down. *@
+
+<FoodTitle Host="Host" Id="food-check-title" Text="@L["Is this right?"].Value" />
+@if (Host.Unread > 0)
+{
+    <p class="gro-note">@L[Host.Unread == 1 ? "One food could not be read. Go back to add it." : "{0} foods could not be read. Go back to add them.", Host.Unread]</p>
+}
+<ul class="food-checks">
+    @for (var index = 0; index < Host.Picked.Count; index++)
+    {
+        var place = index;
+        var pick = Host.Picked[place];
+        <li @key="@(pick.Food.Id ?? pick.Food.Name + pick.Food.Brand)" class="food-check">
+            <FoodPhoto Food="pick.Food" />
+            <div class="food-check-text"><b>@pick.Food.Label</b><span>@Macros(L, pick.Food.Of(pick.Amount))</span></div>
+            <FoodLetter Letter="@pick.Food.Score" />
+            <FoodAmount Id="@($"food-check-{place}")" Food="pick.Food" Amount="pick.Amount" Changed="value => Host.Repick(place, pick with { Amount = value })" />
+            <div class="food-check-end"><b>@KcalOf(L, pick.Food, pick.Amount)</b>@if (pick.Food.CostOf(pick.Amount) is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div>
+            <div class="food-check-actions">
+                <button id="food-correct-@place" type="button" class="gro-quiet" aria-label="@L["Correct {0}", pick.Food.Label].Value" @onclick='() => Host.OpenEditor(pick.Food, $"food-correct-{place}")'>@L["Correct"]</button>
+                <button id="food-drop-@place" type="button" class="gro-quiet gro-danger" aria-label="@L["Remove {0}", pick.Food.Label].Value" @onclick="() => Drop(place)">@L["Remove"]</button>
+            </div>
+        </li>
+    }
+</ul>
+<div class="gro-save">
+    <button id="food-check-add" type="button" class="gro-primary gro-wide" aria-disabled="@(Host.Adding ? "true" : null)" @onclick="Host.AddPicked">@if (Host.Adding) { <span class="fh-spinner" aria-hidden="true"></span> }@L[AddTo(Host.Meal)]</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private async Task Drop(int place)
+    {
+        Host.Repick(place, null);
+        if (Host.Picked.Count == 0) { await Host.Back("food-note"); return; }
+        await Task.Yield();
+        await Host.Focus($"food-drop-{Math.Min(place, Host.Picked.Count - 1)}");
+    }
+}

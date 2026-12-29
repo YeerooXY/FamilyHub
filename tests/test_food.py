@@ -175,6 +175,13 @@ class FoodRouteTests(Base):
         self.assertEqual(self.go(client, "GET", month).get_json()["days"][TODAY.isoformat()]["protein"], 16)
         for wrong in ({}, {"amount": 0}, {"meal": "tea"}, {"planned": 1}, {"owner": "sample-b"}):
             self.assertEqual(self.send(client, token, "PUT", f"/entries/{1:032x}", wrong).status_code, 400, wrong)
+        better = food()
+        better["values"]["kcal"] = 120
+        self.assertEqual(self.send(client, token, "PUT", f"/foods/{strips}", better).status_code, 200)
+        kcal = lambda: self.go(client, "GET", f"{FOOD}/day?day={TODAY}").get_json()["entries"][0]["food"]["values"]["kcal"]
+        self.assertEqual(kcal(), 95)  # a corrected food leaves the past alone
+        self.assertEqual(self.send(client, token, "PUT", f"/entries/{1:032x}", {"fresh": True}).status_code, 200)
+        self.assertEqual(kcal(), 120)  # unless it was corrected for this entry
         self.assertEqual(self.send(client, token, "DELETE", f"/entries/{1:032x}").status_code, 200)
         self.assertEqual([row["food"]["name"] for row in self.day(client)], ["Sauce"])
         self.assertEqual(self.send(client, token, "PUT", f"/foods/{sauce}", food("Strips")).status_code, 409)

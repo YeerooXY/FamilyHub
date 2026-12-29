@@ -38,6 +38,10 @@ else if (View == "Groceries")
 {
     <AreaStyles Area="groceries"><GroceriesView @key="AppearanceKey" /></AreaStyles>
 }
+else if (View == "Food")
+{
+    <AreaStyles Area="food"><FoodView @key="AppearanceKey" OpenFitness="OpenFitness" /></AreaStyles>
+}
 else if (View == "Fitness")
 {
     <AreaStyles Area="fitness"><FitnessView @key="AppearanceKey" Leave="LeaveFitness" /></AreaStyles>
@@ -48,5 +52,6 @@ else if (View == "Fitness")
     [Parameter] public string AppearanceKey { get; set; } = "";
     [Parameter] public EventCallback<string> Navigate { get; set; }
     [Parameter] public EventCallback<QuickPlayLaunch> PlayQuick { get; set; }
+    Task OpenFitness() => Navigate.InvokeAsync("Fitness");
     Task LeaveFitness() => Navigate.InvokeAsync("Hub");
 }

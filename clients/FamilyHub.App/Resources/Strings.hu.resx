@@ -5571,4 +5571,136 @@
   <data name="Checkpoint set. Go back takes away what you write from here on." xml:space="preserve"><value>Ellenőrzőpont beállítva. A Vissza azt törli, amit innentől írsz.</value></data>
   <data name="{0}: {1}, from {2}" xml:space="preserve"><value>{0}: {1}, írta: {2}</value></data>
   <data name="Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it." xml:space="preserve"><value>Felül az ikonnal közösen is játszhattok: legfeljebb négyen töltitek ki ugyanazt a táblát, és minden szám annak a színét kapja, aki beírta.</value></data>
+  <data name="Add to breakfast" xml:space="preserve"><value>Hozzáadás a reggelihez</value></data>
+  <data name="Add to dinner" xml:space="preserve"><value>Hozzáadás a vacsorához</value></data>
+  <data name="Add to extras" xml:space="preserve"><value>Hozzáadás az extrákhoz</value></data>
+  <data name="Add to lunch" xml:space="preserve"><value>Hozzáadás az ebédhez</value></data>
+  <data name="Add to snack" xml:space="preserve"><value>Hozzáadás az uzsonnához</value></data>
+  <data name="Another food already has this name." xml:space="preserve"><value>Van már ilyen nevű étel.</value></data>
+  <data name="Brand" xml:space="preserve"><value>Márka</value></data>
+  <data name="Breakfast" xml:space="preserve"><value>Reggeli</value></data>
+  <data name="Calories a day" xml:space="preserve"><value>Kalória naponta</value></data>
+  <data name="Carbs" xml:space="preserve"><value>Szénhidrát</value></data>
+  <data name="Carbs (g)" xml:space="preserve"><value>Szénhidrát (g)</value></data>
+  <data name="Cinema" xml:space="preserve"><value>Mozi</value></data>
+  <data name="Correct" xml:space="preserve"><value>Javítás</value></data>
+  <data name="Correct the values" xml:space="preserve"><value>Értékek javítása</value></data>
+  <data name="Cost" xml:space="preserve"><value>Ár</value></data>
+  <data name="Counted in" xml:space="preserve"><value>Mértékegység</value></data>
+  <data name="Days rated A or B" xml:space="preserve"><value>A vagy B nap</value></data>
+  <data name="Delete food" xml:space="preserve"><value>Étel törlése</value></data>
+  <data name="Delete for the whole family?" xml:space="preserve"><value>Törlöd az egész családnál?</value></data>
+  <data name="Dinner" xml:space="preserve"><value>Vacsora</value></data>
+  <data name="Double" xml:space="preserve"><value>Dupla</value></data>
+  <data name="Extras" xml:space="preserve"><value>Extrák</value></data>
+  <data name="Fast food" xml:space="preserve"><value>Gyorsétterem</value></data>
+  <data name="Fat (g)" xml:space="preserve"><value>Zsír (g)</value></data>
+  <data name="Food" xml:space="preserve"><value>Étkezés</value></data>
+  <data name="From the shop" xml:space="preserve"><value>Boltból</value></data>
+  <data name="Give the food a name, an amount and its calories, protein, carbs and fat." xml:space="preserve"><value>Adj meg nevet, mennyiséget, kalóriát, fehérjét, szénhidrátot és zsírt.</value></data>
+  <data name="Homemade" xml:space="preserve"><value>Házi</value></data>
+  <data name="I ate this" xml:space="preserve"><value>Megettem</value></data>
+  <data name="In this amount" xml:space="preserve"><value>Ennyiben van</value></data>
+  <data name="Is this right?" xml:space="preserve"><value>Így jó?</value></data>
+  <data name="It could not be removed. Try again." xml:space="preserve"><value>Nem sikerült eltávolítani. Próbáld újra.</value></data>
+  <data name="Later months have no days yet." xml:space="preserve"><value>A későbbi hónapokban még nincs nap.</value></data>
+  <data name="Loading your day..." xml:space="preserve"><value>A nap betöltése...</value></data>
+  <data name="Loading your foods..." xml:space="preserve"><value>Az ételek betöltése...</value></data>
+  <data name="Look it up" xml:space="preserve"><value>Keresés</value></data>
+  <data name="Looking it up..." xml:space="preserve"><value>Utánanézek...</value></data>
+  <data name="Lunch" xml:space="preserve"><value>Ebéd</value></data>
+  <data name="New food" xml:space="preserve"><value>Új étel</value></data>
+  <data name="No food was found in this text. Write what you ate, for example 2 eggs and toast." xml:space="preserve"><value>Ebben a szövegben nincs étel. Írd le, mit ettél, például: 2 tojás és pirítós.</value></data>
+  <data name="Nothing written down. Add foods" xml:space="preserve"><value>Nincs beírva semmi. Ételek hozzáadása</value></data>
+  <data name="Often" xml:space="preserve"><value>Gyakori</value></data>
+  <data name="One food could not be read. Go back to add it." xml:space="preserve"><value>Egy ételt nem sikerült felismerni. Menj vissza, és add hozzá.</value></data>
+  <data name="One of these foods was deleted. Remove it and try again." xml:space="preserve"><value>Az egyik ételt közben törölték. Vedd ki, és próbáld újra.</value></data>
+  <data name="Open the day" xml:space="preserve"><value>Nap megnyitása</value></data>
+  <data name="Our recipes" xml:space="preserve"><value>Receptjeink</value></data>
+  <data name="Place" xml:space="preserve"><value>Hely</value></data>
+  <data name="Places" xml:space="preserve"><value>Helyek</value></data>
+  <data name="Price (Ft)" xml:space="preserve"><value>Ár (Ft)</value></data>
+  <data name="Protein (g)" xml:space="preserve"><value>Fehérje (g)</value></data>
+  <data name="Protein a day" xml:space="preserve"><value>Fehérje naponta</value></data>
+  <data name="Restaurant" xml:space="preserve"><value>Étterem</value></data>
+  <data name="Saturated fat" xml:space="preserve"><value>Telített zsír</value></data>
+  <data name="Set your goal in Fitness" xml:space="preserve"><value>Állítsd be a célod a Fitneszben</value></data>
+  <data name="Snack" xml:space="preserve"><value>Uzsonna</value></data>
+  <data name="Sugar" xml:space="preserve"><value>Cukor</value></data>
+  <data name="Supplements" xml:space="preserve"><value>Étrend-kiegészítők</value></data>
+  <data name="Sweets" xml:space="preserve"><value>Édesség</value></data>
+  <data name="The food could not be deleted. Try again." xml:space="preserve"><value>Az ételt nem sikerült törölni. Próbáld újra.</value></data>
+  <data name="The food could not be saved. Try again." xml:space="preserve"><value>Az ételt nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The foods could not be added. Try again." xml:space="preserve"><value>Az ételeket nem sikerült hozzáadni. Próbáld újra.</value></data>
+  <data name="The lookup does not answer now. Pick from the places below, or add the food yourself." xml:space="preserve"><value>A keresés most nem válaszol. Válassz a lenti helyekről, vagy vedd fel az ételt kézzel.</value></data>
+  <data name="There is no room for more foods. Delete some you no longer eat." xml:space="preserve"><value>Nem fér el több étel. Törölj néhányat, amit már nem eszel.</value></data>
+  <data name="This day is full." xml:space="preserve"><value>Ez a nap betelt.</value></data>
+  <data name="This food was deleted." xml:space="preserve"><value>Ezt az ételt törölték.</value></data>
+  <data name="This recipe's values could not be worked out now. Try again later, or add it as a food yourself." xml:space="preserve"><value>A recept értékeit most nem sikerült kiszámolni. Próbáld később, vagy vedd fel ételként kézzel.</value></data>
+  <data name="This was already removed on another device." xml:space="preserve"><value>Ezt egy másik eszközön már eltávolították.</value></data>
+  <data name="Weight (g)" xml:space="preserve"><value>Tömeg (g)</value></data>
+  <data name="What you ate" xml:space="preserve"><value>Mit ettél</value></data>
+  <data name="You can plan two weeks ahead." xml:space="preserve"><value>Két hétre előre tervezhetsz.</value></data>
+  <data name="Your foods are ready. Open the meal to add them." xml:space="preserve"><value>Az ételeid készen vannak. Nyisd meg az étkezést, és add hozzá őket.</value></data>
+  <data name="of {0} kcal" xml:space="preserve"><value>/ {0} kcal</value></data>
+  <data name="{0} bottle" xml:space="preserve"><value>{0} üveg</value></data>
+  <data name="{0} bottles" xml:space="preserve"><value>{0} üveg</value></data>
+  <data name="{0} bowl" xml:space="preserve"><value>{0} tál</value></data>
+  <data name="{0} bowls" xml:space="preserve"><value>{0} tál</value></data>
+  <data name="{0} can" xml:space="preserve"><value>{0} doboz</value></data>
+  <data name="{0} cans" xml:space="preserve"><value>{0} doboz</value></data>
+  <data name="{0} cup" xml:space="preserve"><value>{0} csésze</value></data>
+  <data name="{0} cups" xml:space="preserve"><value>{0} csésze</value></data>
+  <data name="{0} dl" xml:space="preserve"><value>{0} dl</value></data>
+  <data name="{0} food" xml:space="preserve"><value>{0} étel</value></data>
+  <data name="{0} foods" xml:space="preserve"><value>{0} étel</value></data>
+  <data name="{0} foods could not be read. Go back to add them." xml:space="preserve"><value>{0} ételt nem sikerült felismerni. Menj vissza, és add hozzá őket.</value></data>
+  <data name="{0} g" xml:space="preserve"><value>{0} g</value></data>
+  <data name="{0} g protein, {1} g carbs, {2} g fat" xml:space="preserve"><value>{0} g fehérje, {1} g szénhidrát, {2} g zsír</value></data>
+  <data name="{0} g, at most {1} g" xml:space="preserve"><value>{0} g, legfeljebb {1} g</value></data>
+  <data name="{0} glass" xml:space="preserve"><value>{0} pohár</value></data>
+  <data name="{0} glasses" xml:space="preserve"><value>{0} pohár</value></data>
+  <data name="{0} l" xml:space="preserve"><value>{0} l</value></data>
+  <data name="{0} ml" xml:space="preserve"><value>{0} ml</value></data>
+  <data name="{0} of {1} g" xml:space="preserve"><value>{0} / {1} g</value></data>
+  <data name="{0} piece" xml:space="preserve"><value>{0} db</value></data>
+  <data name="{0} pieces" xml:space="preserve"><value>{0} db</value></data>
+  <data name="{0} removed" xml:space="preserve"><value>{0} eltávolítva</value></data>
+  <data name="{0} scoop" xml:space="preserve"><value>{0} adagolókanál</value></data>
+  <data name="{0} scoops" xml:space="preserve"><value>{0} adagolókanál</value></data>
+  <data name="{0} slice" xml:space="preserve"><value>{0} szelet</value></data>
+  <data name="{0} slices" xml:space="preserve"><value>{0} szelet</value></data>
+  <data name="{0} spoon" xml:space="preserve"><value>{0} kanál</value></data>
+  <data name="{0} spoons" xml:space="preserve"><value>{0} kanál</value></data>
+  <data name="ml" xml:space="preserve"><value>ml</value></data>
+  <data name="dl" xml:space="preserve"><value>dl</value></data>
+  <data name="l" xml:space="preserve"><value>l</value></data>
+  <data name="g" xml:space="preserve"><value>g</value></data>
+  <data name="Food sections" xml:space="preserve"><value>Az Étkezés részei</value></data>
+  <data name="Your food diary needs the server." xml:space="preserve"><value>Az étkezési naplóhoz kell a szerver.</value></data>
+  <data name="Retry food diary" xml:space="preserve"><value>Étkezési napló újra</value></data>
+  <data name="The day before" xml:space="preserve"><value>Az előző nap</value></data>
+  <data name="The day after" xml:space="preserve"><value>A következő nap</value></data>
+  <data name="Meal" xml:space="preserve"><value>Étkezés</value></data>
+  <data name="Rated {0}" xml:space="preserve"><value>{0} minősítés</value></data>
+  <data name="How much {0}" xml:space="preserve"><value>Mennyi: {0}</value></data>
+  <data name="Less {0}" xml:space="preserve"><value>Kevesebb: {0}</value></data>
+  <data name="More {0}" xml:space="preserve"><value>Több: {0}</value></data>
+  <data name="Amount of {0}" xml:space="preserve"><value>Mennyiség: {0}</value></data>
+  <data name="Type what you ate" xml:space="preserve"><value>Írd le, mit ettél</value></data>
+  <data name="Your family's foods" xml:space="preserve"><value>A család ételei</value></data>
+  <data name="Correct {0}" xml:space="preserve"><value>Javítás: {0}</value></data>
+  <data name="The month before" xml:space="preserve"><value>Az előző hónap</value></data>
+  <data name="The month after" xml:space="preserve"><value>A következő hónap</value></data>
+  <data name="Piece" xml:space="preserve"><value>Darab</value></data>
+  <data name="Portion" xml:space="preserve"><value>Adag</value></data>
+  <data name="Bottle" xml:space="preserve"><value>Üveg</value></data>
+  <data name="Bowl" xml:space="preserve"><value>Tál</value></data>
+  <data name="Can" xml:space="preserve"><value>Doboz</value></data>
+  <data name="Cup" xml:space="preserve"><value>Csésze</value></data>
+  <data name="Glass" xml:space="preserve"><value>Pohár</value></data>
+  <data name="Scoop" xml:space="preserve"><value>Adagolókanál</value></data>
+  <data name="Slice" xml:space="preserve"><value>Szelet</value></data>
+  <data name="Spoon" xml:space="preserve"><value>Kanál</value></data>
+  <data name="{0} of {1} kcal" xml:space="preserve"><value>{0} / {1} kcal</value></data>
 </root>

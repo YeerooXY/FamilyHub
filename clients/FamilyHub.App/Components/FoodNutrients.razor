@@ -1,0 +1,40 @@
+@using System.Globalization
+@using static FamilyHub.App.Components.FoodModels
+@* Everything the day's foods hold, each against the target or an adult's daily reference. *@
+
+<FoodTitle Host="Host" Id="food-nutrients-title" Text="@FoodView.DayName(Day)"><FoodLetter Letter="@FoodDiary.Letter(foods.Select(entry => (entry.Food.Score, entry.Values.Kcal)))" /></FoodTitle>
+<ul class="food-nutrients">
+    @foreach (var (label, value, limit, least) in Rows)
+    {
+        <li data-over="@(limit is { } most && (!least && value > most * 1.05 || label == "Calories" && value > most * 1.1) ? "" : null)"><b>@L[label]</b>
+            <span>@(label == "Calories" ? limit is { } kcal ? L["{0} of {1} kcal", value.ToString("N0", FoodModels.Culture), kcal.ToString("N0", FoodModels.Culture)] : Kcal(L, value)
+                : limit is { } grams ? L[least ? "{0} of {1} g" : "{0} g, at most {1} g", Grams(value), Grams(grams)] : L["{0} g", Grams(value)])</span>
+            @if (limit is { } whole) { <i style="--part:@Part(value, whole)"></i> }
+        </li>
+    }
+    @if (Cost > 0) { <li><b>@L["Cost"]</b><span>@GroceryPriceModels.Forints(Cost)</span></li> }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private DateOnly Day => Host.Day;
+    private Eaten[] foods = [];
+
+    protected override void OnParametersSet() => foods = FoodView.Counted(Host.At(Day), Day).ToArray();
+
+    private double Cost => foods.Sum(entry => entry.Food.CostOf(entry.Amount) ?? 0);
+
+    // Least: a value to reach. The others are upper limits, and calories, carbs and fat both.
+    private IEnumerable<(string Label, double Value, double? Limit, bool Least)> Rows
+    {
+        get
+        {
+            var sum = foods.Aggregate(FoodValues.None, (all, entry) => all + entry.Values);
+            return [("Calories", sum.Kcal, Host.Target?.Kcal, true), ("Protein", sum.Protein, Host.Target?.Protein, true), ("Carbs", sum.Carbs, Host.Target?.Carbs, true), ("Fat", sum.Fat, Host.Target?.Fat, true),
+                ("Fibre", sum.Fibre ?? 0, FoodDiary.Fibre, true), ("Sugar", sum.Sugar ?? 0, FoodDiary.Sugar, false), ("Saturated fat", sum.Saturated ?? 0, FoodDiary.Saturated, false), ("Salt", sum.Salt ?? 0, FoodDiary.Salt, false)];
+        }
+    }
+
+    public static string Part(double value, double whole) => (whole <= 0 ? 0 : Math.Min(1, value / whole)).ToString("0.###", CultureInfo.InvariantCulture);
+}

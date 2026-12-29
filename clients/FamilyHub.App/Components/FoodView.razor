@@ -1,0 +1,217 @@
+@implements IAsyncDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.FoodModels
+@* The food diary (29 Dec 2026, docs/plans/food): one person's day by meals, the month as a calendar, and the family's foods.
+   The page and its tabs share the Groceries styles and script (groceries.css, groceries.js): one column, a stack of pages, Back one step up. *@
+
+@{ FoodModels.Culture = GroceryModels.Words(Language.Hungarian); }
+<div class="gro-tabs" id="food-tabs" role="group" aria-label="@L["Food sections"].Value">
+    <button id="food-tab-day" type="button" aria-pressed="@(tab == "day" ? "true" : "false")" @onclick='() => Show("day")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 11h14M9 3v4M15 3v4" /></svg><span>@L["Day"]</span>
+    </button>
+    <button id="food-tab-month" type="button" aria-pressed="@(tab == "month" ? "true" : "false")" @onclick='() => Show("month")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5" /></svg><span>@L["Month"]</span>
+    </button>
+</div>
+<section class="gro-page food-page" data-page="food-@Shown.Kind" aria-labelledby="view-title">
+    <span class="sr" role="status" aria-live="polite">@announcement</span>
+    <ServiceStatus Active="offline" Detail="@L["Your food diary needs the server."].Value" RetryLabel="@L["Retry food diary"].Value" Retry="Retry" Busy="retrying" AutoRetry="true" FocusTarget="#food-tab-day" />
+    <Notice Id="gro-error" Level="error" Message="@error" />
+    @* Host="this" is a reference, so a change here redraws the page as well. *@
+    <div @key="Place" class="gro-part">
+            @switch (Shown.Kind)
+            {
+                case "day": <FoodDay Host="this" /> break;
+                case "month": <FoodMonth Host="this" /> break;
+                case "nutrients": <FoodNutrients Host="this" /> break;
+                case "add": <FoodAdd Host="this" /> break;
+                case "place": <FoodPlace Host="this" Id="@Shown.Id" /> break;
+                case "check": <FoodCheck Host="this" /> break;
+                case "editor": <FoodEditor Host="this" Food="Shown.Food!" /> break;
+            }
+        </div>
+</section>
+
+@code {
+    // One page of a section. Opener is the control it was opened from, which gets the focus back.
+    public sealed record Page(string Kind, string Id = "", string Opener = "", Food? Food = null);
+
+    [Parameter] public EventCallback OpenFitness { get; set; }
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly Dictionary<string, List<Page>> sections = new() { ["day"] = [new("day")], ["month"] = [new("month")] };
+    private IJSObjectReference? module;
+    private Task<IJSObjectReference>? opening;
+    private string tab = "day";
+    private string? error, announcement;
+    private bool offline, retrying;
+
+    private Page Shown => sections[tab][^1];
+    private string Place => $"{tab}-{sections[tab].Count}-{Shown.Kind}-{Shown.Id}";
+    public static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    protected override void OnInitialized()
+    {
+        Day = lastToday = Today;
+        _ = Load();
+        _ = Watch();
+    }
+
+    // After midnight an open diary goes on with the new day.
+    private async Task Watch()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(lifetime.Token))
+                if (Today != lastToday) await InvokeAsync(async () =>
+                {
+                    var follow = Day == lastToday && Shown.Kind == "day";
+                    lastToday = Today;
+                    if (follow) await GoTo(Today);
+                    StateHasChanged();
+                });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task Retry()
+    {
+        retrying = true;
+        await Load();
+        retrying = false;
+    }
+
+    // ---- from page to page ----
+
+    private async Task Show(string next)
+    {
+        error = null;
+        var pages = sections[next];
+        if (next == tab)
+        {
+            // The section's own button goes back to its first page, and from there to today.
+            if (pages.Count > 1) pages.RemoveRange(1, pages.Count - 1);
+            else if (next == "day" && Day != Today) await GoTo(Today);
+            else if (next == "month") await ShowMonth(Today);
+        }
+        else
+        {
+            await Script("leave", Place);
+            if (next == "month") await ShowMonth(Day);
+        }
+        tab = next;
+        await Arrive($"food-tab-{next}", back: true);
+    }
+
+    public async Task Open(Page page, string focus)
+    {
+        await Script("leave", Place);
+        sections[tab].Add(page);
+        error = null;
+        await Arrive(focus, back: false);
+    }
+
+    public async Task Back(string? focus = null)
+    {
+        var pages = sections[tab];
+        if (pages.Count == 1) return;
+        var opener = Shown.Opener;
+        pages.RemoveAt(pages.Count - 1);
+        error = null;
+        await Arrive(focus ?? opener, back: true);
+    }
+
+    // A meal is filled: back to the day, wherever its foods were picked.
+    private async Task BackToDay(string focus)
+    {
+        sections["day"].RemoveRange(1, sections["day"].Count - 1);
+        await Arrive(focus, back: true);
+    }
+
+    public async Task OpenDay(DateOnly day)
+    {
+        await Script("leave", Place);
+        sections["day"].RemoveRange(1, sections["day"].Count - 1);
+        tab = "day";
+        await GoTo(day);
+        await Arrive("food-day-title", back: false);
+    }
+
+    private async Task Arrive(string focus, bool back)
+    {
+        StateHasChanged();
+        await Task.Yield();
+        await Script("arrive", focus, Place, back);
+    }
+
+    public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
+    {
+        "day" => DayName(Day), "month" => L["Month"].Value, "add" => L[AddTo(Meal)].Value, "place" => L[PlaceLabel(before.Id)].Value, "check" => L["Is this right?"].Value, _ => L["Back"].Value
+    } : "";
+
+    public static string DayName(DateOnly day) => Upper(day.ToString("dddd", FoodModels.Culture));
+
+    public static string Upper(string text) => text.Length == 0 ? text : char.ToUpper(text[0], FoodModels.Culture) + text[1..];
+
+    // ---- messages and requests ----
+
+    public void Announce(string text)
+    {
+        announcement = text;
+        StateHasChanged();
+    }
+
+    public async Task Tell(string text)
+    {
+        if (!await PlaybackInterop.TryInvokeVoidAsync(JS, "FamilyHubNotices.toast", text)) Announce(text);
+    }
+
+    public void Refresh() => StateHasChanged();
+
+    // Runs one change. Without a failure text the caller shows what went wrong.
+    public async Task<T?> Send<T>(HttpMethod method, string path, object? data, string? failure, string? gone = null, string? full = null, int seconds = 10) where T : class
+    {
+        if (Session.Api is not { } api) return null;
+        try
+        {
+            if (failure is not null) error = null;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+            return await api.RequestJsonAsync<T>(method, "/api/food" + path, data, timeout.Token);
+        }
+        catch (Exception problem) when (!lifetime.IsCancellationRequested)
+        {
+            Session.Report("food", "change_failed", problem);
+            if (failure is null) return null;
+            error = L[(problem as FamilyHubApiException)?.StatusCode switch { 404 when gone is not null => gone, 409 when full is not null => full, _ => failure }].Value;
+            StateHasChanged();
+            return null;
+        }
+        catch (OperationCanceledException) { return null; }
+    }
+
+    public Task Focus(string id) => Script("focus", id);
+
+    private async Task Script(string name, params object[] arguments)
+    {
+        try
+        {
+            opening ??= JS.InvokeAsync<IJSObjectReference>("import", "./groceries.js").AsTask();
+            module = await opening;
+            await module.InvokeVoidAsync(name, arguments);
+        }
+        catch (Exception problem) when (problem is JSDisconnectedException or ObjectDisposedException or TaskCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        lifetime.Cancel();
+        lifetime.Dispose();
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

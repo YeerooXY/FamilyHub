@@ -89,7 +89,7 @@ public partial class Music
         _ = Session.RefreshCatalogueForViewAsync(view, catalogueVisit.Token);
     }
 
-    private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" or "Groceries" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
+    private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" or "Groceries" or "Food" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
 
     // What stands at the top (owner, 29 Dec 2026): the home screen holds the profile picture, the settings and the update button;
     // every app has only a back arrow. Movies keeps its search beside it, and Music its search and its own home button.
@@ -98,7 +98,7 @@ public partial class Music
     {
         "Hub" => "home",
         "Movies & TV" => "search",
-        "Groceries" or "Fitness" => "low",
+        "Groceries" or "Food" or "Fitness" => "low",
         _ => SwitcherApp == "Home" ? "music" : "title"
     };
     private bool HasArrow => Bar is "title" or "low" or "search";
@@ -110,7 +110,7 @@ public partial class Music
         if (forward || !HasArrow) { await StepHistory(forward, true); return; }
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return;
-        if (view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
+        if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
         var game = GameViews.Is(view);
         await Navigate(game ? "Games" : "Hub");
         viewHistory.Clear();
@@ -171,7 +171,7 @@ public partial class Music
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return true;
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
-        if (view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return true;
+        if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return true;
         if (ActiveSlot == "PlaylistEditor") { await LeaveEditor(() => Task.CompletedTask); StateHasChanged(); return true; }
         if (EntryScreen)
         {
@@ -261,7 +261,7 @@ public partial class Music
             if (!open || !forward) return;
         }
         if (header && !forward && view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
-        if (header && !forward && view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
+        if (header && !forward && view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
         var current = CurrentRoute;
         ViewRoute destination;
         if (!(forward ? viewHistory.TryForward(current, out destination) : viewHistory.TryBack(current, out destination))) return;

@@ -5571,4 +5571,136 @@
   <data name="Checkpoint set. Go back takes away what you write from here on." xml:space="preserve"><value>Checkpoint set. Go back takes away what you write from here on.</value></data>
   <data name="{0}: {1}, from {2}" xml:space="preserve"><value>{0}: {1}, from {2}</value></data>
   <data name="Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it." xml:space="preserve"><value>Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it.</value></data>
+  <data name="Add to breakfast" xml:space="preserve"><value>Add to breakfast</value></data>
+  <data name="Add to dinner" xml:space="preserve"><value>Add to dinner</value></data>
+  <data name="Add to extras" xml:space="preserve"><value>Add to extras</value></data>
+  <data name="Add to lunch" xml:space="preserve"><value>Add to lunch</value></data>
+  <data name="Add to snack" xml:space="preserve"><value>Add to snack</value></data>
+  <data name="Another food already has this name." xml:space="preserve"><value>Another food already has this name.</value></data>
+  <data name="Brand" xml:space="preserve"><value>Brand</value></data>
+  <data name="Breakfast" xml:space="preserve"><value>Breakfast</value></data>
+  <data name="Calories a day" xml:space="preserve"><value>Calories a day</value></data>
+  <data name="Carbs" xml:space="preserve"><value>Carbs</value></data>
+  <data name="Carbs (g)" xml:space="preserve"><value>Carbs (g)</value></data>
+  <data name="Cinema" xml:space="preserve"><value>Cinema</value></data>
+  <data name="Correct" xml:space="preserve"><value>Correct</value></data>
+  <data name="Correct the values" xml:space="preserve"><value>Correct the values</value></data>
+  <data name="Cost" xml:space="preserve"><value>Cost</value></data>
+  <data name="Counted in" xml:space="preserve"><value>Counted in</value></data>
+  <data name="Days rated A or B" xml:space="preserve"><value>Days rated A or B</value></data>
+  <data name="Delete food" xml:space="preserve"><value>Delete food</value></data>
+  <data name="Delete for the whole family?" xml:space="preserve"><value>Delete for the whole family?</value></data>
+  <data name="Dinner" xml:space="preserve"><value>Dinner</value></data>
+  <data name="Double" xml:space="preserve"><value>Double</value></data>
+  <data name="Extras" xml:space="preserve"><value>Extras</value></data>
+  <data name="Fast food" xml:space="preserve"><value>Fast food</value></data>
+  <data name="Fat (g)" xml:space="preserve"><value>Fat (g)</value></data>
+  <data name="Food" xml:space="preserve"><value>Food</value></data>
+  <data name="From the shop" xml:space="preserve"><value>From the shop</value></data>
+  <data name="Give the food a name, an amount and its calories, protein, carbs and fat." xml:space="preserve"><value>Give the food a name, an amount and its calories, protein, carbs and fat.</value></data>
+  <data name="Homemade" xml:space="preserve"><value>Homemade</value></data>
+  <data name="I ate this" xml:space="preserve"><value>I ate this</value></data>
+  <data name="In this amount" xml:space="preserve"><value>In this amount</value></data>
+  <data name="Is this right?" xml:space="preserve"><value>Is this right?</value></data>
+  <data name="It could not be removed. Try again." xml:space="preserve"><value>It could not be removed. Try again.</value></data>
+  <data name="Later months have no days yet." xml:space="preserve"><value>Later months have no days yet.</value></data>
+  <data name="Loading your day..." xml:space="preserve"><value>Loading your day...</value></data>
+  <data name="Loading your foods..." xml:space="preserve"><value>Loading your foods...</value></data>
+  <data name="Look it up" xml:space="preserve"><value>Look it up</value></data>
+  <data name="Looking it up..." xml:space="preserve"><value>Looking it up...</value></data>
+  <data name="Lunch" xml:space="preserve"><value>Lunch</value></data>
+  <data name="New food" xml:space="preserve"><value>New food</value></data>
+  <data name="No food was found in this text. Write what you ate, for example 2 eggs and toast." xml:space="preserve"><value>No food was found in this text. Write what you ate, for example 2 eggs and toast.</value></data>
+  <data name="Nothing written down. Add foods" xml:space="preserve"><value>Nothing written down. Add foods</value></data>
+  <data name="Often" xml:space="preserve"><value>Often</value></data>
+  <data name="One food could not be read. Go back to add it." xml:space="preserve"><value>One food could not be read. Go back to add it.</value></data>
+  <data name="One of these foods was deleted. Remove it and try again." xml:space="preserve"><value>One of these foods was deleted. Remove it and try again.</value></data>
+  <data name="Open the day" xml:space="preserve"><value>Open the day</value></data>
+  <data name="Our recipes" xml:space="preserve"><value>Our recipes</value></data>
+  <data name="Place" xml:space="preserve"><value>Place</value></data>
+  <data name="Places" xml:space="preserve"><value>Places</value></data>
+  <data name="Price (Ft)" xml:space="preserve"><value>Price (Ft)</value></data>
+  <data name="Protein (g)" xml:space="preserve"><value>Protein (g)</value></data>
+  <data name="Protein a day" xml:space="preserve"><value>Protein a day</value></data>
+  <data name="Restaurant" xml:space="preserve"><value>Restaurant</value></data>
+  <data name="Saturated fat" xml:space="preserve"><value>Saturated fat</value></data>
+  <data name="Set your goal in Fitness" xml:space="preserve"><value>Set your goal in Fitness</value></data>
+  <data name="Snack" xml:space="preserve"><value>Snack</value></data>
+  <data name="Sugar" xml:space="preserve"><value>Sugar</value></data>
+  <data name="Supplements" xml:space="preserve"><value>Supplements</value></data>
+  <data name="Sweets" xml:space="preserve"><value>Sweets</value></data>
+  <data name="The food could not be deleted. Try again." xml:space="preserve"><value>The food could not be deleted. Try again.</value></data>
+  <data name="The food could not be saved. Try again." xml:space="preserve"><value>The food could not be saved. Try again.</value></data>
+  <data name="The foods could not be added. Try again." xml:space="preserve"><value>The foods could not be added. Try again.</value></data>
+  <data name="The lookup does not answer now. Pick from the places below, or add the food yourself." xml:space="preserve"><value>The lookup does not answer now. Pick from the places below, or add the food yourself.</value></data>
+  <data name="There is no room for more foods. Delete some you no longer eat." xml:space="preserve"><value>There is no room for more foods. Delete some you no longer eat.</value></data>
+  <data name="This day is full." xml:space="preserve"><value>This day is full.</value></data>
+  <data name="This food was deleted." xml:space="preserve"><value>This food was deleted.</value></data>
+  <data name="This recipe's values could not be worked out now. Try again later, or add it as a food yourself." xml:space="preserve"><value>This recipe's values could not be worked out now. Try again later, or add it as a food yourself.</value></data>
+  <data name="This was already removed on another device." xml:space="preserve"><value>This was already removed on another device.</value></data>
+  <data name="Weight (g)" xml:space="preserve"><value>Weight (g)</value></data>
+  <data name="What you ate" xml:space="preserve"><value>What you ate</value></data>
+  <data name="You can plan two weeks ahead." xml:space="preserve"><value>You can plan two weeks ahead.</value></data>
+  <data name="Your foods are ready. Open the meal to add them." xml:space="preserve"><value>Your foods are ready. Open the meal to add them.</value></data>
+  <data name="of {0} kcal" xml:space="preserve"><value>of {0} kcal</value></data>
+  <data name="{0} bottle" xml:space="preserve"><value>{0} bottle</value></data>
+  <data name="{0} bottles" xml:space="preserve"><value>{0} bottles</value></data>
+  <data name="{0} bowl" xml:space="preserve"><value>{0} bowl</value></data>
+  <data name="{0} bowls" xml:space="preserve"><value>{0} bowls</value></data>
+  <data name="{0} can" xml:space="preserve"><value>{0} can</value></data>
+  <data name="{0} cans" xml:space="preserve"><value>{0} cans</value></data>
+  <data name="{0} cup" xml:space="preserve"><value>{0} cup</value></data>
+  <data name="{0} cups" xml:space="preserve"><value>{0} cups</value></data>
+  <data name="{0} dl" xml:space="preserve"><value>{0} dl</value></data>
+  <data name="{0} food" xml:space="preserve"><value>{0} food</value></data>
+  <data name="{0} foods" xml:space="preserve"><value>{0} foods</value></data>
+  <data name="{0} foods could not be read. Go back to add them." xml:space="preserve"><value>{0} foods could not be read. Go back to add them.</value></data>
+  <data name="{0} g" xml:space="preserve"><value>{0} g</value></data>
+  <data name="{0} g protein, {1} g carbs, {2} g fat" xml:space="preserve"><value>{0} g protein, {1} g carbs, {2} g fat</value></data>
+  <data name="{0} g, at most {1} g" xml:space="preserve"><value>{0} g, at most {1} g</value></data>
+  <data name="{0} glass" xml:space="preserve"><value>{0} glass</value></data>
+  <data name="{0} glasses" xml:space="preserve"><value>{0} glasses</value></data>
+  <data name="{0} l" xml:space="preserve"><value>{0} l</value></data>
+  <data name="{0} ml" xml:space="preserve"><value>{0} ml</value></data>
+  <data name="{0} of {1} g" xml:space="preserve"><value>{0} of {1} g</value></data>
+  <data name="{0} piece" xml:space="preserve"><value>{0} piece</value></data>
+  <data name="{0} pieces" xml:space="preserve"><value>{0} pieces</value></data>
+  <data name="{0} removed" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="{0} scoop" xml:space="preserve"><value>{0} scoop</value></data>
+  <data name="{0} scoops" xml:space="preserve"><value>{0} scoops</value></data>
+  <data name="{0} slice" xml:space="preserve"><value>{0} slice</value></data>
+  <data name="{0} slices" xml:space="preserve"><value>{0} slices</value></data>
+  <data name="{0} spoon" xml:space="preserve"><value>{0} spoon</value></data>
+  <data name="{0} spoons" xml:space="preserve"><value>{0} spoons</value></data>
+  <data name="ml" xml:space="preserve"><value>ml</value></data>
+  <data name="dl" xml:space="preserve"><value>dl</value></data>
+  <data name="l" xml:space="preserve"><value>l</value></data>
+  <data name="g" xml:space="preserve"><value>g</value></data>
+  <data name="Food sections" xml:space="preserve"><value>Food sections</value></data>
+  <data name="Your food diary needs the server." xml:space="preserve"><value>Your food diary needs the server.</value></data>
+  <data name="Retry food diary" xml:space="preserve"><value>Retry food diary</value></data>
+  <data name="The day before" xml:space="preserve"><value>The day before</value></data>
+  <data name="The day after" xml:space="preserve"><value>The day after</value></data>
+  <data name="Meal" xml:space="preserve"><value>Meal</value></data>
+  <data name="Rated {0}" xml:space="preserve"><value>Rated {0}</value></data>
+  <data name="How much {0}" xml:space="preserve"><value>How much {0}</value></data>
+  <data name="Less {0}" xml:space="preserve"><value>Less {0}</value></data>
+  <data name="More {0}" xml:space="preserve"><value>More {0}</value></data>
+  <data name="Amount of {0}" xml:space="preserve"><value>Amount of {0}</value></data>
+  <data name="Type what you ate" xml:space="preserve"><value>Type what you ate</value></data>
+  <data name="Your family's foods" xml:space="preserve"><value>Your family's foods</value></data>
+  <data name="Correct {0}" xml:space="preserve"><value>Correct {0}</value></data>
+  <data name="The month before" xml:space="preserve"><value>The month before</value></data>
+  <data name="The month after" xml:space="preserve"><value>The month after</value></data>
+  <data name="Piece" xml:space="preserve"><value>Piece</value></data>
+  <data name="Portion" xml:space="preserve"><value>Portion</value></data>
+  <data name="Bottle" xml:space="preserve"><value>Bottle</value></data>
+  <data name="Bowl" xml:space="preserve"><value>Bowl</value></data>
+  <data name="Can" xml:space="preserve"><value>Can</value></data>
+  <data name="Cup" xml:space="preserve"><value>Cup</value></data>
+  <data name="Glass" xml:space="preserve"><value>Glass</value></data>
+  <data name="Scoop" xml:space="preserve"><value>Scoop</value></data>
+  <data name="Slice" xml:space="preserve"><value>Slice</value></data>
+  <data name="Spoon" xml:space="preserve"><value>Spoon</value></data>
+  <data name="{0} of {1} kcal" xml:space="preserve"><value>{0} of {1} kcal</value></data>
 </root>

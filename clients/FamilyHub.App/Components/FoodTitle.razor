@@ -1,0 +1,15 @@
+@* The top of a page inside the diary: one step up, then its title. The phone's Back and the header's arrow press this button. *@
+<div class="food-title">
+    <button id="food-back" type="button" class="food-arrow" data-gro-back aria-label="@L["Back to {0}", Host.BackLabel].Value" @onclick="() => Host.Back()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <h2 id="@Id" tabindex="-1">@Text</h2>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

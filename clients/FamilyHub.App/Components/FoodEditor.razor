@@ -1,0 +1,85 @@
+@using static FamilyHub.App.Components.FoodModels
+@* A food's name and values: a new one, or corrections to one the family has. *@
+
+<FoodTitle Host="Host" Id="food-editor-title" Text="@(Food.Name.Length > 0 ? Food.Label : L["New food"].Value)" />
+<form class="gro-editor food-editor" @onsubmit="Save" @onsubmit:preventDefault>
+    <div class="food-field food-wide"><label for="food-name">@L["Name"]</label><input id="food-name" @bind="name" maxlength="80" autocomplete="off" aria-invalid="@(problem is not null && name.Trim().Length == 0 ? "true" : null)" /></div>
+    <div class="food-field"><label for="food-where">@L["Place"]</label><select id="food-where" @bind="place">@foreach (var (id, label, _) in Places) { <option value="@id">@L[label]</option> }</select></div>
+    <div class="food-field"><label for="food-brand">@L["Brand"]</label><input id="food-brand" @bind="brand" maxlength="40" autocomplete="off" /></div>
+    <div class="food-field"><label for="food-amount">@L["Amount"]</label><input id="food-amount" inputmode="decimal" @bind="amount" maxlength="7" autocomplete="off" aria-invalid="@Wrong(amount, true)" /></div>
+    <div class="food-field"><label for="food-unit">@L["Counted in"]</label><select id="food-unit" @bind="unit">@foreach (var (id, words) in Units) { <option value="@id">@L[words.Name]</option> }</select></div>
+    <h3 class="gro-heading food-wide">@L["In this amount"]</h3>
+    @foreach (var (id, label, required) in Fields)
+    {
+        <div class="food-field" @key="id"><label for="food-value-@id">@L[label]</label><input id="food-value-@id" inputmode="decimal" @bind:get="typed[id]" @bind:set="value => typed[id] = value ?? string.Empty" maxlength="7" autocomplete="off" aria-invalid="@Wrong(typed[id], required)" /></div>
+    }
+    <p class="gro-problem food-wide" role="alert">@(problem is null ? "" : L[problem].Value)</p>
+    <div class="gro-save food-wide">
+        <button id="food-editor-save" type="submit" class="gro-primary gro-wide" aria-disabled="@(working ? "true" : null)">@if (working) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Save"]</button>
+    </div>
+    @if (Food.Id is not null)
+    {
+        <button id="food-delete" type="button" class="gro-quiet gro-danger food-wide" @onclick="Delete">@L[sure ? "Delete for the whole family?" : "Delete food"]</button>
+    }
+</form>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public Food Food { get; set; } = default!;
+
+    private static readonly (string Id, string Label, bool Required)[] Fields =
+        [("kcal", "Calories", true), ("protein", "Protein (g)", true), ("carbs", "Carbs (g)", true), ("fat", "Fat (g)", true), ("cost", "Price (Ft)", false), ("grams", "Weight (g)", false)];
+
+    private readonly Dictionary<string, string> typed = [];
+    private string name = "", place = "home", brand = "", amount = "1", unit = "portion";
+    private string? problem;
+    private bool working, sure;
+
+    public static Food Empty(string place, string brand = "") => new(null, "", place == "recipes" ? "home" : place, brand, "", place is "home" or "restaurant" ? "portion" : place == "supplements" ? "scoop" : "piece", 1, FoodValues.None with { Sugar = null, Saturated = null, Fibre = null, Salt = null },
+        null, null, 0, false, false, place == "drinks", false);
+
+    protected override void OnInitialized()
+    {
+        (name, place, brand, amount, unit) = (Food.Label, Food.Place, Food.Brand, Number(Food.Amount), Food.Unit);
+        var fresh = Food.Name.Length == 0;
+        string Text(double? value) => fresh || value is null ? "" : Number(value.Value);
+        (typed["kcal"], typed["protein"], typed["carbs"], typed["fat"]) = (Text(Food.Values.Kcal), Text(Food.Values.Protein), Text(Food.Values.Carbs), Text(Food.Values.Fat));
+        (typed["cost"], typed["grams"]) = (Text(Food.Cost), Text(Food.Grams));
+    }
+
+    private string? Wrong(string text, bool required) => problem is not null && (required || text.Trim().Length > 0) && Typed(text) is null ? "true" : null;
+
+    private async Task Save()
+    {
+        if (working) return;
+        double? Value(string id) => Typed(typed[id]);
+        if (name.Trim().Length == 0 || Typed(amount) is not > 0 || Value("kcal") is null || Value("protein") is null || Value("carbs") is null || Value("fat") is null)
+        {
+            problem = "Give the food a name, an amount and its calories, protein, carbs and fat.";
+            await Task.Yield();
+            await Host.Focus(name.Trim().Length == 0 ? "food-name" : Typed(amount) is not > 0 ? "food-amount" : $"food-value-{Fields.First(field => field.Required && Value(field.Id) is null).Id}");
+            return;
+        }
+        problem = null;
+        working = true;
+        var old = Food.Values;
+        var (carbs, fat) = (Value("carbs")!.Value, Value("fat")!.Value);
+        var renamed = name.Trim() != Food.Label;
+        // What the form does not show stays as it was, within the new carbs and fat. Figures somebody typed are no estimate any more.
+        await Host.SaveFood(Food with
+        {
+            Name = renamed ? name.Trim() : Food.Name, Hu = renamed ? null : Food.Hu, Place = place, Brand = brand.Trim(), Unit = unit, Amount = Typed(amount)!.Value,
+            Values = old with { Kcal = Value("kcal")!.Value, Protein = Value("protein")!.Value, Carbs = carbs, Fat = fat, Sugar = old.Sugar is { } sugar ? Math.Min(sugar, carbs) : null, Saturated = old.Saturated is { } saturated ? Math.Min(saturated, fat) : null },
+            Cost = Value("cost"), Grams = Value("grams") is > 0 and var grams ? grams : null, About = false,
+            Rough = Food.Rough && unit == Food.Unit, Drink = place == "drinks" || place == Food.Place && Food.Drink, Icon = Food.Icon.Length > 0 ? Food.Icon : Places.First(entry => entry.Id == place).Icon
+        });
+        working = false;
+    }
+
+    // The first press asks; the same button then deletes.
+    private async Task Delete()
+    {
+        if (!sure) { sure = true; return; }
+        await Host.DropFood(Food);
+    }
+}

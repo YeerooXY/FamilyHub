@@ -754,6 +754,7 @@ checks += FitnessPeopleChecks.Run();
 checks += FitnessHouseholdChecks.Run();
 checks += WorkoutChoiceChecks.Run();
 checks += MuscleChecks.Run();
+checks += FoodDiaryChecks.Run();
 var quickLibrary = new List<MusicTrack>
 {
     new() { Id = "favorite", Title = "Favorite", Channel = "Artist A", Genre = "Electronic" },

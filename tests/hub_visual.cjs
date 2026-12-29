@@ -41,7 +41,7 @@ async function check(engine, name, options) {
             };
         });
         await page.screenshot({ path: path.join(out, name + ".png"), animations: "disabled" });
-        assert.equal(home.icons.length, 7); // Groceries joined on 17 Dec 2026
+        assert.equal(home.icons.length, 8); // Food joined on 29 Dec 2026
         assert.ok(home.scroll.every(room => room <= 0), `${name}: the home screen scrolls: ${home.scroll}`);
         assert.ok(home.top >= 0 && home.bottom >= 0, `${name}: icons under a bar: ${home.top}, ${home.bottom}`);
         assert.ok(home.icons.every(([width, height, inside]) => width >= 60 && width === height && inside), `${name}: ${JSON.stringify(home.icons)}`);

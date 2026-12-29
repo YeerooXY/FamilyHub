@@ -30,6 +30,9 @@
   /* Groceries (owner, 27 Dec 2026): white buttons and black text there, whatever the theme; the photos bring the colour. */
   --fh-groceries: #f4f4f4;
   --fh-on-groceries: #111;
+  /* How good a food, a meal or a day is, A to E (29 Dec 2026): dark ink reads on each. */
+  --fh-grade-a: #3fae6a; --fh-grade-b: #9ccb4b; --fh-grade-c: #f3c74a; --fh-grade-d: #f1924a; --fh-grade-e: #ef6f63;
+  --fh-on-grade: #10111b;
   --fh-danger: #ff6b6b;
   --fh-warning: #ffc861;
   /* A new best in a game: gold on dark, as text on white, and as tiles under white digits. */

@@ -4,13 +4,13 @@
 .hub-launcher .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex:none; }
 body[data-effects=off] #open-hub { transition:none; transform:none; }
 @media (prefers-reduced-motion:reduce) { #open-hub { transition:none; transform:none; } }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) {
     grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) / minmax(0,1fr);
 }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) :is(.sidebar, .player-bar, .remote-mini, .device-strip) { display:none; }
 /* Movies & TV keeps the centre column: movies.js places its search field there (docs/design/1-6-0-movies-spec.md). */
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .header-search { display:none; }
-body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .header-search { display:none; }
+body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Food"], [data-app-view="Fitness"], [data-app-view="Leaderboard"])) .sidebar-account { grid-column: -2; }
 .movie-expanded-page body:has(.workspace[data-app-view="Movies & TV"]) { grid-template-rows: 0 minmax(0,1fr); }
 .movie-expanded-page body :is(.app-header, .skip) { display:none; }
 .workspace[data-app-view="Wordle"] { margin:0; border-radius:0; }
@@ -20,7 +20,7 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
 body:has(.fit-page[data-player]:not([inert] *)) { grid-template: "header" var(--caption-height,var(--fullscreen-header-height,56px)) "main" minmax(0,1fr) "player" auto / minmax(0,1fr); }
 body:has(.fit-page[data-player]:not([inert] *)) .player-bar { display:grid; grid-area:player; }
 .workspace[data-app-view="Fitness"] { margin:0; border-radius:0; }
-.workspace:is([data-app-view="Fitness"], [data-app-view="Groceries"]) #view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.workspace:is([data-app-view="Fitness"], [data-app-view="Groceries"], [data-app-view="Food"]) #view-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 body:has(.workspace[data-app-view="Preferences"]) {
     grid-template:"header" 0 "main" minmax(0,1fr) / minmax(0,1fr); row-gap:0;
 }

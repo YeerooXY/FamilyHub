@@ -1,0 +1,25 @@
+@using static FamilyHub.App.Components.FoodModels
+@* A food to pick: every tap adds the usual amount once more, the corner button takes one off again. *@
+<li class="food-pick" data-picked="@(Count > 0 ? "" : null)">
+    <button id="food-pick-@Food.Id" type="button" class="food-tile" @onclick="() => Host.PickFood(Food)">
+        <FoodPhoto Food="Food" /><span class="food-name">@Food.Label</span>
+        <small>@Kcal(L, Food.Values.Kcal)@(Food.Cost is > 0 and var cost ? $", {GroceryPriceModels.Forints(cost)}" : "")</small>
+        @if (Count > 0) { <span class="food-count">@(Measured(Food.Unit) ? AmountOf(L, Food.Unit, Count * Food.Amount) : Number(Count * Food.Amount))</span> }
+    </button>
+    @if (Count > 0) { <button type="button" class="food-fewer" aria-label="@L["Less {0}", Food.Label].Value" @onclick="Fewer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button> }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public Food Food { get; set; } = default!;
+
+    private double Count => Host.CountOf(Food);
+
+    private async Task Fewer()
+    {
+        Host.PickFood(Food, -1);
+        if (Count > 0) return;
+        await Task.Yield();
+        await Host.Focus($"food-pick-{Food.Id}"); // the corner button is gone
+    }
+}

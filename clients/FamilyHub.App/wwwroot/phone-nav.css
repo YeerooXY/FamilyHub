@@ -29,13 +29,13 @@
   html body:not(.native-titlebar) .sidebar #music-navigation { padding-inline: 56px var(--fh-space-2); }
 
   /* The home screen and Groceries keep the row without the music navigation. */
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) {
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"], [data-app-view="Food"])) {
     grid-template: "header" auto "main" minmax(0, 1fr) "sidebar" calc(66px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) .sidebar {
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"], [data-app-view="Food"])) .sidebar {
     display: flex; grid-area: sidebar; background: var(--fh-surface);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) #music-navigation { visibility: hidden; }
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"], [data-app-view="Food"])) #music-navigation { visibility: hidden; }
 
   /* The home screen stands above the bottom row, not under it: the phone workspace otherwise spans down over that row,
      which cut off the last tile (owner, 19 Dec 2026). */
@@ -85,7 +85,7 @@
     &:has(.workspace[data-app-view="Hub"]) .server-strip {
       grid-area: sidebar; place-self: center stretch; z-index: 31; padding: 0 112px env(safe-area-inset-bottom) var(--fh-space-3); background: none;
     }
-    &:has(.workspace[data-app-view="Groceries"]) .server-strip {
+    &:has(.workspace:is([data-app-view="Groceries"], [data-app-view="Food"])) .server-strip {
       grid-area: main; place-self: end stretch; padding: 6px var(--fh-space-3); background: color-mix(in srgb, var(--fh-bg) 92%, transparent);
     }
     &:has(.workspace[data-bar="title"]) .server-strip {

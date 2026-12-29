@@ -1,0 +1,13 @@
+@using static FamilyHub.App.Components.FoodModels
+@* What is picked so far, at the lower edge of the add pages: the sum opens the list with the amounts, the button writes it all down. *@
+@if (Host.Picked.Count > 0)
+{
+    <div class="gro-save food-basket">
+        <button id="food-basket-open" type="button" @onclick='() => Host.OpenCheck("food-basket-open")'><b>@L[Host.Picked.Count == 1 ? "{0} food" : "{0} foods", Host.Picked.Count]</b><span>@Kcal(L, Host.Picked.Sum(pick => pick.Food.Of(pick.Amount).Kcal))</span></button>
+        <button id="food-basket-add" type="button" class="gro-primary" aria-disabled="@(Host.Adding ? "true" : null)" @onclick="Host.AddPicked">@if (Host.Adding) { <span class="fh-spinner" aria-hidden="true"></span> }@L[AddTo(Host.Meal)]</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+}

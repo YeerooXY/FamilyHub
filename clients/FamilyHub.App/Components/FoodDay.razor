@@ -1,0 +1,129 @@
+@inject IJSRuntime JS
+@using System.Globalization
+@using static FamilyHub.App.Components.FoodModels
+@* One day: what is eaten against the target, then a card per meal whose last tile adds a food (owner's choice A, 29 Dec 2026). *@
+
+<div class="food-top">
+    <button id="food-earlier" type="button" class="food-arrow" aria-label="@L["The day before"].Value" @onclick="() => Host.GoTo(Host.Day.AddDays(-1))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <h2 id="food-day-title" tabindex="-1" aria-live="polite"><span>@FoodView.DayName(Host.Day)</span><small>@(Host.Day == FoodView.Today ? L["Today"].Value : Host.Day.ToString("M", FoodModels.Culture))</small></h2>
+    <button id="food-later" type="button" class="food-arrow" aria-label="@L["The day after"].Value" data-end="@(Last ? "" : null)" @onclick="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+</div>
+@if (Host.Entries is not { } entries)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading your day..."]</p>
+}
+else
+{
+    var counted = FoodView.Counted(entries, Host.Day).ToArray();
+    var sum = counted.Aggregate(FoodValues.None, (all, entry) => all + entry.Values);
+    <div class="food-day">
+        <div class="food-side">
+            <button id="food-sum" type="button" class="food-sum" @onclick='() => Host.Open(new("nutrients", "day", "food-sum"), "food-nutrients-title")'>
+                <span class="food-ring" data-over="@(Host.Target is { } most && sum.Kcal > most.Kcal * 1.1 ? "" : null)">
+                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" pathLength="100" />@if (Host.Target is { } goal && sum.Kcal > 0) { <circle cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="@FormattableString.Invariant($"{Math.Min(100, 100 * sum.Kcal / goal.Kcal):0.#} 100")" /> }</svg>
+                    <span><b>@Math.Round(sum.Kcal).ToString("N0", FoodModels.Culture)</b><small>@(Host.Target is { } target ? L["of {0} kcal", target.Kcal.ToString("N0", FoodModels.Culture)] : L["kcal"])</small></span>
+                </span>
+                <FoodBars Values="sum" Target="Host.Target" />
+            </button>
+            @if (Host.TargetKnown && Host.Target is null)
+            {
+                <button id="food-set-target" type="button" class="gro-back" @onclick="Host.OpenFitness"><span>@L["Set your goal in Fitness"]</span></button>
+            }
+        </div>
+        <div class="food-meals">
+            @foreach (var (id, label, add) in Meals)
+            {
+                var foods = entries.Where(entry => entry.Meal == id).ToArray();
+                var eaten = counted.Where(entry => entry.Meal == id).ToArray();
+                <section @key="id" class="food-meal" data-empty="@(foods.Length == 0 ? "" : null)" aria-labelledby="food-meal-@id">
+                    <header><h3 id="food-meal-@id">@L[label]</h3>
+                        @if (eaten.Length > 0) { <span class="food-kcal">@Kcal(L, eaten.Sum(entry => entry.Values.Kcal))</span> }
+                        <FoodLetter Letter="@FoodDiary.Letter(eaten.Select(entry => (entry.Food.Score, entry.Values.Kcal)))" /></header>
+                    <ul class="food-row">
+                        @foreach (var entry in foods)
+                        {
+                            <li @key="entry.Id"><button id="food-entry-@entry.Id" type="button" class="food-tile" data-planned="@(entry.Planned && Host.Day <= FoodView.Today ? "" : null)" @onclick="() => Edit(entry)">
+                                <FoodPhoto Food="entry.Food" /><span class="food-name">@entry.Food.Label</span>
+                                @if (Math.Abs(entry.Amount - 1) > .001 && !entry.Food.Rough || entry.Food.Rough && Math.Abs(entry.Amount - entry.Food.Amount) > .001) { <span class="food-count">@(Measured(entry.Food.Unit) ? AmountOf(L, entry.Food.Unit, entry.Amount) : Number(entry.Amount))</span> }
+                            </button></li>
+                        }
+                        <li><button id="food-plus-@id" type="button" class="food-plus" aria-label="@L[add].Value" @onclick='() => Host.OpenAdd(id, $"food-plus-{id}")'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></li>
+                    </ul>
+                </section>
+            }
+        </div>
+    </div>
+}
+
+<dialog id="food-sheet" class="popup-panel animated-dialog gro-sheet food-sheet" aria-labelledby="food-sheet-title" data-return-focus="@($"food-plus-{editing?.Meal ?? "lunch"}")">
+    @if (editing is { } open)
+    {
+        <div class="dialog-heading">
+            <h2 id="food-sheet-title">@open.Food.Label</h2>
+            <button type="button" id="food-sheet-close" aria-label="@L["Close {0}", open.Food.Label].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <div class="food-sheet-body">
+            <div class="food-facts"><FoodPhoto Food="open.Food" />
+                <div><b>@KcalOf(L, open.Food, amount)</b><span>@Macros(L, open.Food.Of(amount))</span>
+                    @if (open.Food.CostOf(amount) is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div>
+                <FoodLetter Letter="@open.Food.Score" /></div>
+            <FoodAmount @key="open.Id" Id="food-edit" Food="open.Food" Amount="amount" Changed="value => amount = value" />
+            <div class="food-choices food-moves" role="group" aria-label="@L["Meal"].Value">
+                @foreach (var (id, label, _) in Meals)
+                {
+                    <button id="food-move-@id" type="button" aria-pressed="@(meal == id ? "true" : "false")" @onclick="() => meal = id">@L[label]</button>
+                }
+            </div>
+            <button id="food-correct" type="button" class="gro-quiet" @onclick="Correct">@L["Correct the values"]</button>
+            <div class="gro-sheet-actions">
+                <button type="button" id="food-remove" class="gro-quiet gro-danger" @onclick="Remove">@L["Remove"]</button>
+                <button type="button" id="food-save" class="gro-primary" @onclick="Save">@L[open.Planned && Host.Day <= FoodView.Today ? "I ate this" : "Save"]</button>
+            </div>
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private Eaten? editing;
+    private double amount;
+    private string meal = "lunch";
+
+    private bool Last => Host.Day >= FoodView.Today.AddDays(14);
+
+    private Task Later() => Last ? Host.Tell(L["You can plan two weeks ahead."].Value) : Host.GoTo(Host.Day.AddDays(1));
+
+    private async Task Edit(Eaten entry)
+    {
+        (editing, amount, meal) = (entry, entry.Amount, entry.Meal);
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "food-sheet", "food-sheet-close", $"food-entry-{entry.Id}");
+    }
+
+    private Task Close(string focus) => JS.InvokeVoidAsync("familyhub.closeDialog", "food-sheet", focus).AsTask();
+
+    private async Task Save()
+    {
+        if (editing is not { } entry) return;
+        var planned = entry.Planned && Host.Day > FoodView.Today;
+        if ((amount != entry.Amount || meal != entry.Meal || planned != entry.Planned) && !await Host.ChangeEntry(entry, amount, meal, planned)) { await Close($"food-entry-{entry.Id}"); return; }
+        await Task.Yield();
+        await Close($"food-entry-{entry.Id}");
+    }
+
+    private async Task Remove()
+    {
+        if (editing is not { } entry) return;
+        await Close($"food-plus-{entry.Meal}");
+        if (await Host.DropEntry(entry)) Host.Announce(L["{0} removed", entry.Food.Label].Value);
+    }
+
+    private async Task Correct()
+    {
+        if (editing is not { } entry) return;
+        await Close($"food-entry-{entry.Id}");
+        await Host.OpenEditor(entry.Food, $"food-entry-{entry.Id}", entry);
+    }
+}

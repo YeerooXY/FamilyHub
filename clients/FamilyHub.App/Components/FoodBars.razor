@@ -1,0 +1,17 @@
+@using static FamilyHub.App.Components.FoodModels
+@* Protein, carbs and fat, against the day's target when there is one. *@
+<span class="food-bars">
+    @foreach (var (label, value, goal) in new[] { ("Protein", Values.Protein, Target?.Protein), ("Carbs", Values.Carbs, Target?.Carbs), ("Fat", Values.Fat, Target?.Fat) })
+    {
+        <span class="food-bar">
+            <b>@L[label]</b>
+            <span>@(goal is { } most ? L["{0} of {1} g", Grams(value), most] : L["{0} g", Grams(value)])</span>
+            @if (goal is { } whole) { <i style="--part:@FoodNutrients.Part(value, whole)"></i> }
+        </span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public FoodValues Values { get; set; } = FoodValues.None;
+    [Parameter] public FoodTarget? Target { get; set; }
+}

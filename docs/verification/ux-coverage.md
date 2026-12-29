@@ -926,3 +926,11 @@ Emulated only.
 | Person sheet, statistic and period sheets | 26 Dec 2026 | 26 Dec 2026 | never | 26 Dec 2026 | never | 26 Dec 2026 | 26 Dec 2026 |
 
 Emulated only. This screen has one theme, dark.
+
+## 29 December 2026 Food diary
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Day, adding, places, check, food editor, nutrients, month](food-diary-2026-12-29/README.md) | 29 Dec 2026 | 29 Dec 2026 | never | 29 Dec 2026 | never | 29 Dec 2026 | 29 Dec 2026 |
+
+Emulated only. This screen has one theme, dark.

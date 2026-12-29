@@ -1,0 +1,19 @@
+@using static FamilyHub.App.Components.FoodModels
+@* A food's picture on white; a dish from the family's recipes shows the recipe's own. *@
+@if (Food?.Picture is { Length: > 0 } digest)
+{
+    <GroceryPicture Class="food-photo" Small="true" Digest="@digest" Title="@Food.Label" />
+}
+else
+{
+    <span class="food-photo" aria-hidden="true"><img src="@($"food/{Name}.webp")" alt="" width="192" height="192" loading="lazy" decoding="async" draggable="false" @onerror="() => failed = Name" /></span>
+}
+
+@code {
+    [Parameter] public Food? Food { get; set; }
+    [Parameter] public string? Icon { get; set; }
+
+    private string? failed;
+    private string Wanted => (Food?.Icon ?? Icon) is { Length: > 0 } icon ? icon : "plate";
+    private string Name => Wanted == failed ? "plate" : Wanted;
+}

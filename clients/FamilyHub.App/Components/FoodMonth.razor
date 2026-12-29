@@ -1,0 +1,65 @@
+@using System.Globalization
+@using static FamilyHub.App.Components.FoodModels
+@* A month as a calendar: each day in the colour of its letter, the chosen day below, and the month's averages. *@
+
+<div class="food-top">
+    <button id="food-month-earlier" type="button" class="food-arrow" aria-label="@L["The month before"].Value" @onclick="() => Turn(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <h2 id="food-month-title" tabindex="-1" aria-live="polite"><span>@FoodView.Upper(Host.Month.ToString("MMMM", FoodModels.Culture))</span><small>@Host.Month.Year</small></h2>
+    <button id="food-month-later" type="button" class="food-arrow" aria-label="@L["The month after"].Value" data-end="@(Current ? "" : null)" @onclick="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+</div>
+<div class="food-month">
+    <div class="food-calendar" role="group" aria-label="@L["Days"].Value" aria-busy="@(Host.MonthDays is null ? "true" : null)">
+        @for (var column = 0; column < 7; column++) { <span class="food-weekday" aria-hidden="true">@FoodDiary.Grid(Host.Month).AddDays(column).ToString("ddd", FoodModels.Culture)</span> }
+        @for (var day = Host.Month; day.Month == Host.Month.Month; day = day.AddDays(1))
+        {
+            var date = day;
+            var eaten = Host.MonthDays?.GetValueOrDefault(date);
+            var letter = eaten?.Quality is { } quality ? FoodDiary.Letter(quality) : null;
+            <button @key="date" id="food-date-@date.Day" type="button" data-letter="@letter" data-today="@(date == FoodView.Today ? "" : null)" data-future="@(date > FoodView.Today ? "" : null)" aria-pressed="@(date == Host.Chosen ? "true" : "false")"
+                    style="@(date.Day == 1 ? $"grid-column-start:{((int)date.DayOfWeek + 6) % 7 + 1}" : null)" aria-label="@(date.ToString("m", FoodModels.Culture) + (letter is null ? "" : ", " + L["Rated {0}", letter].Value))" @onclick="() => Host.Choose(date)">@date.Day</button>
+        }
+    </div>
+    <div class="food-side">
+        <section class="food-meal food-chosen" aria-labelledby="food-chosen-title">
+            <header><h3 id="food-chosen-title">@FoodView.Upper(Host.Chosen.ToString("dddd d", FoodModels.Culture).TrimEnd('.'))</h3>
+                @if (foods.Length > 0) { <span class="food-kcal">@Kcal(L, sum.Kcal)</span> }
+                <FoodLetter Letter="@FoodDiary.Letter(foods.Select(entry => (entry.Food.Score, entry.Values.Kcal)))" /></header>
+            @if (foods.Length > 0)
+            {
+                <FoodBars Values="sum" Target="Host.Target" />
+                <div class="food-strip" aria-hidden="true">@foreach (var entry in foods.OrderByDescending(entry => entry.Values.Kcal).Take(5)) { <FoodPhoto @key="entry.Id" Food="entry.Food" /> }</div>
+            }
+            <button id="food-open-day" type="button" class="gro-back" @onclick="Go"><span>@L[foods.Length > 0 ? "Open the day" : "Nothing written down. Add foods"]</span></button>
+        </section>
+        @if (Host.MonthDays is { Count: > 0 } days)
+        {
+            <dl class="food-averages">
+                <div><dt>@L["Calories a day"]</dt><dd>@days.Values.Average(day => day.Kcal).ToString("N0", FoodModels.Culture)</dd></div>
+                <div><dt>@L["Protein a day"]</dt><dd>@L["{0} g", Grams(days.Values.Average(day => day.Protein))]</dd></div>
+                <div><dt>@L["Days rated A or B"]</dt><dd>@days.Values.Count(day => day.Quality is { } quality && FoodDiary.Letter(quality) is "A" or "B")</dd></div>
+            </dl>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private Eaten[] foods = [];
+    private FoodValues sum = FoodValues.None;
+
+    private bool Current => Host.Month.Year == FoodView.Today.Year && Host.Month.Month == FoodView.Today.Month;
+    private bool Far => Host.Chosen > FoodView.Today.AddDays(14);
+
+    protected override void OnParametersSet()
+    {
+        foods = FoodView.Counted(Host.At(Host.Chosen), Host.Chosen).ToArray();
+        sum = foods.Aggregate(FoodValues.None, (all, entry) => all + entry.Values);
+    }
+
+    private Task Turn(int months) => Host.Month.AddMonths(months) is var month && month.Year == FoodView.Today.Year && month.Month == FoodView.Today.Month ? Host.ShowMonth(FoodView.Today) : Host.ShowMonth(month);
+
+    private Task Later() => Current ? Host.Tell(L["Later months have no days yet."].Value) : Turn(1);
+
+    private Task Go() => Far ? Host.Tell(L["You can plan two weeks ahead."].Value) : Host.OpenDay(Host.Chosen);
+}

@@ -1,0 +1,61 @@
+@using static FamilyHub.App.Components.FoodModels
+@* Filling a meal: first what this person usually has then (owner, 29 Dec 2026), then every place, and one field that searches the
+   family's foods while typing and has anything new looked up. *@
+
+<FoodTitle Host="Host" Id="food-add-title" Text="@L[AddTo(Host.Meal)].Value" />
+<form class="gro-add food-find" @onsubmit="Host.Find" @onsubmit:preventDefault>
+    <label class="sr" for="food-note">@L["What you ate"]</label>
+    <textarea id="food-note" rows="1" @bind:get="Host.Note" @bind:set="Type" @bind:event="oninput" placeholder="@L["Type what you ate"].Value" maxlength="500" autocomplete="off" enterkeyhint="search"></textarea>
+</form>
+@if (Host.Finding || Host.Note.Trim().Length > 1)
+{
+    @* The button stays while it works, so the focus does too. *@
+    <button id="food-look-up" type="button" class="gro-primary gro-wide" aria-disabled="@(Host.Finding ? "true" : null)" @onclick="Host.Find">@if (Host.Finding) { <span class="fh-spinner" aria-hidden="true"></span> }@L[Host.Finding ? "Looking it up..." : "Look it up"]</button>
+}
+@if (Host.FindProblem is { } problem)
+{
+    <p class="gro-note" role="alert">@L[problem]</p>
+}
+@if (Host.Foods is not { } foods)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading your foods..."]</p>
+}
+else if (Host.Note.Trim().Length > 1)
+{
+    @if (Find(L, foods, Host.Note).Take(24).ToArray() is { Length: > 0 } found)
+    {
+        <ul class="food-grid" aria-label="@L["Your family's foods"].Value">@foreach (var food in found) { <FoodPickTile @key="food.Id" Host="Host" Food="food" /> }</ul>
+    }
+}
+else
+{
+    @if (Usual(foods) is { Length: > 0 } usual)
+    {
+        <h3 class="gro-heading">@L["Often"]</h3>
+        <ul class="food-grid">@foreach (var food in usual) { <FoodPickTile @key="food.Id" Host="Host" Food="food" /> }</ul>
+    }
+    <h3 class="gro-heading">@L["Places"]</h3>
+    <ul class="food-places">
+        @if (Host.Recipes.Length > 0) { <li>@Place("recipes", "pasta")</li> }
+        @foreach (var (id, _, icon) in Places.Where(place => foods.Any(food => food.Place == place.Id))) { <li @key="id">@Place(id, icon)</li> }
+        <li><button id="food-new" type="button" class="food-place" @onclick='() => Host.OpenEditor(FoodEditor.Empty("home"), "food-new")'><span class="food-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span><b>@L["New food"]</b></button></li>
+    </ul>
+}
+<FoodBasket Host="Host" />
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private Food[] Usual(Food[] foods) => (Host.Usual.GetValueOrDefault(Host.Meal) ?? []).Select(id => foods.FirstOrDefault(food => food.Id == id)).OfType<Food>().Take(8).ToArray();
+
+    private RenderFragment Place(string id, string icon) => @<button id="food-place-@id" type="button" class="food-place" @onclick='() => Host.Open(new("place", id, $"food-place-{id}"), "food-place-title")'><FoodPhoto Icon="@icon" /><b>@L[PlaceLabel(id)]</b></button>;
+
+    // The field grows over several lines; a line break is the Enter key.
+    private async Task Type(string? text)
+    {
+        var enter = (text ?? "").Contains('\n');
+        Host.Note = (text ?? "").ReplaceLineEndings(" ");
+        Host.FindProblem = null;
+        if (enter) await Host.Find();
+    }
+}

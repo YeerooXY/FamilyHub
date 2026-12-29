@@ -155,10 +155,16 @@ class FoodStore:
                 db.execute("INSERT INTO diary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (owner, id, day, meal, food, amount, planned, row[0], now + place))
         return None
 
-    def change(self, owner, id, **changes):
-        """Changes amount, meal or planned of an entry; the names come from the caller's code, never from a request."""
-        fields = ", ".join(f"{name} = ?" for name in changes)
+    def change(self, owner, id, fresh=False, **changes):
+        """Changes amount, meal or planned of an entry; the names come from the caller's code, never from a request.
+
+        fresh takes the food's figures as they are now: the person has just corrected them for this entry."""
         with self.lock, self.connect() as db:
+            if fresh and (row := db.execute("SELECT foods.data FROM diary JOIN foods ON foods.id = food WHERE owner = ? AND diary.id = ?", (owner, id)).fetchone()):
+                changes["data"] = row[0]
+            if not changes:
+                return db.execute("SELECT 1 FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone() is not None
+            fields = ", ".join(f"{name} = ?" for name in changes)
             return db.execute(f"UPDATE diary SET {fields} WHERE owner = ? AND id = ?", (*changes.values(), owner, id)).rowcount > 0
 
     def drop(self, owner, id):

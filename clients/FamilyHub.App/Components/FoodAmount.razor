@@ -1,0 +1,50 @@
+@using static FamilyHub.App.Components.FoodModels
+@* How much: - and + around a field for anything that is counted or measured; Less, Normal, More, Double for what nobody weighs. *@
+
+@if (Rough)
+{
+    <div class="food-choices" role="group" aria-label="@L["How much {0}", Food.Label].Value">
+        @foreach (var (part, label) in Parts)
+        {
+            <button id="@($"{Id}-{label.ToLowerInvariant()}")" type="button" aria-pressed="@(Near(part) ? "true" : "false")" @onclick="() => Changed.InvokeAsync(Math.Round(Food.Amount * part, 2))">@L[label]</button>
+        }
+    </div>
+}
+else
+{
+    <div class="food-stepper" role="group" aria-label="@L["How much {0}", Food.Label].Value">
+        <button id="@($"{Id}-less")" type="button" aria-label="@L["Less {0}", Food.Label].Value" aria-disabled="@(Amount <= FoodDiary.Least(Food.Unit) ? "true" : null)" @onclick="() => Step(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+        <label><input id="@($"{Id}-amount")" type="text" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="@L["Amount of {0}", Food.Label].Value" value="@text" @oninput="Type" @onblur="Tidy" /><span>@UnitName</span></label>
+        <button id="@($"{Id}-more")" type="button" aria-label="@L["More {0}", Food.Label].Value" @onclick="() => Step(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public Food Food { get; set; } = default!;
+    [Parameter, EditorRequired] public double Amount { get; set; }
+    [Parameter, EditorRequired] public EventCallback<double> Changed { get; set; }
+
+    private static readonly (double Part, string Label)[] Parts = [(.7, "Small"), (1, "Normal"), (1.5, "Large"), (2, "Double")];
+    private string text = "";
+
+    private bool Rough => Food.Rough && Parts.Any(part => Near(part.Part));
+    private bool Near(double part) => Math.Abs(Amount - Food.Amount * part) < .02;
+    // "3 pieces" without its number.
+    private string UnitName => AmountOf(L, Food.Unit, Amount).Replace(Number(Amount), "").Trim();
+
+    protected override void OnParametersSet()
+    {
+        if (Typed(text) != Amount) text = Number(Amount);
+    }
+
+    private async Task Type(ChangeEventArgs change)
+    {
+        text = change.Value?.ToString() ?? "";
+        if (Typed(text) is > 0 and var amount && amount != Amount) await Changed.InvokeAsync(amount);
+    }
+
+    private void Tidy() => text = Number(Amount);
+
+    private Task Step(int direction) => FoodDiary.Next(Food.Unit, Amount, direction) is var next && next != Amount ? Changed.InvokeAsync(next) : Task.CompletedTask;
+}

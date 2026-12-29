@@ -1,0 +1,9 @@
+@* How good a food, a meal or a day is, A to E (music_web/food_score.py). *@
+@if (Letter is not null)
+{
+    <span class="food-letter" data-letter="@Letter" role="img" aria-label="@L["Rated {0}", Letter].Value">@Letter</span>
+}
+
+@code {
+    [Parameter] public string? Letter { get; set; }
+}

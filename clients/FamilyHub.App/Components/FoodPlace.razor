@@ -1,0 +1,58 @@
+@using static FamilyHub.App.Components.FoodModels
+@* The foods of one place, by brand where there are several; "recipes" holds the family's own dishes. *@
+
+<FoodTitle Host="Host" Id="food-place-title" Text="@L[PlaceLabel(Id)].Value" />
+@if (Brands.Length > 0)
+{
+    <div class="food-brands" role="group" aria-label="@L["Brand"].Value">
+        @foreach (var name in Brands.Prepend("")) { <button type="button" aria-pressed="@(name == brand ? "true" : "false")" @onclick="() => brand = name">@(name.Length == 0 ? L["All"].Value : name)</button> }
+    </div>
+}
+<ul class="food-grid">
+    @if (Id == "recipes")
+    {
+        @foreach (var recipe in Host.Recipes.OrderBy(recipe => recipe.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            if (Made(recipe) is { } food) { <FoodPickTile @key="recipe.Id" Host="Host" Food="food" /> }
+            else
+            {
+                <li @key="recipe.Id" class="food-pick"><button id="food-recipe-@recipe.Id" type="button" class="food-tile" aria-busy="@(working == recipe.Id ? "true" : null)" @onclick="() => Cook(recipe)">
+                    <GroceryPicture Class="food-photo" Small="true" Digest="@recipe.Picture" Title="@recipe.Title" /><span class="food-name">@recipe.Title</span>
+                    @if (working == recipe.Id) { <span class="fh-spinner" aria-hidden="true"></span> }
+                </button></li>
+            }
+        }
+    }
+    else
+    {
+        @foreach (var food in Shown) { <FoodPickTile @key="food.Id" Host="Host" Food="food" /> }
+        <li class="food-pick"><button id="food-new" type="button" class="food-tile" @onclick='() => Host.OpenEditor(FoodEditor.Empty(Id, brand), "food-new")'><span class="food-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span><span class="food-name">@L["New food"]</span></button></li>
+    }
+</ul>
+<FoodBasket Host="Host" />
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private string brand = "";
+    private string? working;
+
+    private Food[] Here => (Host.Foods ?? []).Where(food => food.Place == Id && food.Recipe is null).OrderBy(food => food.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    private string[] Brands => Here.Select(food => food.Brand).Where(name => name.Length > 0).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
+    private IEnumerable<Food> Shown => Here.Where(food => brand.Length == 0 || string.Equals(food.Brand, brand, StringComparison.CurrentCultureIgnoreCase));
+
+    private Food? Made(GroceryModels.Recipe recipe) => (Host.Foods ?? []).FirstOrDefault(food => food.Recipe == recipe.Id);
+
+    private async Task Cook(GroceryModels.Recipe recipe)
+    {
+        if (working is not null) return;
+        working = recipe.Id;
+        var food = await Host.OfRecipe(recipe.Id);
+        working = null;
+        if (food is null) return;
+        Host.PickFood(food);
+        await Task.Yield();
+        await Host.Focus($"food-pick-{food.Id}"); // the tile became an ordinary food
+    }
+}
