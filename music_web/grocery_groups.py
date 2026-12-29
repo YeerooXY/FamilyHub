@@ -104,7 +104,7 @@ TABLE = """
 1005|aubergines|padlizsán|0.5|300|aubergine; eggplant; padlizsan
 1006|grapes|szőlő|0.5||grape; szolo; feher szolo; piros szolo; kek szolo; magnelkuli szolo; magnelkuli feher szolo; magnelkuli piros szolo; mag nelkuli feher szolo; mag nelkuli piros szolo; seedless grapes
 1007|iceberg lettuce|jégsaláta|0.4|400|iceberg; iceberg lettuce; lettuce; jegsalata; salata; fejes salata
-1008|red onions|lilahagyma|0.5|110|lilahagyma; lila hagyma
+1008|red onions|lilahagyma|0.5|110|red onion; red onions; lilahagyma; lila hagyma
 1009|beetroot|cékla|0.5|150|beet; beetroot; cekla
 1010|kiwis|kivi|0.5|90|kiwi; kivi
 1011|pomelos|pomelo|1|1000|pomelo
@@ -194,7 +194,10 @@ def _key(name):
     return " ".join(singular(word) for word in kept)
 
 
-_NAMES = {_key(name): group.id for group in GROUPS.values() for name in group.names}
+_NAMES = {}
+for _group in GROUPS.values():
+    for _name in _group.names:
+        _NAMES.setdefault(_key(_name), _group.id)  # "red onion" loses its colour here and must not take over "onion"
 # A colour or kind that is part of a listed name wins over the neutral reading.
 _EXACT = {name: group.id for group in GROUPS.values() for name in group.names}
 

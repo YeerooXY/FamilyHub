@@ -1,5 +1,5 @@
-// Recipes and the week in Groceries (24 Dec 2026, docs/plans/groceries/recipes.png): the recipe book, one recipe with what is
-// at home, reading a recipe from a link, recipes that are not saved yet, and the dinners of the week, on the four default
+// Recipes in Groceries (24 Dec 2026, docs/plans/groceries/recipes.png): the recipe book, one recipe with what is
+// at home, reading a recipe from a link, and recipes that are not saved yet, on the four default
 // browser profiles. The fixture is shared, so profiles run in turn; or side by side with a host each (PROFILE=<name>).
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -267,75 +267,6 @@ async function check(name, engine, options) {
         await at('gro-recipe-delete').click();
         await focused('gro-recipe-new');
         assert.equal(await card('Lecso kolbasszal').count(), 0);
-
-        // ---- the week ----
-        await at('gro-tab-week').click();
-        await page.locator('.gro-dinner', {hasText: 'Paprikás csirke'}).waitFor();
-        assert.equal(await page.locator('.gro-day').count(), 7);
-        assert.equal(await page.locator('.gro-dinner[data-free]').count(), 4, name + ' four free days');
-        await reads('.gro-day[data-today] .gro-day-name [aria-hidden]', 'Today');
-        await reads('#gro-week-add', 'Add 8 items to the list');
-        await reads('#gro-plan-open .gro-lines b', 'Lidl and Penny');
-        await fits('week');
-        // A free day gets a dish.
-        const free = await page.locator('.gro-dinner[data-free]').first().getAttribute('id');
-        await at(free).click();
-        await focused('gro-dinner-day');
-        assert.match(await at('gro-dinner-day').textContent(), /^Dinner on \w+day$/);
-        await fits('choosing a dinner');
-        await at('gro-back').click();
-        await focused(free);
-        await at(free).click();
-        await focused('gro-dinner-day');
-        await at('gro-dinner-find').fill('lecs');
-        await page.waitForFunction(() => document.querySelectorAll('.gro-card').length === 1);
-        await card('Lecsó').click();
-        await page.waitForFunction(() => document.activeElement?.classList.contains('gro-dinner') && document.activeElement.textContent.includes('Lecsó'));
-        await reads('#gro-week-add', 'Add 10 items to the list'); // peppers and tomatoes; onions are at home
-        // More portions, another dish instead, a second one beside it.
-        const dish = title => page.locator('.gro-dinner', {hasText: title});
-        await dish('Lecsó').click();
-        await at('gro-dinner-sheet').and(page.locator('[open]')).waitFor();
-        await focused('gro-dinner-title');
-        await fits('dinner');
-        for (let i = 0; i < 2; i++) await at('gro-dinner-portions-more').click();
-        await page.keyboard.press('Escape');
-        await at('gro-dinner-sheet').waitFor({state: 'hidden'});
-        await page.waitForFunction(() => document.activeElement?.textContent.includes('Lecsó'));
-        await dish('Lecsó').locator('.gro-shop', {hasText: '6 portions'}).waitFor();
-        await dish('Lecsó').click();
-        await at('gro-dinner-swap').click();
-        await focused('gro-dinner-day');
-        await card('Bolognai').click();
-        await page.waitForFunction(() => document.activeElement?.classList.contains('gro-dinner') && document.activeElement.textContent.includes('Bolognai'));
-        assert.equal(await dish('Lecsó').count(), 0);
-        await dish('Bolognai').click();
-        await at('gro-dinner-more').click();
-        await focused('gro-dinner-day');
-        await card('Palacsinta').first().click();
-        await page.waitForFunction(() => document.querySelectorAll('.gro-dinner:not([data-free])').length === 6);
-        // Removing hands the focus to the day's other dish, then to the free day.
-        for (const [title, next] of [['Bolognai', 'Palacsinta'], ['Palacsinta', 'Add a dinner']]) {
-            await dish(title).first().click();
-            await at('gro-dinner-remove').click();
-            await at('gro-dinner-sheet').waitFor({state: 'hidden'});
-            await page.waitForFunction(next => document.activeElement?.classList.contains('gro-dinner') && document.activeElement.textContent.includes(next), next);
-        }
-        // The recipe of a dinner opens for its portions, and Back returns to the week.
-        await dish('Gulyásleves').click();
-        await at('gro-dinner-portions-more').click();
-        await at('gro-dinner-recipe').click(); // at once: the new number goes along
-        await focused('gro-recipe-title');
-        await reads('.gro-stepper span', '7 portions');
-        await reads('#gro-back', 'Week');
-        if (phone) await at('gro-back').click();
-        else await at('header-back').click(); // the header's arrow
-        await page.waitForFunction(() => document.activeElement?.classList.contains('gro-dinner') && document.activeElement.textContent.includes('Gulyásleves'));
-        await at('gro-week-add').click();
-        await reads('#gro-week-add', 'Open the list');
-        await page.waitForTimeout(500);
-        await at('gro-week-add').click();
-        await page.locator('.gro-item', {hasText: 'Smoked sausage'}).waitFor();
 
         assert.deepEqual(errors, [], name + ' page errors');
         console.log(`ok ${name}`);

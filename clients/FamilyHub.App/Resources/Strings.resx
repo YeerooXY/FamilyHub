@@ -5706,4 +5706,45 @@
   <data name="Extra hard" xml:space="preserve"><value>Extra hard</value></data>
   <data name="Rare words can be the answer too" xml:space="preserve"><value>Rare words can be the answer too</value></data>
   <data name="Only everyday words" xml:space="preserve"><value>Only everyday words</value></data>
+  <data name="Low price" xml:space="preserve"><value>Low price</value></data>
+  <data name="Variety" xml:space="preserve"><value>Variety</value></data>
+  <data name="Fish" xml:space="preserve"><value>Fish</value></data>
+  <data name="Pork" xml:space="preserve"><value>Pork</value></data>
+  <data name="Beef" xml:space="preserve"><value>Beef</value></data>
+  <data name="Poultry" xml:space="preserve"><value>Poultry</value></data>
+  <data name="Mushrooms" xml:space="preserve"><value>Mushrooms</value></data>
+  <data name="Eggs" xml:space="preserve"><value>Eggs</value></data>
+  <data name="Milk products" xml:space="preserve"><value>Milk products</value></data>
+  <data name="Nuts" xml:space="preserve"><value>Nuts</value></data>
+  <data name="Fill the week" xml:space="preserve"><value>Fill the week</value></data>
+  <data name="No meals are planned yet." xml:space="preserve"><value>No meals are planned yet.</value></data>
+  <data name="Another dish instead of {0}" xml:space="preserve"><value>Another dish instead of {0}</value></data>
+  <data name="One person" xml:space="preserve"><value>One person</value></data>
+  <data name="Whole week" xml:space="preserve"><value>Whole week</value></data>
+  <data name="What you need" xml:space="preserve"><value>What you need</value></data>
+  <data name="All recipes" xml:space="preserve"><value>All recipes</value></data>
+  <data name="{0}, cooked on {1}" xml:space="preserve"><value>{0}, cooked on {1}</value></data>
+  <data name="Cooked on {0}" xml:space="preserve"><value>Cooked on {0}</value></data>
+  <data name="Meals" xml:space="preserve"><value>Meals</value></data>
+  <data name="People" xml:space="preserve"><value>People</value></data>
+  <data name="Fewer people" xml:space="preserve"><value>Fewer people</value></data>
+  <data name="More people" xml:space="preserve"><value>More people</value></data>
+  <data name="What matters most" xml:space="preserve"><value>What matters most</value></data>
+  <data name="Dinner again for lunch" xml:space="preserve"><value>Dinner again for lunch</value></data>
+  <data name="Leave out" xml:space="preserve"><value>Leave out</value></data>
+  <data name="Another food" xml:space="preserve"><value>Another food</value></data>
+  <data name="Another food to leave out" xml:space="preserve"><value>Another food to leave out</value></data>
+  <data name="Leave out this food" xml:space="preserve"><value>Leave out this food</value></data>
+  <data name="Fill 7 days" xml:space="preserve"><value>Fill 7 days</value></data>
+  <data name="Choose at least one meal." xml:space="preserve"><value>Choose at least one meal.</value></data>
+  <data name="Leave out at most 20 foods." xml:space="preserve"><value>Leave out at most 20 foods.</value></data>
+  <data name="The week is filled" xml:space="preserve"><value>The week is filled</value></data>
+  <data name="The week could not be filled. Try again." xml:space="preserve"><value>The week could not be filled. Try again.</value></data>
+  <data name="This meal is no longer in the week." xml:space="preserve"><value>This meal is no longer in the week.</value></data>
+  <data name="There is no other dish for this meal. Leave out fewer foods, or add a recipe in Groceries." xml:space="preserve"><value>There is no other dish for this meal. Leave out fewer foods, or add a recipe in Groceries.</value></data>
+  <data name="This meal already has four dishes." xml:space="preserve"><value>This meal already has four dishes.</value></data>
+  <data name="Open the shopping list" xml:space="preserve"><value>Open the shopping list</value></data>
+  <data name="At home" xml:space="preserve"><value>At home</value></data>
+  <data name="{0} of them for lunch on {1}" xml:space="preserve"><value>{0} of them for lunch on {1}</value></data>
+  <data name="at least {0}" xml:space="preserve"><value>at least {0}</value></data>
 </root>

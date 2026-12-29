@@ -13,14 +13,7 @@
     {
         @foreach (var recipe in Host.Recipes.OrderBy(recipe => recipe.Title, StringComparer.CurrentCultureIgnoreCase))
         {
-            if (Made(recipe) is { } food) { <FoodPickTile @key="recipe.Id" Host="Host" Food="food" /> }
-            else
-            {
-                <li @key="recipe.Id" class="food-pick"><button id="food-recipe-@recipe.Id" type="button" class="food-tile" aria-busy="@(working == recipe.Id ? "true" : null)" @onclick="() => Cook(recipe)">
-                    <GroceryPicture Class="food-photo" Small="true" Digest="@recipe.Picture" Title="@recipe.Title" /><span class="food-name">@recipe.Title</span>
-                    @if (working == recipe.Id) { <span class="fh-spinner" aria-hidden="true"></span> }
-                </button></li>
-            }
+            <FoodRecipeTile @key="recipe.Id" Host="Host" Id="@recipe.Id" Title="@recipe.Title" Picture="@recipe.Picture" />
         }
     }
     else
@@ -36,23 +29,8 @@
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
     private string brand = "";
-    private string? working;
 
     private Food[] Here => (Host.Foods ?? []).Where(food => food.Place == Id && food.Recipe is null).OrderBy(food => food.Label, StringComparer.CurrentCultureIgnoreCase).ToArray();
     private string[] Brands => Here.Select(food => food.Brand).Where(name => name.Length > 0).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
     private IEnumerable<Food> Shown => Here.Where(food => brand.Length == 0 || string.Equals(food.Brand, brand, StringComparison.CurrentCultureIgnoreCase));
-
-    private Food? Made(GroceryModels.Recipe recipe) => (Host.Foods ?? []).FirstOrDefault(food => food.Recipe == recipe.Id);
-
-    private async Task Cook(GroceryModels.Recipe recipe)
-    {
-        if (working is not null) return;
-        working = recipe.Id;
-        var food = await Host.OfRecipe(recipe.Id);
-        working = null;
-        if (food is null) return;
-        Host.PickFood(food);
-        await Task.Yield();
-        await Host.Focus($"food-pick-{food.Id}"); // the tile became an ordinary food
-    }
 }

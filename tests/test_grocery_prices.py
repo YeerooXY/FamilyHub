@@ -48,7 +48,7 @@ def fake_fetch(path, **query):
 
 class MatchingTests(unittest.TestCase):
     def test_names_mean_a_group_only_as_a_whole(self):
-        for name, label in [("Milk", 1), ("tej", 1), ("Friss tej", 1), ("Tomatoes", 34), ("Red onions", 40), ("Pork chops", 16), ("tojás", 14), ("Potatoes", 41)]:
+        for name, label in [("Milk", 1), ("tej", 1), ("Friss tej", 1), ("Tomatoes", 34), ("Red onions", 1008), ("lilahagyma", 1008), ("Onions", 40), ("cabbage", guess_group("káposzta").id), ("Pork chops", 16), ("tojás", 14), ("Potatoes", 41)]:
             self.assertEqual(guess_group(name).id, label, name)
         for name, label in [("Szoba-hőmérsékletű vaj", 12), ("langyos tej", 1), ("tojássárgája", 14), ("skinless, boneless chicken breasts", 18), ("egész csirke", 17)]:
             self.assertEqual(guess_group(name).id, label, name)

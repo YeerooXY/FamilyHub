@@ -50,7 +50,7 @@ public static partial class GroceryModels
     public sealed record Recipe(
         string Id, string Title, int Portions, Ingredient[] Ingredients, string Notes,
         [property: JsonPropertyName("created_by")] string CreatedBy, long Updated,
-        string? Source = null, string? Picture = null, int[]? Home = null);
+        string? Source = null, string? Picture = null, int[]? Home = null, string[]? Meals = null, int? Minutes = null);
 
     public sealed record RecipesResponse(Recipe[] Recipes);
     public sealed record SavedRecipe(string Id, Recipe? Recipe);
@@ -63,9 +63,6 @@ public static partial class GroceryModels
     {
         [JsonIgnore] public bool Empty => string.IsNullOrWhiteSpace(Title + Ingredients + Notes) && Picture.Length == 0;
     }
-
-    public sealed record Dinner(string Id, DateOnly Day, string Recipe, int Portions, int Added);
-    public sealed record WeekResponse(Dinner[] Dinners, [property: JsonPropertyName("to_add")] int ToAdd);
 
     // Shop order, as the server sends it. Labels are catalogue keys.
     public static readonly (string Id, string Label)[] Aisles =
@@ -132,6 +129,7 @@ public static partial class GroceryModels
         };
         value *= multiplier * factor;
         if (unit.Length == 0) value = Math.Max(0.5, Math.Round(value * 2) / 2);
+        else if (unit is ("g" or "ml") && value >= 10) value = Math.Round(value);
         if (unit == "g" && value >= 1000) (value, unit) = (value / 1000, "kg");
         else if (unit == "ml" && value >= 1000) (value, unit) = (value / 1000, "l");
         var number = Math.Round(value, 2).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);

@@ -40,7 +40,7 @@ class Base(unittest.TestCase):
             "LIBRARY": self.lib, "PUBLIC_ORIGIN": ORIGIN, "PLAYER_URL": "https://player.test/",
             "ALLOWED_USERS": ["sample-a", "sample-b"],
             # Legacy file fixtures isolate transport/coordinator behavior from FFmpeg.
-            "REQUIRE_FINISHED_AUDIO": False, **self.extra}
+            "REQUIRE_FINISHED_AUDIO": False, "RECIPE_STARTERS": False, **self.extra}
         protected = set(self.settings.get('ADMIN_USERS', ())) | set(self.settings.get('JELLYFIN_PROFILES', {}))
         self.settings.setdefault('PROFILE_PASSWORD_HASHES', dict.fromkeys(protected, PROFILE_HASH))
         self.app = music_web.create_app(self.settings)

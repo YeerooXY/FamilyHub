@@ -934,3 +934,11 @@ Emulated only. This screen has one theme, dark.
 | [Day, adding, places, check, food editor, nutrients, month](food-diary-2026-12-29/README.md) | 29 Dec 2026 | 29 Dec 2026 | never | 29 Dec 2026 | never | 29 Dec 2026 | 29 Dec 2026 |
 
 Emulated only. This screen has one theme, dark.
+
+## 29 December 2026 Week of meals
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Week, filling, a meal, cooking, all recipes, what you need](meal-plan-2026-12-29/README.md) | 29 Dec 2026 | 29 Dec 2026 | never | 29 Dec 2026 | never | 29 Dec 2026 | 29 Dec 2026 |
+
+Emulated only. This screen has one theme, dark.

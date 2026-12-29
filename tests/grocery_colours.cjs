@@ -127,12 +127,6 @@ async function check(name, engine, options) {
         await at('gro-editor-save').waitFor();
         await see('editor');
         await at('gro-editor-discard').click();
-        await at('gro-tab-week').click();
-        await page.locator('.gro-dinner').first().waitFor();
-        await see('week');
-        await page.locator('.gro-dinner:not([data-free])').first().click();
-        await at('gro-dinner-close').waitFor();
-        await see('dinner');
         assert.deepEqual(wrong, [], name);
         console.log(name + ' ok');
     } finally { await browser.close(); }

@@ -1,0 +1,199 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.FoodPlanModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* The family's week, one day at a time (owner's choice B, 29 Dec 2026): a card per meal with its picture, calories and price.
+   The arrows on a card bring the next suggestion; the card opens everything else that can be done with it. *@
+
+<div class="food-top">
+    <span></span>
+    <h2 id="food-week-title" tabindex="-1" aria-live="polite">@(Host.Plan is { Meals.Length: 0 } ? L["This week"] : FoodView.DayName(Host.PlanDay))</h2>
+    @if (Host.Plan is { Meals.Length: > 0 })
+    {
+        <button id="food-refill" type="button" class="food-arrow" aria-label="@L["Fill the week"].Value" @onclick='() => Fill("food-refill")'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" /></svg></button>
+    }
+</div>
+@if (Host.PlanFailed)
+{
+    <Notice Id="food-week-error" Level="error" Message="@L["The week could not load. Check your connection and try again."].Value" ActionLabel="@L["Retry"].Value" Action="Host.LoadPlan" FocusTarget="#food-tab-week" />
+}
+else if (Host.Plan is not { } plan)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the week..."]</p>
+}
+else if (plan.Meals.Length == 0)
+{
+    <div class="food-week-start">
+        @if (Samples is { Length: > 0 } samples) { <div class="food-week-pictures" aria-hidden="true">@foreach (var recipe in samples) { <GroceryPicture @key="recipe.Id" Class="food-photo" Small="true" Digest="@recipe.Picture" Title="@recipe.Title" /> }</div> }
+        <p>@L["No meals are planned yet."]</p>
+        <button id="food-refill" type="button" class="gro-primary gro-wide" @onclick='() => Fill("food-refill")'>@L["Fill the week"]</button>
+    </div>
+}
+else
+{
+    var here = plan.Meals.Where(meal => meal.Day == Host.PlanDay).ToArray();
+    <div class="food-days" role="group" aria-label="@L["Day"].Value">
+        @for (var step = 0; step < 7; step++)
+        {
+            var day = FoodView.Today.AddDays(step);
+            <button @key="day" id="food-day-@step" type="button" aria-pressed="@(day == Host.PlanDay ? "true" : "false")" aria-label="@FoodView.Upper(day.ToString("dddd, d MMMM", FoodModels.Culture))" @onclick="() => Host.ChoosePlanDay(day)">
+                <span>@FoodView.Upper(day.ToString("ddd", FoodModels.Culture))</span><b>@day.Day</b></button>
+        }
+    </div>
+    <div class="food-week">
+        <ul class="food-dishes">
+            @foreach (var (id, label) in PlanMeals)
+            {
+                var dishes = here.Where(meal => meal.Meal == id).ToArray();
+                @foreach (var meal in dishes)
+                {
+                    var busy = Host.Working.Contains(meal.Id);
+                    <li @key="meal.Id" class="food-dish" data-busy="@(busy ? "" : null)">
+                        <button id="food-dish-@meal.Id" type="button" class="food-dish-open" aria-haspopup="dialog" @onclick="() => Open(meal)">
+                            <GroceryPicture Class="food-photo" Small="true" Digest="@meal.Picture" Title="@meal.Title" />
+                            <span><small>@L[label]</small><b>@meal.Title</b><span>@Line(meal)</span></span>
+                        </button>
+                        <button id="food-swap-@meal.Id" type="button" class="food-swap" aria-label="@L["Another dish instead of {0}", meal.Title].Value" aria-disabled="@(busy ? "true" : null)" @onclick="() => Host.Swap(meal)">
+                            @if (busy) { <span class="fh-spinner" aria-hidden="true"></span> } else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h15l-4-4M20 15H5l4 4" /></svg> }
+                        </button>
+                    </li>
+                }
+                @if (dishes.Length == 0 && (plan.Settings.Meals.Contains(id) || id == "dinner"))
+                {
+                    <li @key="id" class="food-dish food-dish-free"><button id="food-free-@id" type="button" class="food-dish-open" @onclick='() => Choose(id, $"food-free-{id}")'><b>@L[label]</b><span class="food-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span></button></li>
+                }
+            }
+        </ul>
+        <div class="food-week-end">
+            @if (here.Length > 0)
+            {
+                <p class="food-week-sum"><span>@L["One person"]</span><b>@FoodModels.Kcal(L, here.Sum(meal => meal.Kcal ?? 0))</b>@if (here.Any(meal => meal.Price is not null)) { <b>@Forints(here.Sum(meal => meal.Price?.Cost ?? 0))</b> }</p>
+            }
+            <p class="food-week-sum"><span>@L["Whole week"]</span>@if (Host.Shopping is { } shopping) { <b>@L["about {0}", Forints(shopping.Total)]</b> }</p>
+            <button id="food-needs" type="button" class="gro-primary gro-wide" @onclick='() => Host.Open(new("needs", "", "food-needs"), "food-needs-title")'>@L["What you need"]</button>
+        </div>
+    </div>
+}
+
+<dialog id="food-dish-sheet" class="popup-panel animated-dialog gro-sheet food-sheet" aria-labelledby="food-dish-title" data-return-focus="food-tab-week">
+    @if (open is { } dish)
+    {
+        <div class="dialog-heading">
+            <h2 id="food-dish-title">@dish.Title</h2>
+            <button type="button" id="food-dish-close" aria-label="@L["Close {0}", dish.Title].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <div class="food-sheet-body">
+            <GroceryStepper Id="food-portions" Value="portions" Changed="Portion" />
+            <button id="food-dish-recipe" type="button" class="gro-primary gro-wide" @onclick="() => Leave(() => Host.OpenDish(dish.Id))">@L["Open the recipe"]</button>
+            <h3 class="gro-heading" id="food-instead">@L["Cook something else"]</h3>
+            <ul class="food-instead" aria-labelledby="food-instead" aria-busy="@(ideas is null ? "true" : null)">
+                @for (var place = 0; place < 5; place++)
+                {
+                    var idea = ideas?.ElementAtOrDefault(place);
+                    if (idea is null && ideas is not null) { continue; }
+                    <li @key="place">@if (idea is null) { <span class="food-photo food-wait"></span> }
+                    else
+                    {
+                        <button id="food-idea-@place" type="button" class="food-tile" @onclick="() => Instead(idea)"><GroceryPicture Class="food-photo" Small="true" Digest="@idea.Picture" Title="@idea.Title" /><span class="food-name">@idea.Title</span></button>
+                    }</li>
+                }
+                <li><button id="food-idea-all" type="button" class="food-tile" @onclick='() => Leave(() => Host.OpenDishPick(dish.Day, dish.Meal, $"food-dish-{dish.Id}", dish))'><span class="food-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" /></svg></span><span class="food-name">@L["All recipes"]</span></button></li>
+            </ul>
+            <div class="gro-sheet-actions">
+                <button type="button" id="food-dish-remove" class="gro-quiet gro-danger" @onclick="Remove">@L["Remove"]</button>
+                @if (Host.Plan?.Meals.Count(meal => meal.Day == dish.Day && meal.Meal == dish.Meal) < 4)
+                {
+                    <button type="button" id="food-dish-more" class="gro-quiet" @onclick='() => Leave(() => Host.OpenDishPick(dish.Day, dish.Meal, $"food-dish-{dish.Id}"))'>@L["Add another dish"]</button>
+                }
+            </div>
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private PlanMeal? open;
+    private Idea[]? ideas;
+    private int portions, run;
+
+    // Six dishes from all over the book; with only a few pictures, one row of three or none.
+    private GroceryModels.Recipe[] Samples => Host.Recipes.Where(recipe => recipe.Picture is { Length: > 0 }).ToArray() is var shown && shown.Length >= 30
+        ? shown.Where((_, place) => place % 5 == 2).Take(6).ToArray() : shown.Take(shown.Length / 3 * 3).Take(6).ToArray();
+
+    private string Line(PlanMeal meal)
+    {
+        var line = string.Join(", ", new[] { meal.Kcal is { } kcal ? FoodModels.Kcal(L, kcal) : null, meal.Cooked is null && meal.Price is { } price ? L[price.Whole ? "{0}" : "at least {0}", Forints(price.Cost)].Value : null }.OfType<string>());
+        return meal.Cooked is { } day ? line.Length > 0 ? L["{0}, cooked on {1}", line, On(day)].Value : L["Cooked on {0}", On(day)].Value : line;
+    }
+
+    private string On(DateOnly day) => Language.Hungarian ? day.ToString("dddd", FoodModels.Culture).ToLower(FoodModels.Culture) : day.ToString("dddd", FoodModels.Culture);
+
+    private Task Fill(string opener) => Host.Open(new("fill", "", opener), "food-fill-title");
+
+    private Task Choose(string meal, string opener) => Host.OpenDishPick(Host.PlanDay, meal, opener);
+
+    private async Task Open(PlanMeal meal)
+    {
+        (open, portions, ideas) = (meal, meal.Portions, null);
+        run++;
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "food-dish-sheet", "food-dish-close", $"food-dish-{meal.Id}");
+        var found = await Host.Ideas(meal.Day, meal.Meal, meal.Recipe);
+        if (open?.Id != meal.Id) return;
+        ideas = found ?? [];
+        StateHasChanged();
+    }
+
+    // Each press counts at once; the last number is sent when the presses stop, or when the sheet leads elsewhere.
+    private async Task Portion(int value)
+    {
+        portions = value;
+        var mine = ++run;
+        await Task.Delay(400);
+        if (mine == run) await SendPortions();
+    }
+
+    private async Task SendPortions()
+    {
+        run++;
+        if (open is not { } meal || meal.Portions == portions) return;
+        open = meal with { Portions = portions };
+        if (!await Host.ChangeMeal(meal.Id, new { portions }) && open?.Id == meal.Id) (open, portions) = (meal, meal.Portions);
+    }
+
+    private Task Close(string focus) => JS.InvokeVoidAsync("familyhub.closeDialog", "food-dish-sheet", focus).AsTask();
+
+    private async Task Leave(Func<Task> next)
+    {
+        await SendPortions();
+        await Close("food-tab-week");
+        await next();
+    }
+
+    private async Task Instead(Idea idea)
+    {
+        if (open is not { } meal) return;
+        run++;
+        await Close($"food-dish-{meal.Id}");
+        Host.Working.Add(meal.Id);
+        Host.Refresh();
+        if (await Host.ChangeMeal(meal.Id, new { recipe = idea.Id, portions })) Host.Announce(L["{0} planned", idea.Title].Value);
+        Host.Working.Remove(meal.Id);
+        Host.Refresh();
+    }
+
+    private async Task Remove()
+    {
+        if (open is not { } meal) return;
+        run++;
+        // The day's other dish of this meal, or the free row that takes its place.
+        var other = Host.Plan?.Meals.FirstOrDefault(one => one.Day == meal.Day && one.Meal == meal.Meal && one.Id != meal.Id);
+        if (!await Host.DropMeal(meal.Id)) { await Close($"food-dish-{meal.Id}"); return; }
+        await Task.Yield();
+        var free = Host.Plan is { Meals.Length: 0 } ? "food-refill" : Host.Plan!.Settings.Meals.Contains(meal.Meal) || meal.Meal == "dinner" ? $"food-free-{meal.Meal}" : "food-tab-week";
+        await Close(other is not null ? $"food-dish-{other.Id}" : free);
+        Host.Announce(L["{0} removed from the week", meal.Title].Value);
+        open = null;
+    }
+}

@@ -5706,4 +5706,45 @@
   <data name="Extra hard" xml:space="preserve"><value>Extra nehéz</value></data>
   <data name="Rare words can be the answer too" xml:space="preserve"><value>Ritka szó is lehet a megoldás</value></data>
   <data name="Only everyday words" xml:space="preserve"><value>Csak hétköznapi szavak</value></data>
+  <data name="Low price" xml:space="preserve"><value>Alacsony ár</value></data>
+  <data name="Variety" xml:space="preserve"><value>Változatosság</value></data>
+  <data name="Fish" xml:space="preserve"><value>Hal</value></data>
+  <data name="Pork" xml:space="preserve"><value>Sertés</value></data>
+  <data name="Beef" xml:space="preserve"><value>Marha</value></data>
+  <data name="Poultry" xml:space="preserve"><value>Szárnyas</value></data>
+  <data name="Mushrooms" xml:space="preserve"><value>Gomba</value></data>
+  <data name="Eggs" xml:space="preserve"><value>Tojás</value></data>
+  <data name="Milk products" xml:space="preserve"><value>Tejtermék</value></data>
+  <data name="Nuts" xml:space="preserve"><value>Diófélék</value></data>
+  <data name="Fill the week" xml:space="preserve"><value>A hét kitöltése</value></data>
+  <data name="No meals are planned yet." xml:space="preserve"><value>Még nincs megtervezett étkezés.</value></data>
+  <data name="Another dish instead of {0}" xml:space="preserve"><value>Másik étel ehelyett: {0}</value></data>
+  <data name="One person" xml:space="preserve"><value>Egy fő</value></data>
+  <data name="Whole week" xml:space="preserve"><value>Egész hét</value></data>
+  <data name="What you need" xml:space="preserve"><value>Amire szükség van</value></data>
+  <data name="All recipes" xml:space="preserve"><value>Minden recept</value></data>
+  <data name="{0}, cooked on {1}" xml:space="preserve"><value>{0}, már kész ({1})</value></data>
+  <data name="Cooked on {0}" xml:space="preserve"><value>Már kész ({0})</value></data>
+  <data name="Meals" xml:space="preserve"><value>Étkezések</value></data>
+  <data name="People" xml:space="preserve"><value>Létszám</value></data>
+  <data name="Fewer people" xml:space="preserve"><value>Kevesebb fő</value></data>
+  <data name="More people" xml:space="preserve"><value>Több fő</value></data>
+  <data name="What matters most" xml:space="preserve"><value>Mi a legfontosabb</value></data>
+  <data name="Dinner again for lunch" xml:space="preserve"><value>Vacsora másnap ebédre is</value></data>
+  <data name="Leave out" xml:space="preserve"><value>Ez maradjon ki</value></data>
+  <data name="Another food" xml:space="preserve"><value>Más étel</value></data>
+  <data name="Another food to leave out" xml:space="preserve"><value>Más étel, ami maradjon ki</value></data>
+  <data name="Leave out this food" xml:space="preserve"><value>Ez az étel maradjon ki</value></data>
+  <data name="Fill 7 days" xml:space="preserve"><value>7 nap kitöltése</value></data>
+  <data name="Choose at least one meal." xml:space="preserve"><value>Válassz legalább egy étkezést.</value></data>
+  <data name="Leave out at most 20 foods." xml:space="preserve"><value>Legfeljebb 20 étel maradhat ki.</value></data>
+  <data name="The week is filled" xml:space="preserve"><value>A hét kitöltve</value></data>
+  <data name="The week could not be filled. Try again." xml:space="preserve"><value>A hetet nem sikerült kitölteni. Próbáld újra.</value></data>
+  <data name="This meal is no longer in the week." xml:space="preserve"><value>Ez az étkezés már nincs a hétben.</value></data>
+  <data name="There is no other dish for this meal. Leave out fewer foods, or add a recipe in Groceries." xml:space="preserve"><value>Nincs másik étel ehhez az étkezéshez. Hagyj ki kevesebb ételt, vagy vegyél fel egy receptet a Bevásárlásban.</value></data>
+  <data name="This meal already has four dishes." xml:space="preserve"><value>Ennél az étkezésnél már négy étel van.</value></data>
+  <data name="Open the shopping list" xml:space="preserve"><value>Bevásárlólista megnyitása</value></data>
+  <data name="At home" xml:space="preserve"><value>Itthon van</value></data>
+  <data name="{0} of them for lunch on {1}" xml:space="preserve"><value>ebből {0} ebédre ({1})</value></data>
+  <data name="at least {0}" xml:space="preserve"><value>legalább {0}</value></data>
 </root>

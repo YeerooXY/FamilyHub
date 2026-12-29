@@ -1,0 +1,401 @@
+# oatmeal-banana|b|10|Banana porridge|Banános zabkása
+240 g|oats|zabpehely
+8 dl|milk|tej
+3|bananas|banán
+2 tbsp|honey|méz
+= Bring the milk to a gentle boil and stir in the oats. / Cook for 5 minutes on low heat, stirring now and then. / Slice the bananas on top and add the honey.
+= Forrald fel a tejet, és keverd bele a zabpelyhet. / Főzd 5 percig kis lángon, közben néha keverd meg. / Karikázd rá a banánt, és csurgasd rá a mézet.
+# apple-oats|b|15|Apple and cinnamon porridge|Almás-fahéjas zabkása
+240 g|oats|zabpehely
+8 dl|milk|tej
+3|apples|alma
+2 tbsp|sugar|cukor
+1 tsp|cinnamon|fahéj
+= Grate the apples. / Cook the oats, the apples, the sugar and the cinnamon in the milk for 7 minutes on low heat. / Leave it covered for 2 minutes before serving.
+= Reszeld le az almát. / A zabpelyhet, az almát, a cukrot és a fahéjat főzd a tejben 7 percig kis lángon. / Lefedve hagyd állni 2 percig.
+# scrambled-eggs|b|10|Scrambled eggs with onions|Hagymás rántotta
+10|eggs|tojás
+2|onions|vöröshagyma
+2 tbsp|sunflower oil|napraforgóolaj
+8 slices|bread|kenyér
+|salt|só
+= Chop the onions and fry them in the oil until soft. / Beat the eggs with a little salt and pour them over the onions. / Stir on medium heat until just set, and serve with bread.
+= Aprítsd fel a hagymát, és párold puhára az olajon. / Verd fel a tojást kevés sóval, és öntsd a hagymára. / Közepes lángon kevergesd, amíg éppen összeáll. Kenyérrel tálald.
+# mushroom-omelette|b|15|Mushroom omelette|Gombás omlett
+10|eggs|tojás
+300 g|mushrooms|gomba
+100 g|Trappista cheese|trappista sajt
+2 tbsp|sunflower oil|napraforgóolaj
+8 slices|bread|kenyér
+|salt|só
+= Slice the mushrooms and fry them in half of the oil until golden. / Beat the eggs with salt and bake four thin omelettes in the rest of the oil. / Fill them with the mushrooms and the grated cheese, and serve with bread.
+= Szeleteld fel a gombát, és pirítsd meg az olaj felén. / Verd fel a tojást sóval, és a maradék olajon süss belőle négy vékony omlettet. / Töltsd meg a gombával és a reszelt sajttal. Kenyérrel tálald.
+# yoghurt-berries|b|5|Yoghurt with blueberries and oats|Áfonyás joghurt zabpehellyel
+800 g|natural yoghurt|natúr joghurt
+250 g|blueberries|áfonya
+120 g|oats|zabpehely
+2 tbsp|honey|méz
+= Divide the yoghurt between four bowls. / Add the oats, the blueberries and the honey.
+= Oszd el a joghurtot négy tálba. / Tedd rá a zabpelyhet, az áfonyát és a mézet.
+# ham-cheese-toast|b|10|Ham and cheese toast|Sonkás-sajtos melegszendvics
+8 slices|bread|kenyér
+200 g|ham|sonka
+160 g|Trappista cheese|trappista sajt
+40 g|butter|vaj
+2|tomatoes|paradicsom
+= Butter the bread, and put the ham and the sliced cheese on it. / Bake at 200 °C for about 8 minutes, until the cheese melts. / Serve with the sliced tomatoes.
+= Vajazd meg a kenyeret, és tedd rá a sonkát meg a szeletelt sajtot. / Süsd 200 fokon kb. 8 percig, amíg a sajt megolvad. / Szeletelt paradicsommal tálald.
+# french-toast|b|15|Savoury French toast|Bundás kenyér
+8 slices|bread|kenyér
+5|eggs|tojás
+1 dl|milk|tej
+5 tbsp|sunflower oil|napraforgóolaj
+200 g|sour cream|tejföl
+|salt|só
+= Beat the eggs with the milk and a little salt. / Dip the bread on both sides and fry it in the hot oil until golden. / Let the oil drain on kitchen paper and serve with sour cream.
+= Verd fel a tojást a tejjel és kevés sóval. / Forgasd meg benne a kenyeret, és forró olajon süsd aranybarnára. / Itasd le a felesleges olajat, és tejföllel tálald.
+# korozott|b|10|Körözött on bread|Körözöttes kenyér
+400 g|cottage cheese|túró
+100 g|sour cream|tejföl
+1|red onions|lilahagyma
+2|green peppers|zöldpaprika
+8 slices|bread|kenyér
+1 tsp|ground paprika|pirospaprika
+|salt|só
+= Chop the onion very finely. / Mix the cottage cheese, the sour cream, the onion, the ground paprika and a little salt. / Spread it on the bread and serve with the sliced peppers.
+= Vágd nagyon apróra a hagymát. / Keverd össze a túrót, a tejfölt, a hagymát, a pirospaprikát és kevés sót. / Kend a kenyérre, és szeletelt zöldpaprikával tálald.
+# eggs-tomato|b|12|Boiled eggs with bread and vegetables|Főtt tojás kenyérrel és zöldséggel
+8|eggs|tojás
+8 slices|bread|kenyér
+40 g|butter|vaj
+4|tomatoes|paradicsom
+2|green peppers|zöldpaprika
+|salt|só
+= Boil the eggs for 9 minutes and cool them in cold water. / Butter the bread. / Serve with the sliced tomatoes and peppers.
+= Főzd a tojást 9 percig, majd hűtsd le hideg vízben. / Vajazd meg a kenyeret. / Szeletelt paradicsommal és paprikával tálald.
+# palacsinta|bs|35|Pancakes with jam|Lekváros palacsinta
+300 g|flour|liszt
+3|eggs|tojás
+5 dl|milk|tej
+2 dl|mineral water|ásványvíz
+5 tbsp|sunflower oil|napraforgóolaj
+200 g|jam|lekvár
+= Whisk the flour, the eggs and the milk smooth, then add the mineral water and 2 tablespoons of the oil. / Leave the batter to rest for 10 minutes. / Bake thin pancakes in a lightly oiled pan, about a minute on each side. / Spread them with jam and roll them up.
+= Keverd simára a lisztet, a tojást és a tejet, majd add hozzá az ásványvizet és 2 evőkanál olajat. / Pihentesd a tésztát 10 percig. / Kevés olajjal kikent serpenyőben süss vékony palacsintákat, oldalanként kb. egy percig. / Kend meg lekvárral, és tekerd fel.
+# paprikas-csirke|ld|60|Chicken paprikash with nokedli|Paprikás csirke nokedlivel
+1.2 kg|chicken legs|csirkecomb
+3|onions|vöröshagyma
+2|green peppers|zöldpaprika
+1|tomatoes|paradicsom
+2 tbsp|sunflower oil|napraforgóolaj
+2 tbsp|ground paprika|pirospaprika
+200 g|sour cream|tejföl
+400 g|flour|liszt
+3|eggs|tojás
+|salt|só
+= Fry the chopped onions in the oil until soft. Take the pan off the heat and stir in the ground paprika. / Add the chicken, the chopped peppers and tomato, salt and a little water. Cook covered for 45 minutes. / For the nokedli, mix the flour, the eggs, salt and about 2.5 dl of water. Push the dough through a nokedli grater into boiling salted water and lift the pieces out when they float. / Stir the sour cream with a spoonful of flour into the sauce and boil it once more.
+= Az apróra vágott hagymát párold puhára az olajon. Vedd le a tűzről, és keverd bele a pirospaprikát. / Tedd bele a csirkét, a felvágott paprikát és paradicsomot, sózd meg, önts alá kevés vizet, és fedő alatt főzd 45 percig. / A nokedlihez keverd össze a lisztet, a tojást, a sót és kb. 2,5 dl vizet. Szaggasd forrásban lévő sós vízbe, és szedd ki, amikor feljön a felszínre. / A tejfölt keverd el egy kanál liszttel, add a szafthoz, és forrald össze.
+# bolognai|ld|45|Spaghetti bolognese|Bolognai spagetti
+500 g|minced pork|darált sertéshús
+400 g|spaghetti|spagetti
+2|onions|vöröshagyma
+2|carrots|sárgarépa
+3 cloves|garlic|fokhagyma
+800 g|tomatoes|paradicsom
+2 tbsp|sunflower oil|napraforgóolaj
+80 g|Trappista cheese|trappista sajt
+|salt|só
+= Fry the chopped onions and the grated carrots in the oil for 5 minutes. / Add the meat and the garlic, and fry until the meat is brown. / Add the chopped tomatoes and salt, and simmer for 30 minutes. / Boil the spaghetti and serve it with the sauce and the grated cheese.
+= Az apróra vágott hagymát és a reszelt répát párold 5 percig az olajon. / Add hozzá a húst és a fokhagymát, és pirítsd, amíg a hús megbarnul. / Tedd bele a felvágott paradicsomot, sózd meg, és főzd 30 percig. / Főzd ki a spagettit, és a szósszal meg a reszelt sajttal tálald.
+# husleves|ld|120|Chicken soup with noodles|Húsleves cérnametélttel
+1 kg|chicken legs|csirkecomb
+4|carrots|sárgarépa
+2|parsley root|petrezselyemgyökér
+1|onions|vöröshagyma
+2 cloves|garlic|fokhagyma
+160 g|pasta|száraztészta
+|salt|só
+|black pepper|bors
+= Put the chicken into 2.5 l of cold water with salt and pepper, bring it to a gentle boil and skim it. / Add the peeled vegetables whole or in large pieces, and simmer for 1.5 hours. / Boil the pasta separately. / Strain the soup and serve it with the meat, the vegetables and the pasta.
+= Tedd fel a csirkét 2,5 l hideg vízben sóval és borssal, forrald fel lassan, és szedd le a habját. / Tedd bele a megtisztított zöldségeket egészben vagy nagy darabokban, és gyöngyöztesd másfél órán át. / A tésztát főzd ki külön. / Szűrd le a levest, és a hússal, a zöldséggel és a tésztával tálald.
+# chicken-curry|ld|35|Chicken curry with rice|Csirkecurry rizzsel
+700 g|chicken breast|csirkemell
+300 g|rice|rizs
+2|onions|vöröshagyma
+3 cloves|garlic|fokhagyma
+2 dl|cooking cream|főzőtejszín
+300 g|tomatoes|paradicsom
+2 tbsp|sunflower oil|napraforgóolaj
+2 tbsp|curry powder|currypor
+|salt|só
+= Cook the rice in twice as much salted water. / Fry the chopped onions in the oil, then add the garlic and the curry powder for a minute. / Add the diced chicken and fry it on all sides. / Add the chopped tomatoes, cook for 10 minutes, then stir in the cream.
+= Főzd meg a rizst kétszeres mennyiségű sós vízben. / Párold meg az apróra vágott hagymát az olajon, majd tedd rá egy percre a fokhagymát és a curryport. / Add hozzá a felkockázott csirkét, és pirítsd körbe. / Tedd bele a felvágott paradicsomot, főzd 10 percig, majd keverd bele a tejszínt.
+# tuna-salad|ld|20|Tuna salad with egg|Tonhalsaláta tojással
+320 g|tinned tuna|tonhalkonzerv
+4|eggs|tojás
+1|iceberg lettuce|jégsaláta
+4|tomatoes|paradicsom
+1|cucumber|uborka
+1|red onions|lilahagyma
+3 tbsp|olive oil|olívaolaj
+1|lemons|citrom
+8 slices|bread|kenyér
+|salt|só
+= Boil the eggs for 9 minutes. / Cut up the lettuce, the tomatoes, the cucumber and the onion. / Add the drained tuna and the quartered eggs. / Dress with the olive oil, the lemon juice and salt, and serve with bread.
+= Főzd a tojást 9 percig. / Vágd fel a salátát, a paradicsomot, az uborkát és a hagymát. / Tedd rá a lecsöpögtetett tonhalat és a negyedelt tojást. / Ízesítsd olívaolajjal, citromlével és sóval. Kenyérrel tálald.
+# turos-csusza|ld|30|Túrós csusza with bacon|Túrós csusza szalonnával
+400 g|pasta|száraztészta
+500 g|cottage cheese|túró
+300 g|sour cream|tejföl
+150 g|smoked bacon|füstölt szalonna
+|salt|só
+= Dice the bacon and fry it until crisp. / Boil the pasta and turn it in the bacon fat. / Mix in half of the cottage cheese and the sour cream. / Bake at 200 °C for 10 minutes with the rest on top, then add the bacon.
+= Kockázd fel a szalonnát, és süsd ropogósra. / Főzd ki a tésztát, és forgasd meg a szalonna zsírjában. / Keverd bele a túró és a tejföl felét. / A maradékot tedd a tetejére, süsd 200 fokon 10 percig, végül szórd rá a szalonnát.
+# baked-fish|ld|45|Baked catfish with potatoes|Sült harcsa burgonyával
+700 g|catfish fillet|harcsafilé
+1 kg|potatoes|burgonya
+1|lemons|citrom
+4 tbsp|olive oil|olívaolaj
+2 cloves|garlic|fokhagyma
+200 g|sour cream|tejföl
+|salt|só
+= Cut the potatoes into wedges, turn them in half of the oil with salt, and bake at 200 °C for 25 minutes. / Salt the fish and rub it with the garlic, the lemon juice and the rest of the oil. / Put it beside the potatoes and bake for another 15 minutes. / Serve with sour cream.
+= Vágd cikkekre a burgonyát, forgasd meg az olaj felében és sóban, és süsd 200 fokon 25 percig. / Sózd meg a halat, és kend be a fokhagymával, a citromlével és a maradék olajjal. / Tedd a burgonya mellé, és süsd még 15 percig. / Tejföllel tálald.
+# lecso|ld|40|Lecsó with sausage and egg|Kolbászos-tojásos lecsó
+1.2 kg|green peppers|zöldpaprika
+700 g|tomatoes|paradicsom
+3|onions|vöröshagyma
+200 g|sausage|kolbász
+6|eggs|tojás
+2 tbsp|sunflower oil|napraforgóolaj
+1 tbsp|ground paprika|pirospaprika
+8 slices|bread|kenyér
+|salt|só
+= Fry the sliced onions and the sausage in the oil. / Take it off the heat, stir in the ground paprika, then add the sliced peppers and salt. / After 10 minutes add the chopped tomatoes and cook for another 15 minutes. / Stir in the beaten eggs until they set, and serve with bread.
+= A felszeletelt hagymát és a kolbászt pirítsd meg az olajon. / Vedd le a tűzről, keverd bele a pirospaprikát, majd add hozzá a felszeletelt paprikát és a sót. / 10 perc múlva tedd bele a felvágott paradicsomot, és főzd még 15 percig. / Keverd bele a felvert tojást, amíg megszilárdul. Kenyérrel tálald.
+# chicken-wrap|ld|25|Chicken wrap|Csirkés tortilla
+600 g|chicken breast|csirkemell
+8|tortillas|tortillalap
+1|iceberg lettuce|jégsaláta
+3|tomatoes|paradicsom
+1|red onions|lilahagyma
+200 g|natural yoghurt|natúr joghurt
+2 cloves|garlic|fokhagyma
+2 tbsp|sunflower oil|napraforgóolaj
+|salt|só
+= Cut the chicken into strips, salt it and fry it in the oil until golden. / Mix the yoghurt with the crushed garlic and salt. / Warm the tortillas and fill them with the chicken, the vegetables and the sauce.
+= Vágd csíkokra a csirkét, sózd meg, és süsd aranybarnára az olajon. / Keverd el a joghurtot a zúzott fokhagymával és sóval. / Melegítsd meg a tortillákat, és töltsd meg a csirkével, a zöldséggel és a szósszal.
+# chilli-beans|ld|40|Chilli con carne with rice|Chilis bab rizzsel
+500 g|minced beef|darált marhahús
+480 g|tinned red beans|vörösbab konzerv
+280 g|sweetcorn|kukorica
+600 g|tomatoes|paradicsom
+2|onions|vöröshagyma
+2 cloves|garlic|fokhagyma
+250 g|rice|rizs
+2 tbsp|sunflower oil|napraforgóolaj
+1 tsp|chilli powder|őrölt chili
+|salt|só
+= Fry the chopped onions and the meat in the oil until brown. / Add the garlic, the chilli powder, the chopped tomatoes and salt, and simmer for 20 minutes. / Add the drained beans and sweetcorn, and cook for 5 minutes. / Serve with boiled rice.
+= Az apróra vágott hagymát és a húst pirítsd barnára az olajon. / Add hozzá a fokhagymát, a chilit, a felvágott paradicsomot és a sót, és főzd 20 percig. / Tedd bele a lecsöpögtetett babot és kukoricát, és főzd még 5 percig. / Főtt rizzsel tálald.
+# rakott-krumpli|ld|75|Layered potatoes|Rakott krumpli
+1.2 kg|potatoes|burgonya
+6|eggs|tojás
+200 g|sausage|kolbász
+450 g|sour cream|tejföl
+40 g|butter|vaj
+|salt|só
+= Boil the potatoes in their skins and boil the eggs for 9 minutes. Peel and slice both. / Butter a dish and layer the potatoes, the eggs, the sliced sausage and the sour cream. Finish with potatoes and sour cream. / Bake at 190 °C for 35 minutes until golden.
+= Főzd meg a burgonyát héjában, a tojást pedig 9 percig. Hámozd meg és karikázd fel őket. / Vajazz ki egy tálat, és rétegezd bele a burgonyát, a tojást, a karikázott kolbászt és a tejfölt. A tetejére burgonya és tejföl kerüljön. / Süsd 190 fokon 35 percig, amíg megpirul.
+# gulyas|ld|120|Goulash soup|Gulyásleves
+700 g|beef shank|marhalábszár
+600 g|potatoes|burgonya
+3|onions|vöröshagyma
+3|carrots|sárgarépa
+1|parsley root|petrezselyemgyökér
+2|green peppers|zöldpaprika
+1|tomatoes|paradicsom
+2 tbsp|sunflower oil|napraforgóolaj
+2 tbsp|ground paprika|pirospaprika
+8 slices|bread|kenyér
+|salt|só
+= Fry the chopped onions in the oil, take the pot off the heat and stir in the ground paprika. / Add the diced beef, salt and a little water, and cook covered for about 80 minutes. / Add the sliced carrots and parsley root, the peppers, the tomato and 1.5 l of water. / After 10 minutes add the diced potatoes and cook until soft. Serve with bread.
+= Az apróra vágott hagymát párold meg az olajon, vedd le a tűzről, és keverd bele a pirospaprikát. / Tedd bele a felkockázott húst, a sót és kevés vizet, és fedő alatt főzd kb. 80 percig. / Add hozzá a karikázott répát és gyökeret, a paprikát, a paradicsomot és 1,5 l vizet. / 10 perc múlva tedd bele a felkockázott burgonyát, és főzd puhára. Kenyérrel tálald.
+# lencsefozelek|ld|50|Lentil stew with frankfurters|Lencsefőzelék virslivel
+400 g|lentils|lencse
+400 g|frankfurters|virsli
+1|onions|vöröshagyma
+2 cloves|garlic|fokhagyma
+2 tbsp|flour|liszt
+3 tbsp|sunflower oil|napraforgóolaj
+200 g|sour cream|tejföl
+1 tbsp|mustard|mustár
+|salt|só
+= Cook the lentils in salted water until soft, about 35 minutes. / Fry the chopped onion in the oil, add the flour and the garlic for a minute, then thin it with cold water. / Stir it into the lentils with the mustard and the sour cream, and boil it once more. / Heat the frankfurters in hot water and serve them on top.
+= Főzd puhára a lencsét sós vízben, kb. 35 perc alatt. / Az apróra vágott hagymát pirítsd meg az olajon, tedd rá egy percre a lisztet és a fokhagymát, majd hígítsd fel hideg vízzel. / Keverd a lencséhez a mustárral és a tejföllel, és forrald össze. / Melegítsd meg a virslit forró vízben, és azzal tálald.
+# toltott-paprika|ld|75|Stuffed peppers in tomato sauce|Töltött paprika
+8|green peppers|zöldpaprika
+500 g|minced pork|darált sertéshús
+120 g|rice|rizs
+1|onions|vöröshagyma
+1|eggs|tojás
+1 l|tomato juice|paradicsomlé
+2 tbsp|sugar|cukor
+3 tbsp|flour|liszt
+3 tbsp|sunflower oil|napraforgóolaj
+800 g|potatoes|burgonya
+|salt|só
+= Half-cook the rice. Mix it with the meat, the finely chopped onion, the egg and salt. / Core the peppers and fill them loosely. / Fry the flour in the oil, add the tomato juice, the sugar and salt, and bring it to the boil. / Cook the peppers in the sauce for 45 minutes on low heat, and serve with boiled potatoes.
+= Főzd félpuhára a rizst. Keverd össze a hússal, az apróra vágott hagymával, a tojással és a sóval. / Csumázd ki a paprikákat, és lazán töltsd meg őket. / Pirítsd meg a lisztet az olajon, öntsd fel a paradicsomlével, add hozzá a cukrot és a sót, és forrald fel. / Főzd benne a paprikákat 45 percig kis lángon. Főtt burgonyával tálald.
+# chicken-rice-broccoli|ld|30|Chicken breast with rice and broccoli|Csirkemell rizzsel és brokkolival
+700 g|chicken breast|csirkemell
+300 g|rice|rizs
+900 g|broccoli|brokkoli
+3 tbsp|olive oil|olívaolaj
+2 cloves|garlic|fokhagyma
+1|lemons|citrom
+|salt|só
+= Cook the rice. / Steam the broccoli for 5 minutes, so it stays firm. / Salt the chicken and fry it in the oil for about 5 minutes on each side. / Fry the garlic for a moment, turn the broccoli in it and add lemon juice.
+= Főzd meg a rizst. / Párold a brokkolit 5 percig, hogy roppanós maradjon. / Sózd meg a csirkét, és süsd az olajon oldalanként kb. 5 percig. / Futtasd meg a fokhagymát, forgasd meg benne a brokkolit, és csepegtess rá citromlevet.
+# pork-mash|ld|45|Pork chops with mashed potatoes|Sertéskaraj krumplipürével
+700 g|pork loin|sertéskaraj
+1.2 kg|potatoes|burgonya
+2 dl|milk|tej
+50 g|butter|vaj
+3 tbsp|sunflower oil|napraforgóolaj
+3 cloves|garlic|fokhagyma
+1|cucumber|uborka
+|salt|só
+= Boil the peeled potatoes, then mash them with the warm milk, the butter and salt. / Beat the slices of pork a little, salt them and fry them in the oil for about 4 minutes on each side. / Fry the sliced garlic beside them for the last minute. / Serve with the sliced cucumber.
+= Főzd meg a hámozott burgonyát, majd törd össze a meleg tejjel, a vajjal és sóval. / Klopfold ki kissé a hússzeleteket, sózd meg, és süsd az olajon oldalanként kb. 4 percig. / Az utolsó percben pirítsd mellettük a szeletelt fokhagymát. / Szeletelt uborkával tálald.
+# pea-stew|ld|30|Pea stew with fried eggs|Zöldborsófőzelék tükörtojással
+900 g|frozen peas|fagyasztott zöldborsó
+8|eggs|tojás
+3 dl|milk|tej
+3 tbsp|flour|liszt
+4 tbsp|sunflower oil|napraforgóolaj
+1 tbsp|sugar|cukor
+8 slices|bread|kenyér
+|salt|só
+= Cook the peas with the sugar, salt and 2 tablespoons of the oil in a little water for 10 minutes. / Whisk the flour into the cold milk, pour it over the peas and stir until thick. / Fry the eggs in the rest of the oil. / Serve the stew with the eggs and bread.
+= A borsót a cukorral, sóval és 2 evőkanál olajjal párold kevés vízben 10 percig. / A lisztet keverd simára a hideg tejjel, öntsd a borsóra, és keverd, amíg besűrűsödik. / A maradék olajon süsd meg a tojásokat. / Tükörtojással és kenyérrel tálald.
+# greek-salad|ld|15|Greek salad with bread|Görög saláta kenyérrel
+400 g|feta|feta
+6|tomatoes|paradicsom
+2|cucumber|uborka
+2|green peppers|zöldpaprika
+1|red onions|lilahagyma
+4 tbsp|olive oil|olívaolaj
+8 slices|bread|kenyér
+|salt|só
+= Cut the vegetables into large pieces. / Dress them with the olive oil and a little salt. / Put the feta on top and serve with bread.
+= Vágd nagyobb darabokra a zöldségeket. / Locsold meg olívaolajjal, és sózd meg enyhén. / Tedd rá a fetát, és kenyérrel tálald.
+# carbonara|ld|25|Spaghetti with bacon and egg|Carbonara spagetti
+400 g|spaghetti|spagetti
+200 g|smoked bacon|füstölt szalonna
+4|eggs|tojás
+120 g|Trappista cheese|trappista sajt
+2 cloves|garlic|fokhagyma
+|black pepper|bors
+|salt|só
+= Fry the diced bacon until crisp, and add the garlic for the last minute. / Beat the eggs with the grated cheese and plenty of pepper. / Boil the spaghetti and keep a cup of the water. / Off the heat, mix the hot pasta with the bacon, the eggs and a little of the water until creamy.
+= Süsd ropogósra a felkockázott szalonnát, az utolsó percben tedd rá a fokhagymát. / Verd fel a tojást a reszelt sajttal és sok borssal. / Főzd ki a spagettit, és tegyél félre egy csésze főzővizet. / A tűzről levéve keverd össze a forró tésztát a szalonnával, a tojással és kevés főzővízzel, amíg krémes lesz.
+# mushroom-rice|ld|40|Creamy mushroom rice|Krémes gombás rizs
+350 g|rice|rizs
+700 g|mushrooms|gomba
+2|onions|vöröshagyma
+2 cloves|garlic|fokhagyma
+2 dl|cooking cream|főzőtejszín
+100 g|Trappista cheese|trappista sajt
+3 tbsp|sunflower oil|napraforgóolaj
+|salt|só
+= Fry the chopped onions in the oil, add the sliced mushrooms and fry until their water is gone. / Add the garlic and the rice, then twice as much hot water and salt. / Cook covered for 18 minutes on low heat. / Stir in the cream and the grated cheese.
+= Az apróra vágott hagymát párold meg az olajon, add hozzá a szeletelt gombát, és pirítsd, amíg elfő a leve. / Tedd bele a fokhagymát és a rizst, öntsd fel kétszeres mennyiségű forró vízzel, és sózd meg. / Fedő alatt, kis lángon főzd 18 percig. / Keverd bele a tejszínt és a reszelt sajtot.
+# roast-chicken|ld|70|Roast chicken legs with potatoes|Sült csirkecomb burgonyával
+1.4 kg|chicken legs|csirkecomb
+1 kg|potatoes|burgonya
+2|onions|vöröshagyma
+4 cloves|garlic|fokhagyma
+3 tbsp|sunflower oil|napraforgóolaj
+1 tbsp|ground paprika|pirospaprika
+|salt|só
+= Rub the chicken with the oil, the crushed garlic, the ground paprika and salt. / Put the potato wedges and the quartered onions into a tray with the chicken on top. / Bake covered at 200 °C for 40 minutes, then uncovered for 25 minutes until crisp.
+= Dörzsöld be a csirkét az olajjal, a zúzott fokhagymával, a pirospaprikával és sóval. / Tedd tepsibe a burgonyacikkeket és a negyedelt hagymát, a tetejére a csirkét. / Süsd lefedve 200 fokon 40 percig, majd fedő nélkül 25 percig, amíg ropogós lesz.
+# pumpkin-soup|ld|40|Pumpkin cream soup|Sütőtökkrémleves
+1.2 kg|pumpkin|sütőtök
+2|onions|vöröshagyma
+2 cloves|garlic|fokhagyma
+2 dl|cooking cream|főzőtejszín
+2 tbsp|sunflower oil|napraforgóolaj
+8 slices|bread|kenyér
+|salt|só
+= Fry the chopped onions in the oil, then add the garlic and the diced pumpkin. / Add 8 dl of water and salt, and cook for 20 minutes until soft. / Blend it smooth and stir in the cream. / Toast the bread and serve it with the soup.
+= Az apróra vágott hagymát párold meg az olajon, majd tedd rá a fokhagymát és a felkockázott sütőtököt. / Öntsd fel 8 dl vízzel, sózd meg, és főzd 20 perc alatt puhára. / Turmixold simára, és keverd bele a tejszínt. / Pirítós kenyérrel tálald.
+# turkey-stir-fry|ld|30|Turkey and vegetable stir-fry|Zöldséges pulykamell wokban
+600 g|turkey breast|pulykamell
+300 g|rice|rizs
+3|carrots|sárgarépa
+2|green peppers|zöldpaprika
+450 g|broccoli|brokkoli
+3 tbsp|sunflower oil|napraforgóolaj
+4 tbsp|soy sauce|szójaszósz
+2 cloves|garlic|fokhagyma
+= Cook the rice. / Fry the strips of turkey in very hot oil for 4 minutes and take them out. / Fry the thinly sliced carrots, the peppers and the broccoli for 5 minutes. / Put the meat back with the garlic and the soy sauce, and stir for a minute.
+= Főzd meg a rizst. / A csíkokra vágott pulykát nagyon forró olajon süsd 4 percig, majd vedd ki. / Pirítsd 5 percig a vékonyra szeletelt répát, a paprikát és a brokkolit. / Tedd vissza a húst a fokhagymával és a szójaszósszal, és kevergesd egy percig.
+# meatballs-tomato|ld|50|Meatballs in tomato sauce with pasta|Húsgombóc paradicsomszószban, tésztával
+500 g|minced pork|darált sertéshús
+1|eggs|tojás
+50 g|breadcrumbs|zsemlemorzsa
+1|onions|vöröshagyma
+3 cloves|garlic|fokhagyma
+800 g|tomatoes|paradicsom
+350 g|pasta|száraztészta
+2 tbsp|sunflower oil|napraforgóolaj
+1 tbsp|sugar|cukor
+|salt|só
+= Mix the meat, the egg, the breadcrumbs, half of the chopped onion and salt, and shape small balls. / Brown them in the oil and take them out. / Fry the rest of the onion with the garlic, add the chopped tomatoes, the sugar and salt, and cook for 10 minutes. / Put the meatballs back for 15 minutes and serve with boiled pasta.
+= Keverd össze a húst, a tojást, a zsemlemorzsát, a felaprított hagyma felét és a sót, és formázz kis gombócokat. / Pirítsd meg őket az olajon, majd vedd ki. / A maradék hagymát párold meg a fokhagymával, tedd rá a felvágott paradicsomot, a cukrot és a sót, és főzd 10 percig. / Tedd vissza a gombócokat 15 percre, és főtt tésztával tálald.
+# potato-stew|ld|40|Paprika potatoes with sausage|Paprikás krumpli kolbásszal
+1.4 kg|potatoes|burgonya
+200 g|sausage|kolbász
+2|onions|vöröshagyma
+2|green peppers|zöldpaprika
+1|tomatoes|paradicsom
+2 tbsp|sunflower oil|napraforgóolaj
+2 tbsp|ground paprika|pirospaprika
+|salt|só
+= Fry the chopped onions and the sliced sausage in the oil. / Take it off the heat and stir in the ground paprika. / Add the diced potatoes, the peppers, the tomato, salt and just enough water to cover them. / Cook for 25 minutes until the potatoes are soft.
+= Az apróra vágott hagymát és a karikázott kolbászt pirítsd meg az olajon. / Vedd le a tűzről, és keverd bele a pirospaprikát. / Tedd bele a felkockázott burgonyát, a paprikát, a paradicsomot és a sót, és önts rá annyi vizet, hogy éppen ellepje. / Főzd 25 percig, amíg a burgonya megpuhul.
+# banana|s|1|Banana|Banán
+4|bananas|banán
+= Peel it and eat it.
+= Hámozd meg, és már eheted is.
+# apple-peanuts|s|3|Apple with peanuts|Alma földimogyoróval
+4|apples|alma
+120 g|peanuts|földimogyoró
+= Slice the apples and serve them with the peanuts.
+= Szeleteld fel az almát, és tedd mellé a mogyorót.
+# turo-berries|s|5|Cottage cheese with blueberries|Áfonyás túró
+500 g|cottage cheese|túró
+150 g|natural yoghurt|natúr joghurt
+150 g|blueberries|áfonya
+2 tbsp|honey|méz
+= Mix the cottage cheese with the yoghurt and the honey. / Put the blueberries on top.
+= Keverd össze a túrót a joghurttal és a mézzel. / Tedd a tetejére az áfonyát.
+# kefir-orange|s|2|Kefir and an orange|Kefir naranccsal
+900 g|kefir|kefir
+4|oranges|narancs
+= Peel the oranges and serve them with the kefir.
+= Hámozd meg a narancsot, és kefirrel tálald.
+# carrot-dip|s|10|Carrot sticks with garlic yoghurt|Répahasáb fokhagymás joghurttal
+6|carrots|sárgarépa
+300 g|natural yoghurt|natúr joghurt
+1 clove|garlic|fokhagyma
+|salt|só
+= Cut the carrots into sticks. / Mix the yoghurt with the crushed garlic and salt.
+= Vágd hasábokra a répát. / Keverd el a joghurtot a zúzott fokhagymával és sóval.
+# pear-cheese|s|3|Pear and cheese|Körte sajttal
+4|pears|körte
+120 g|Trappista cheese|trappista sajt
+= Slice the pears and the cheese.
+= Szeleteld fel a körtét és a sajtot.

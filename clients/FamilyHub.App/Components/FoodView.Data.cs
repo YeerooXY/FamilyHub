@@ -25,7 +25,7 @@ public partial class FoodView
     private async Task Load()
     {
         var day = Day;
-        await Task.WhenAll(LoadDay(day), LoadFoods(), LoadTarget(), LoadRecipes());
+        await Task.WhenAll(LoadDay(day), LoadFoods(), LoadTarget(), LoadRecipes(), LoadPlan());
         if (tab == "month") await LoadMonth();
     }
 
@@ -64,7 +64,7 @@ public partial class FoodView
 
     private async Task LoadRecipes()
     {
-        if (await Read<GroceryModels.RecipesResponse>("/api/recipes", own: false) is not { } answer) return;
+        if (await Read<GroceryModels.RecipesResponse>("/api/recipes?lang=" + Lang, own: false) is not { } answer) return;
         Recipes = answer.Recipes;
         await InvokeAsync(StateHasChanged);
     }

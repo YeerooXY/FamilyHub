@@ -120,7 +120,7 @@ class RecipeTests(unittest.TestCase):
     def test_a_portion_is_worked_out_from_the_ingredients(self):
         made = counted(recipe("Paprikás csirke", 4, ("csirkecomb", "1 kg"), ("vöröshagyma", "2"), ("tejföl", "2 dl"), ("liszt", "1 ek"), ("víz", "1 l"), ("só", "")))
         self.assertEqual((made["unit"], made["amount"], made["place"], made["icon"], made["rough"]), ("portion", 1, "home", "plate", True))
-        self.assertAlmostEqual(made["values"]["kcal"], 650, delta=60)
+        self.assertAlmostEqual(made["values"]["kcal"], 455, delta=40)  # a third of a chicken leg is bone
         self.assertGreater(counted(recipe("Lecsó", 4, ("zöldpaprika", "1 kg"), ("paradicsom", "500 g"), ("olaj", "2 ek")))["plants"], 90)
         self.assertEqual(counted(recipe("Bableves", 2, ("burgonya", "300 g")))["icon"], "soup")
 

@@ -14,16 +14,17 @@ KEYWORDS = {
                "potato krumpli burgonya onion hagyma garlic fokhagyma carrot repa sargarepa celery zeller pepper paprika cucumber uborka "
                "lettuce salata spinach spenot cabbage kaposzta broccoli brokkoli cauliflower karfiol zucchini cukkini squash tok pumpkin "
                "mushroom gomba bean bab pea borso corn kukorica leek poreehagyma radish retek herb parsley petrezselyem dill kapor basil "
-               "bazsalikom ginger gyomber fruit gyumolcs vegetable zoldseg",
+               "bazsalikom ginger gyomber fruit gyumolcs vegetable zoldseg sweetcorn voroshagyma lilahagyma zoldpaprika jegsalata sutotok",
     "meat": "chicken csirke turkey pulyka beef marha pork sertes diszno ham sonka bacon szalonna sausage kolbasz virsli salami szalami "
-            "mince darált daralt hus meat fish hal salmon lazac tuna tonhal shrimp garnela steak",
-    "dairy": "milk tej butter vaj cheese sajt trappista mozzarella parmesan feta yogurt yoghurt joghurt kefir cream tejszin tejfol "
+            "mince darált daralt hus meat fish hal salmon lazac tuna tonhal shrimp garnela steak frankfurter catfish harcsa",
+    "dairy": "eggs fozotejszin milk tej butter vaj cheese sajt trappista mozzarella parmesan feta yogurt yoghurt joghurt kefir cream tejszin tejfol "
              "turo cottage egg tojas margarin",
     "bakery": "bread kenyer roll zsemle kifli bagel baguette bun pogacsa croissant kalacs cake torta sutemeny muffin tortilla pita",
     "pantry": "rice rizs pasta teszta spaghetti spagetti flour liszt sugar cukor salt so oil olaj vinegar ecet honey mez jam lekvar "
               "cereal muzli zabpehely oat cracker keksz chocolate csoki csokolade coffee kave tea spice fuszer sauce szosz ketchup "
               "mustard mustar mayo majonez canned konzerv lentil lencse chickpea csicseriborso nut dio mogyoro yeast eleszto "
-              "baking soda szodabikarbona cocoa kakao",
+              "baking soda szodabikarbona cocoa kakao oats peanut foldimogyoro cinnamon fahej curry chilli chili orolt pirospaprika ground_paprika black_pepper bors "
+              "napraforgoolaj olivaolaj szarazteszta szojaszosz tinned tomato_juice paradicsomle tonhalkonzerv breadcrumb zsemlemorzsa",
     "frozen": "frozen fagyasztott ice_cream jegkrem fagyi pizza",
     "drinks": "water viz asvanyviz juice gyumolcsle almale narancsle soda uditő udito cola beer sor wine bor szorp syrup",
     "household": "toilet wc papir tissue zsebkendo napkin szalveta soap szappan shampoo sampon detergent mososzer mosogato "
@@ -110,4 +111,6 @@ def scale_amount(text, factor):
     if not unit:
         # Whole things (eggs, onions) round up to halves at least, never to zero.
         value = max(0.5, round(value * 2) / 2)
+    elif unit in ("g", "ml") and value >= 10:
+        value = round(value)  # 533 g, not 533.33 g
     return format_amount(value, unit)

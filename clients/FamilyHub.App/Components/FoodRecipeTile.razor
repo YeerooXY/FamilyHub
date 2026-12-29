@@ -1,0 +1,34 @@
+@using static FamilyHub.App.Components.FoodModels
+@* A dish from the family's recipes to pick. Its values are worked out the first time it is eaten; from then on it is an ordinary food. *@
+
+@if (Made is { } food) { <FoodPickTile Host="Host" Food="food" /> }
+else
+{
+    <li class="food-pick"><button id="food-recipe-@Id" type="button" class="food-tile" aria-busy="@(working ? "true" : null)" @onclick="Cook">
+        <GroceryPicture Class="food-photo" Small="true" Digest="@Picture" Title="@Title" /><span class="food-name">@Title</span>
+        @if (working) { <span class="fh-spinner" aria-hidden="true"></span> }
+    </button></li>
+}
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Picture { get; set; }
+
+    private bool working;
+
+    private Food? Made => (Host.Foods ?? []).FirstOrDefault(food => food.Recipe == Id);
+
+    private async Task Cook()
+    {
+        if (working) return;
+        working = true;
+        var food = await Host.OfRecipe(Id);
+        working = false;
+        if (food is null) return;
+        Host.PickFood(food);
+        await Task.Yield();
+        await Host.Focus($"food-pick-{food.Id}"); // the tile became an ordinary food
+    }
+}

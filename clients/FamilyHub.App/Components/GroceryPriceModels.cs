@@ -23,13 +23,6 @@ public static class GroceryPriceModels
     // A recipe's prices also say what a portion costs. Whole is false when an ingredient has no price.
     public sealed record PortionPrice(int Cost, bool Whole);
     public sealed record PortionsResponse(Dictionary<string, PortionPrice> Prices);
-    public sealed record WeekRow(string Id, string Name, string Amount);
-    public sealed record WeekPrices(
-        WeekRow[] Rows, long Revision, Shop[] Shops, bool Fetching, bool Failed, long? Updated,
-        Dictionary<string, Dictionary<string, Offer>> Items, ShopTotal[] Totals, Pair? Pair)
-    {
-        public PricesResponse Prices => new(Revision, Shops, Fetching, Failed, Updated, Items, Totals, Pair);
-    }
 
     public sealed record ShopsResponse(Shop[] Chosen, Shop[]? Found);
 

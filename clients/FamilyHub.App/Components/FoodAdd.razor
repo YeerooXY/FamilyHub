@@ -29,6 +29,11 @@ else if (Host.Note.Trim().Length > 1)
 }
 else
 {
+    @if (Host.Plan?.Meals.Where(meal => meal.Day == Host.Day && meal.Meal == Host.Meal).ToArray() is { Length: > 0 } planned)
+    {
+        <h3 class="gro-heading">@L["Planned"]</h3>
+        <ul class="food-grid">@foreach (var meal in planned) { <FoodRecipeTile @key="meal.Id" Host="Host" Id="@meal.Recipe" Title="@meal.Title" Picture="@meal.Picture" /> }</ul>
+    }
     @if (Usual(foods) is { Length: > 0 } usual)
     {
         <h3 class="gro-heading">@L["Often"]</h3>

@@ -1,0 +1,53 @@
+@using static FamilyHub.App.Components.FoodPlanModels
+@using static FamilyHub.App.Components.GroceryModels
+@* Every recipe of the family for a meal of the plan, those that suit it first. *@
+
+<FoodTitle Host="Host" Id="food-pick-title" Text="@Title" />
+<div class="gro-add gro-find">
+    <label class="sr" for="food-dish-find">@L["Find a recipe"]</label>
+    <input id="food-dish-find" @bind="words" @bind:event="oninput" placeholder="@L["Find a recipe"].Value" maxlength="100" autocomplete="off" enterkeyhint="search" />
+</div>
+@if (Found.Length == 0)
+{
+    <p class="gro-empty" role="status">@L["No recipe with this name."]</p>
+}
+else
+{
+    <ul class="food-grid" aria-label="@L["Recipes"].Value">
+        @foreach (var recipe in Found)
+        {
+            <li @key="recipe.Id" class="food-pick"><button id="food-take-@recipe.Id" type="button" class="food-tile" aria-busy="@(taking == recipe.Id ? "true" : null)" @onclick="() => Take(recipe)">
+                <GroceryPicture Class="food-photo" Small="true" Digest="@recipe.Picture" Title="@recipe.Title" /><span class="food-name">@recipe.Title</span>
+                @if (taking == recipe.Id) { <span class="fh-spinner" aria-hidden="true"></span> }
+            </button></li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public DateOnly Day { get; set; }
+    [Parameter, EditorRequired] public string Meal { get; set; } = "";
+    // The dish that makes way; without it the new one is added to the meal.
+    [Parameter] public PlanMeal? Instead { get; set; }
+
+    private string words = "";
+    private string? taking;
+
+    private Recipe[] Found => Matching(Host.Recipes, words).OrderBy(recipe => (recipe.Meals ?? ["lunch", "dinner"]).Contains(Meal) ? 0 : 1).ToArray();
+
+    private string Title => L["{0}, {1}", FoodView.Upper(Day.ToString("dddd", FoodModels.Culture)), L[MealLabel(Meal)].Value.ToLower(FoodModels.Culture)].Value;
+
+    private async Task Take(Recipe recipe)
+    {
+        if (taking is not null) return;
+        taking = recipe.Id;
+        var before = Host.Plan?.Meals.Select(meal => meal.Id).ToHashSet() ?? [];
+        var done = Instead is { } old ? await Host.ChangeMeal(old.Id, new { recipe = recipe.Id }) : await Host.AddMeal(Day, Meal, recipe.Id, Host.Plan?.Settings.People ?? recipe.Portions);
+        taking = null;
+        if (!done) return;
+        var id = Instead?.Id ?? Host.Plan?.Meals.FirstOrDefault(meal => !before.Contains(meal.Id) && meal.Day == Day && meal.Meal == Meal)?.Id;
+        await Host.Back($"food-dish-{id}");
+        Host.Announce(L["{0} planned", recipe.Title].Value);
+    }
+}

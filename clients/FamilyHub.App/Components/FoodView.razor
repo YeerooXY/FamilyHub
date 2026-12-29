@@ -10,6 +10,9 @@
     <button id="food-tab-day" type="button" aria-pressed="@(tab == "day" ? "true" : "false")" @onclick='() => Show("day")'>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 11h14M9 3v4M15 3v4" /></svg><span>@L["Day"]</span>
     </button>
+    <button id="food-tab-week" type="button" aria-pressed="@(tab == "week" ? "true" : "false")" @onclick='() => Show("week")'>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg><span>@L["Week"]</span>
+    </button>
     <button id="food-tab-month" type="button" aria-pressed="@(tab == "month" ? "true" : "false")" @onclick='() => Show("month")'>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5" /></svg><span>@L["Month"]</span>
     </button>
@@ -24,6 +27,11 @@
             {
                 case "day": <FoodDay Host="this" /> break;
                 case "month": <FoodMonth Host="this" /> break;
+                case "week": <FoodWeek Host="this" /> break;
+                case "fill": <FoodFill Host="this" /> break;
+                case "needs": <FoodNeeds Host="this" /> break;
+                case "dish": <FoodDish Host="this" Id="@Shown.Id" /> break;
+                case "dish-pick": <FoodDishPick Host="this" Day="PlanDay" Meal="@Shown.Id" Instead="Shown.Dish" /> break;
                 case "nutrients": <FoodNutrients Host="this" /> break;
                 case "add": <FoodAdd Host="this" /> break;
                 case "place": <FoodPlace Host="this" Id="@Shown.Id" /> break;
@@ -35,12 +43,13 @@
 
 @code {
     // One page of a section. Opener is the control it was opened from, which gets the focus back.
-    public sealed record Page(string Kind, string Id = "", string Opener = "", Food? Food = null);
+    public sealed record Page(string Kind, string Id = "", string Opener = "", Food? Food = null, FoodPlanModels.PlanMeal? Dish = null);
 
     [Parameter] public EventCallback OpenFitness { get; set; }
+    [Parameter] public EventCallback OpenGroceries { get; set; }
 
     private readonly CancellationTokenSource lifetime = new();
-    private readonly Dictionary<string, List<Page>> sections = new() { ["day"] = [new("day")], ["month"] = [new("month")] };
+    private readonly Dictionary<string, List<Page>> sections = new() { ["day"] = [new("day")], ["week"] = [new("week")], ["month"] = [new("month")] };
     private IJSObjectReference? module;
     private Task<IJSObjectReference>? opening;
     private string tab = "day";
@@ -65,13 +74,17 @@
         try
         {
             while (await timer.WaitForNextTickAsync(lifetime.Token))
+            {
+                await InvokeAsync(RefreshPlan);
                 if (Today != lastToday) await InvokeAsync(async () =>
                 {
                     var follow = Day == lastToday && Shown.Kind == "day";
                     lastToday = Today;
                     if (follow) await GoTo(Today);
+                    await LoadPlan(); // its seven days start with today
                     StateHasChanged();
                 });
+            }
         }
         catch (OperationCanceledException) { }
     }
@@ -95,11 +108,13 @@
             if (pages.Count > 1) pages.RemoveRange(1, pages.Count - 1);
             else if (next == "day" && Day != Today) await GoTo(Today);
             else if (next == "month") await ShowMonth(Today);
+            else if (next == "week") await ChoosePlanDay(Today);
         }
         else
         {
             await Script("leave", Place);
             if (next == "month") await ShowMonth(Day);
+            if (next == "week") _ = LoadPlan();
         }
         tab = next;
         await Arrive($"food-tab-{next}", back: true);
@@ -111,6 +126,21 @@
         sections[tab].Add(page);
         error = null;
         await Arrive(focus, back: false);
+    }
+
+    public Task OpenDish(string id) => Open(new("dish", id, $"food-dish-{id}"), "food-dish-name");
+
+    public Task OpenDishPick(DateOnly day, string meal, string opener, FoodPlanModels.PlanMeal? instead = null)
+    {
+        PlanDay = day;
+        return Open(new("dish-pick", meal, opener, Dish: instead), "food-pick-title");
+    }
+
+    // Groceries opens on its list.
+    public Task OpenShoppingList()
+    {
+        GroceriesView.OpenOnList = true;
+        return OpenGroceries.InvokeAsync();
     }
 
     public async Task Back(string? focus = null)
@@ -148,7 +178,7 @@
 
     public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
     {
-        "day" => DayName(Day), "month" => L["Month"].Value, "add" => L[AddTo(Meal)].Value, "place" => L[PlaceLabel(before.Id)].Value, "check" => L["Is this right?"].Value, _ => L["Back"].Value
+        "day" => DayName(Day), "month" => L["Month"].Value, "week" => L["Week"].Value, "add" => L[AddTo(Meal)].Value, "place" => L[PlaceLabel(before.Id)].Value, "check" => L["Is this right?"].Value, _ => L["Back"].Value
     } : "";
 
     public static string DayName(DateOnly day) => Upper(day.ToString("dddd", FoodModels.Culture));
@@ -179,7 +209,7 @@
             if (failure is not null) error = null;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
-            return await api.RequestJsonAsync<T>(method, "/api/food" + path, data, timeout.Token);
+            return await api.RequestJsonAsync<T>(method, path.StartsWith("/api/", StringComparison.Ordinal) ? path : "/api/food" + path, data, timeout.Token);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)
         {

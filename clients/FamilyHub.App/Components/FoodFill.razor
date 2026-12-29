@@ -1,0 +1,86 @@
+@using static FamilyHub.App.Components.FoodPlanModels
+@* What the app should fill the week with. It keeps what someone chose by hand and what is on the shopping list already. *@
+
+<FoodTitle Host="Host" Id="food-fill-title" Text="@L["Fill the week"].Value" />
+<div class="food-fill">
+    <h3 class="gro-heading" id="food-fill-meals">@L["Meals"]</h3>
+    <div class="food-choices food-fill-meals" role="group" aria-labelledby="food-fill-meals">
+        @foreach (var (id, label) in PlanMeals) { <button id="food-fill-@id" type="button" aria-pressed="@Pressed(meals.Contains(id))" @onclick="() => Toggle(meals, id)">@L[label]</button> }
+    </div>
+    <div class="food-line"><b id="food-fill-people">@L["People"]</b>
+        <div class="gro-stepper" role="group" aria-labelledby="food-fill-people">
+            <button id="food-people-less" type="button" aria-label="@L["Fewer people"].Value" aria-disabled="@(people <= 1 ? "true" : null)" @onclick="() => people = Math.Max(1, people - 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+            <span aria-live="polite">@people</span>
+            <button id="food-people-more" type="button" aria-label="@L["More people"].Value" aria-disabled="@(people >= 20 ? "true" : null)" @onclick="() => people = Math.Min(20, people + 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        </div></div>
+    <h3 class="gro-heading" id="food-fill-goal">@L["What matters most"]</h3>
+    <div class="food-choices food-moves" role="group" aria-labelledby="food-fill-goal">
+        @foreach (var (id, label) in Goals) { <button id="food-goal-@id" type="button" aria-pressed="@Pressed(goal == id)" @onclick="() => goal = id">@L[label]</button> }
+    </div>
+    @if (meals.Contains("dinner") && meals.Contains("lunch"))
+    {
+        <label class="gro-card-switch food-line"><b>@L["Dinner again for lunch"]</b><input id="food-again" type="checkbox" role="switch" @bind="again" /></label>
+    }
+    <h3 class="gro-heading" id="food-fill-out">@L["Leave out"]</h3>
+    <div class="food-choices food-fill-out" role="group" aria-labelledby="food-fill-out">
+        @foreach (var (id, label) in Kinds) { <button id="food-out-@id" type="button" aria-pressed="@Pressed(leaveOut.Contains(id))" @onclick="() => Toggle(leaveOut, id)">@L[label]</button> }
+        @foreach (var (word, place) in words.Select((word, place) => (word, place))) { <button @key="word" id="food-out-word-@place" type="button" aria-pressed="@Pressed(leaveOut.Contains(word))" @onclick="() => Toggle(leaveOut, word)">@word</button> }
+    </div>
+    <form class="gro-add food-out-add" @onsubmit="AddWord" @onsubmit:preventDefault>
+        <label class="sr" for="food-out-word">@L["Another food to leave out"]</label>
+        <input id="food-out-word" @bind="typed" @bind:event="oninput" placeholder="@L["Another food"].Value" maxlength="30" autocomplete="off" enterkeyhint="done" />
+        <button id="food-out-put" type="submit" aria-label="@L["Leave out this food"].Value"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+    </form>
+    <div class="gro-save">
+        @if (problem is not null) { <p class="gro-problem" role="alert">@L[problem]</p> }
+        <button id="food-fill-start" type="button" class="gro-primary gro-wide" aria-disabled="@(Host.Filling ? "true" : null)" @onclick="Fill">@if (Host.Filling) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Fill 7 days"]</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private List<string> meals = [], leaveOut = [], words = [];
+    private int people = 4;
+    private string goal = "variety", typed = "";
+    private bool again = true;
+    private string? problem;
+
+    protected override void OnInitialized()
+    {
+        if (Host.Plan?.Settings is not { } kept) return;
+        (meals, people, goal, again, leaveOut) = ([.. kept.Meals], kept.People, kept.Goal, kept.Again, [.. kept.LeaveOut]);
+        words = leaveOut.Where(word => Kinds.All(kind => kind.Id != word)).ToList();
+    }
+
+    private static string Pressed(bool on) => on ? "true" : "false";
+
+    private void Toggle(List<string> chosen, string id)
+    {
+        problem = null;
+        if (!chosen.Remove(id)) chosen.Add(id);
+    }
+
+    private async Task AddWord()
+    {
+        var word = string.Join(' ', typed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        typed = "";
+        if (word.Length < 2) return;
+        // "Fish" typed out is the choice above.
+        var known = Kinds.FirstOrDefault(kind => string.Equals(L[kind.Label].Value, word, StringComparison.CurrentCultureIgnoreCase)).Id
+            ?? words.Find(other => string.Equals(other, word, StringComparison.CurrentCultureIgnoreCase));
+        if (known is null) { words.Add(word); known = word; }
+        if (!leaveOut.Contains(known)) leaveOut.Add(known);
+        await Host.Focus("food-out-word");
+    }
+
+    private async Task Fill()
+    {
+        if (typed.Trim().Length > 1) await AddWord();
+        if (meals.Count == 0) { problem = "Choose at least one meal."; return; }
+        if (leaveOut.Count > 20) { problem = "Leave out at most 20 foods."; return; }
+        if (!await Host.Fill(new(meals.ToArray(), people, goal, again, leaveOut.ToArray()))) return;
+        await Host.Back("food-week-title");
+        Host.Announce(L["The week is filled"].Value);
+    }
+}

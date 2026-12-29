@@ -1,9 +1,9 @@
-/* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the shopping list by aisle, the recipe book and the week's dinners.
+/* Groceries (17 and 24 Dec 2026, docs/plans/groceries): the shopping list by aisle and the recipe book.
    One column of at most 1040 px for all of it, so the sections never move; rectangular controls with the shared radii.
    Focus grows and glows; no outline boxes (lesson, 8 Dec 2026). */
 .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) { --gro-gutter:var(--fh-space-5); --gro-ground:var(--fh-surface); --gro-card:var(--fh-raised); }
 /* White takes the place of the theme's accent on every page and in every window of Groceries (owner, 27 Dec 2026). */
-:where(.workspace[data-app-view="Groceries"]) :is(.gro-tabs, .gro-page, .gro-sheet, #gro-dinner-sheet), body:has(.workspace[data-app-view="Groceries"]) #grocery-ask {
+:where(.workspace[data-app-view="Groceries"]) :is(.gro-tabs, .gro-page, .gro-sheet), body:has(.workspace[data-app-view="Groceries"]) #grocery-ask {
     --accent:var(--fh-groceries); --on-accent:var(--fh-on-groceries); --accent-blue:var(--fh-groceries); --focus:var(--fh-groceries);
     --fh-accent:var(--fh-groceries); --fh-on-accent:var(--fh-on-groceries); --fh-focus:var(--fh-groceries); }
 .workspace:is([data-app-view="Groceries"], [data-app-view="Food"]) > main { padding:0; scroll-padding-block:var(--fh-space-7); }
@@ -18,10 +18,8 @@
 
 .gro-page :is(button, input, textarea) { transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), background-color var(--fh-medium) var(--fh-ease); }
 /* A button with a shape grows and glows; a row or a button of plain text takes a tint, also under the pointer. */
-.gro-page :is(button, a):focus-visible, .gro-sheet button:focus-visible, #gro-dinner-sheet button:focus-visible { outline:none; scale:1.04; box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
+.gro-page :is(button, a):focus-visible, .gro-sheet button:focus-visible { outline:none; scale:1.04; box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 60%, transparent); }
 .workspace > main .gro-page.gro-page :is(.gro-place, .gro-quiet, .gro-name, .gro-check, .gro-source, .gro-plan-open, .gro-pick):focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 18%, transparent); }
-/* A sheet cuts its long title, and a glow with it, into a box. */
-#gro-dinner-sheet #gro-dinner-title:focus-visible { outline:none; background:none; box-shadow:none; scale:none; }
 .gro-page :is(input, textarea):focus-visible, .gro-sheet :is(input, textarea):focus-visible { outline:none; border-color:var(--fh-accent); }
 
 /* Sections: above the page; on phones the middle of the bottom row. */
@@ -29,7 +27,7 @@
 .gro-tabs button { display:flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-control-sm); padding:0 var(--fh-space-4); border:0; border-radius:var(--fh-radius-md); background:transparent;
     color:var(--fh-muted); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-tabs button[aria-pressed="true"] { background:var(--fh-raised-2); color:var(--fh-ink); }
-.gro-tabs svg, .gro-add svg, .gro-check svg, .gro-stepper svg, .gro-back svg, .gro-slot svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.gro-tabs svg, .gro-add svg, .gro-check svg, .gro-stepper svg, .gro-back svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 @media (hover:hover) { .gro-tabs button:hover:not([aria-pressed="true"]) { color:var(--fh-ink); } }
 
 /* The list and the week: rows, and on wide windows the total beside them, in view while the rows scroll. */
@@ -162,7 +160,7 @@
 .gro-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:var(--fh-space-5) var(--fh-space-4); margin:var(--fh-space-1) 0 0; padding:0; list-style:none; }
 .gro-card { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:2px; width:100%; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; text-align:left; }
 .gro-card .gro-picture { margin-bottom:var(--fh-space-2); transition:scale var(--fh-medium) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease); }
-.gro-card b, .gro-dinner b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.3; overflow-wrap:anywhere; }
+.gro-card b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.3; overflow-wrap:anywhere; }
 .gro-card > span:last-child { color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
 .gro-card > .gro-unsaved { color:var(--fh-accent); }
 .gro-page .gro-card:hover { background:none; }
@@ -235,26 +233,6 @@
 /* A message ("3 items added") rises above Save instead of covering it. */
 body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(--fh-space-5)); }
 .gro-save::before { content:""; position:absolute; inset:auto 0 100%; height:var(--fh-space-5); background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
-
-/* The week: the day, then its dishes. */
-.gro-days { margin:0; padding:0; list-style:none; gap:0; }
-.gro-day { display:flex; gap:var(--fh-space-3); border-bottom:1px solid var(--fh-line); }
-.gro-day:last-child { border-bottom:0; }
-.gro-day-name { flex:none; display:grid; align-items:center; width:42px; height:74px; color:var(--fh-muted); font-size:var(--fh-text-sm); }
-.gro-day[data-today] .gro-day-name { color:var(--fh-accent); font-weight:var(--fh-weight-medium); }
-.gro-dishes { flex:1; min-width:0; }
-.gro-dinner { display:flex; align-items:center; gap:var(--fh-space-3); width:100%; min-height:74px; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-md); text-align:left; }
-.gro-dinner .gro-picture { flex:none; width:74px; height:56px; aspect-ratio:auto; font-size:var(--fh-text-xl); }
-.gro-dinner[data-free] { color:var(--fh-muted); }
-.gro-dinner .gro-slot { box-sizing:border-box; border:2px dashed var(--fh-line); background:none; color:var(--fh-muted); }
-.gro-page .gro-dinner:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
-.gro-page .gro-dinner:focus-visible { scale:1.01; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 16%, transparent); }
-.gro-dinner-sheet { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); }
-.gro-dinner-sheet .gro-stepper { justify-self:center; margin-block:var(--fh-space-2); }
-.gro-dinner-sheet .gro-stepper button, .gro-dinner-sheet .gro-back:hover { background:var(--fh-raised-2); }
-.gro-dinner-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:var(--fh-space-2); }
-.gro-dinner-actions .gro-back { justify-self:stretch; justify-content:center; padding:0 var(--fh-space-3); background:var(--fh-raised-2); }
-.gro-dinner-actions .gro-back { white-space:normal; }
 
 @media (min-width:980px) {
     .gro-dish { grid-template:"head buy" auto "more buy" 1fr / 430px minmax(0, 1fr); column-gap:44px; }

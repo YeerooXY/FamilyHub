@@ -5,7 +5,7 @@ using FamilyHub.App.Components;
 namespace MusicPopupHost;
 
 // The recipe book for tests/groceries.cjs and tests/recipes.cjs (24 Dec 2026): recipes, reading one from a link, pictures,
-// what a portion costs, what is at home and the week, with the same answers as music_web/recipe_routes.py.
+// what a portion costs and what is at home, with the same answers as music_web/recipe_routes.py.
 public static partial class GroceriesFixture
 {
     static readonly List<JsonObject> Recipes = [];
@@ -37,13 +37,12 @@ public static partial class GroceriesFixture
             Recipe("Rakott krumpli", 5, "", '9', "", ("Potatoes", "1.5 kg", ""), ("Eggs", "6", ""), ("Sour cream", "400 g", ""), ("Smoked sausage", "300 g", "")),
             Recipe("Nagymama vasárnapi töltött káposztája füstölt tarjával és házi kenyérrel", 1, "", ' ', "", ("Sauerkraut", "1 kg", ""))]);
         Home.Add("flour");
-        foreach (var (day, title) in new[] { (0, "Paprikás csirke"), (1, "Rakott krumpli"), (3, "Gulyásleves"), (3, "Palacsinta") })
-            Dinners.Add(Dinner(DateOnly.FromDateTime(DateTime.Now).AddDays(day).ToString("O"), Recipes.First(recipe => (string)recipe["title"]! == title), null));
+        PlanFixture();
     }
 
-    static JsonObject Dinner(string day, JsonObject recipe, int? portions) => new()
+    static JsonObject Dinner(string day, string meal, JsonObject recipe, int? portions, bool auto = false) => new()
     {
-        ["id"] = Id(), ["day"] = day, ["recipe"] = (string)recipe["id"]!, ["portions"] = portions ?? (int)recipe["portions"]!, ["added"] = 0, ["planned_by"] = "fixture"
+        ["id"] = Id(), ["day"] = day, ["meal"] = meal, ["recipe"] = (string)recipe["id"]!, ["portions"] = portions ?? (int)recipe["portions"]!, ["added"] = 0, ["auto"] = auto
     };
 
     static JsonObject Sent(JsonObject recipe)
@@ -69,15 +68,6 @@ public static partial class GroceriesFixture
     {
         var costs = Rows(recipe).Select(CostsOf).ToArray();
         return new { cost = costs.Where(cost => cost.Count > 0).Sum(cost => cost.Values.Min()) / (int)recipe["portions"]!, whole = costs.All(cost => cost.Count > 0) };
-    }
-
-    static (JsonObject[] Rows, int ToAdd) Week(string from)
-    {
-        var until = DateOnly.Parse(from).AddDays(7).ToString("O");
-        var names = Dinners.Where(dinner => string.CompareOrdinal((string)dinner["day"], from) >= 0 && string.CompareOrdinal((string)dinner["day"], until) < 0)
-            .SelectMany(dinner => Recipes.First(recipe => (string)recipe["id"]! == (string)dinner["recipe"]!)["ingredients"]!.AsArray().Select(entry => (Name: (string)entry!["name"]!, Amount: (string)entry["amount"]!, New: (int)dinner["added"]! == 0)))
-            .Where(entry => !Home.Contains(GroceryModels.Fold(entry.Name))).GroupBy(entry => entry.Name).ToArray();
-        return (names.Select((group, index) => new JsonObject { ["id"] = index.ToString(), ["name"] = group.Key, ["amount"] = group.First().Amount, ["done"] = false }).ToArray(), names.Count(group => group.Any(entry => entry.New)));
     }
 
     static async Task<HttpResponseMessage?> ReadReply(HttpRequestMessage request, string path, JsonObject? body, CancellationToken token)
@@ -134,40 +124,6 @@ public static partial class GroceriesFixture
         {
             var name = GroceryModels.Fold((string)body!["name"]!);
             if ((bool)body["home"]!) Home.Add(name); else Home.Remove(name);
-            return Json(new { ok = true });
-        }
-        if (path == "/api/recipes/week" && method == HttpMethod.Get)
-        {
-            var from = query["from"]!;
-            return Json(new { from, days = 7, dinners = Dinners.Where(dinner => string.CompareOrdinal((string)dinner["day"], from) >= 0).Select(dinner => dinner.DeepClone()).ToArray(), to_add = Week(from).ToAdd });
-        }
-        if (path == "/api/recipes/week")
-        {
-            var planned = Dinner((string)body!["day"]!, Recipes.First(recipe => (string)recipe["id"]! == (string)body["recipe"]!), (int)body["portions"]!);
-            Dinners.Add(planned);
-            return Json(new { id = (string)planned["id"]! }, HttpStatusCode.Created);
-        }
-        if (path == "/api/recipes/week/prices")
-        {
-            var rows = Week(query["from"]!).Rows;
-            var answer = Priced(rows);
-            answer["rows"] = new JsonArray(rows.Select(row => (JsonNode)new JsonObject { ["id"] = (string)row["id"]!, ["name"] = (string)row["name"]!, ["amount"] = (string)row["amount"]! }).ToArray());
-            return Json(answer);
-        }
-        if (path == "/api/recipes/week/add")
-        {
-            var (rows, added) = Week(query["from"]!);
-            foreach (var row in rows) Add((string)row["name"]!, (string)row["amount"]!, "fixture");
-            foreach (var dinner in Dinners) dinner["added"] = dinner["portions"]!.DeepClone();
-            return Json(new { revision = ++revision, added });
-        }
-        if (path.StartsWith("/api/recipes/week/", StringComparison.Ordinal))
-        {
-            var dinner = Dinners.FirstOrDefault(entry => (string)entry["id"]! == path[18..]);
-            if (dinner is null) return Json(new { error = "This dinner is no longer in the plan." }, HttpStatusCode.NotFound);
-            if (method == HttpMethod.Delete) Dinners.Remove(dinner);
-            else foreach (var (key, value) in body!) dinner[key] = value?.DeepClone();
-            dinner["added"] = 0;
             return Json(new { ok = true });
         }
         var recipe = Recipes.FirstOrDefault(entry => (string)entry["id"]! == path.Split('/')[3]);

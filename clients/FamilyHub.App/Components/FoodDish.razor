@@ -1,0 +1,46 @@
+@using static FamilyHub.App.Components.FoodPlanModels
+@using static FamilyHub.App.Components.GroceryModels
+@* A planned dish to cook: the amounts for the people at the table, and for tomorrow's lunch when it is this dinner again. *@
+
+@if (Meal is not { } meal || Recipe is not { } recipe)
+{
+    <FoodTitle Host="Host" Id="food-dish-name" Text="@L["This recipe was deleted."].Value" />
+}
+else
+{
+    var steps = Steps(recipe.Notes);
+    <FoodTitle Host="Host" Id="food-dish-name" Text="@recipe.Title" />
+    <div class="food-cook">
+        <div class="food-cook-side">
+            <GroceryPicture Class="food-photo" Digest="@recipe.Picture" Title="@recipe.Title" />
+            <p class="food-cook-line"><b>@L[Portions == 1 ? "{0} portion" : "{0} portions", Portions]</b>@if (recipe.Minutes is > 0 and var minutes) { <span>@L["{0} minutes", minutes]</span> }
+                @if (Again is { } lunch) { <span>@L["{0} of them for lunch on {1}", lunch.Portions, lunch.Day.ToString("dddd", FoodModels.Culture)]</span> }</p>
+        </div>
+        <div>
+            <h3 class="gro-heading">@L["Ingredients"]</h3>
+            <ul class="gro-items">
+                @foreach (var (entry, place) in recipe.Ingredients.Select((entry, place) => (entry, place)))
+                {
+                    <li @key="place" class="gro-item food-need"><span class="gro-lines"><b class="gro-name-text">@FoodView.Upper(entry.Name)</b>@if (entry.Note is { Length: > 0 }) { <span class="gro-shop">@entry.Note</span> }</span><span class="gro-amount">@ScaleAmount(entry.Amount, (double)Portions / recipe.Portions)</span></li>
+                }
+            </ul>
+        </div>
+        @if (steps.Length > 0)
+        {
+            <div class="food-cook-steps"><h3 class="gro-heading">@L["Method"]</h3>
+                @if (steps.Length == 1) { <p class="gro-notes">@steps[0]</p> } else { <ol class="gro-notes gro-steps">@foreach (var step in steps) { <li>@step</li> }</ol> }</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    // A lunch that is the dinner before it is cooked with that dinner.
+    private PlanMeal? Meal => Host.Plan?.Meals.FirstOrDefault(meal => meal.Id == Id) is { } meal
+        ? meal.Cooked is { } day ? Host.Plan.Meals.FirstOrDefault(other => other.Day == day && other.Meal == "dinner" && other.Recipe == meal.Recipe) ?? meal : meal : null;
+    private PlanMeal? Again => Meal is { } meal ? Host.Leftover(meal) : null;
+    private int Portions => (Meal?.Portions ?? 0) + (Again?.Portions ?? 0);
+    private Recipe? Recipe => Host.Recipes.FirstOrDefault(recipe => recipe.Id == Meal?.Recipe);
+}

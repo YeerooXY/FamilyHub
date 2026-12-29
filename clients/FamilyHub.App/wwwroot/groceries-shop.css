@@ -123,7 +123,7 @@ body:has(.gro-bar) .fh-toast-stack { margin-bottom:calc(54px + var(--fh-space-5)
 .gro-where { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); }
 .gro-place-sheet .gro-where { padding-top:var(--fh-space-2); }
 /* The main button of a window keeps its colour while it has the focus. */
-.popup-panel:is(.gro-sheet, #gro-dinner-sheet)[open] button.gro-primary:focus-visible { border-color:transparent; background:var(--fh-accent); color:var(--fh-on-accent); box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 65%, transparent); }
+.popup-panel.gro-sheet[open] button.gro-primary:focus-visible { border-color:transparent; background:var(--fh-accent); color:var(--fh-on-accent); box-shadow:0 0 20px color-mix(in srgb, var(--fh-accent) 65%, transparent); }
 :is(.gro-page, .gro-sheet) form.gro-where-town:not(#search-form) { display:flex; gap:var(--fh-space-2); width:100%; max-width:none; margin:0; }
 .gro-sheet .gro-where-town input { background:var(--fh-raised-2); }
 :is(.gro-page, .gro-sheet) .gro-where-town .gro-where-go { flex:none; background:var(--fh-raised-2); color:var(--fh-ink); }

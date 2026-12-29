@@ -98,6 +98,7 @@ public static partial class GroceriesFixture
                 revision++;
                 return Json(new { revision, removed });
             }
+            if (PlanReply(request, path, body) is { } plan) return plan;
             return RecipeReply(request, path, body) ?? Json(new { error = "Unknown path." }, HttpStatusCode.NotFound);
         }
     }

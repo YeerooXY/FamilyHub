@@ -8,9 +8,11 @@ import re
 import time
 import uuid
 
-from .groceries_aisles import add_amounts, fold, guess_aisle, scale_amount
-from .grocery_groups import tap_water
+from .groceries_aisles import add_amounts, fold, format_amount, guess_aisle, parse_amount, scale_amount
+from .grocery_groups import guess_group, tap_water
+from .grocery_prices import wanted
 from .recipe_lines import clip, read_line
+from .starter_recipes import OTHER, in_language
 
 MAX_RECIPES, MAX_INGREDIENTS, MAX_DISHES = 500, 60, 4
 NOTES, LINE, BODY = 8000, 300, 48 * 1024
@@ -18,6 +20,9 @@ DAY = 24 * 3600
 FRESH = {"produce", "meat", "dairy", "bakery"}
 AT_HOME, AT_HOME_FRESH = 60 * DAY, 3 * DAY
 DAYS = 7
+MEALS = ("breakfast", "lunch", "dinner", "snack")
+KEPT = ("source", "picture", "meals", "minutes", "starter")
+STAPLES = {"salt", "so", "black pepper", "bors"}  # at home until someone says otherwise, like water
 
 
 def text(value, limit, required=True):
@@ -77,7 +82,25 @@ def _kept(stored, recipe):
     if not any("note" in entry for entry in recipe["ingredients"]):
         notes = {fold(entry["name"]): entry["note"] for entry in stored["ingredients"] if entry.get("note")}
         recipe["ingredients"] = [{**entry, **({"note": notes[fold(entry["name"])]} if fold(entry["name"]) in notes else {})} for entry in recipe["ingredients"]]
-    return {**{key: stored[key] for key in ("source", "picture") if key in stored}, **recipe}
+    return {**{key: stored[key] for key in KEPT if key in stored}, **recipe}
+
+
+def joined(name, first, second):
+    """Two amounts of a thing as one. "1.8 kg" and "2" peppers are 1.98 kg when it is known what one weighs."""
+    amount = add_amounts(first, second)
+    if " + " in amount:
+        kind, grams = wanted(amount, guess_group(name))
+        if kind == "weight":
+            return format_amount(round(grams, -1) or grams, "g")
+    return amount
+
+
+def bought(name, amount):
+    """The amount as a shop sells it: 31 tablespoons of oil are 470 ml."""
+    parsed = parse_amount(amount)
+    if parsed and parsed[1] in ("tbsp", "ek") and parsed[0] >= 7 and any(word.endswith(("oil", "olaj")) for word in fold(name).split()):
+        return format_amount(round(parsed[0] * 15, -1), "ml")
+    return amount
 
 
 class RecipeBook:
@@ -88,6 +111,18 @@ class RecipeBook:
             db.execute("CREATE TABLE IF NOT EXISTS at_home (name TEXT PRIMARY KEY, until INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS dinners (id TEXT PRIMARY KEY, day TEXT NOT NULL, recipe TEXT NOT NULL, portions INTEGER NOT NULL, "
                        "added INTEGER NOT NULL DEFAULT 0, planned_by TEXT NOT NULL, created INTEGER NOT NULL)")
+            if "meal" not in {row[1] for row in db.execute("PRAGMA table_info(dinners)")}:  # every meal of the day, 29 Dec 2026
+                db.execute("ALTER TABLE dinners ADD COLUMN meal TEXT NOT NULL DEFAULT 'dinner'")
+                db.execute("ALTER TABLE dinners ADD COLUMN auto INTEGER NOT NULL DEFAULT 0")  # chosen by the app, not by a person
+            db.execute("CREATE TABLE IF NOT EXISTS begun_recipes (name TEXT PRIMARY KEY)")
+
+    def begin(self, starters):
+        """Puts the starter recipes in, each once."""
+        now = int(time.time() * 1000)
+        with self.lock, self.connect() as db:
+            for recipe in starters:
+                if db.execute("INSERT OR IGNORE INTO begun_recipes VALUES (?)", (recipe["starter"],)).rowcount:
+                    db.execute("INSERT INTO recipes VALUES (?, ?, '', ?)", (uuid.uuid4().hex, json.dumps(recipe), now))
 
     @staticmethod
     def _home(db):
@@ -95,14 +130,14 @@ class RecipeBook:
 
         def at_home(name):
             until = marks.get(fold(name))
-            return tap_water(name) if until is None else until > now
+            return tap_water(name) or fold(name) in STAPLES if until is None else until > now
         return at_home
 
-    def recipes(self):
+    def recipes(self, hungarian=False):
         """Every recipe by name, each with the places of the ingredients that are at home."""
         with self.lock, self.connect() as db:
             rows, at_home = db.execute("SELECT id, data, created_by, updated FROM recipes").fetchall(), self._home(db)
-        recipes = [{"id": id, **json.loads(data), "created_by": by, "updated": updated} for id, data, by, updated in rows]
+        recipes = [{"id": id, **in_language(json.loads(data), hungarian), "created_by": by, "updated": updated} for id, data, by, updated in rows]
         for recipe in recipes:
             recipe["home"] = [index for index, entry in enumerate(recipe["ingredients"]) if at_home(entry["name"])]
         return sorted(recipes, key=lambda recipe: fold(recipe["title"]))
@@ -127,13 +162,13 @@ class RecipeBook:
             db.execute("DELETE FROM dinners WHERE recipe = ?", (recipe_id,))
             return db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,)).rowcount > 0
 
-    def add(self, recipe_id, portions, skip, owner):
+    def add(self, recipe_id, portions, skip, owner, hungarian=False):
         """Puts a recipe's ingredients on the list for the given portions, leaving out the indexes in skip."""
         with self.lock, self.connect() as db:
             row = db.execute("SELECT data FROM recipes WHERE id = ?", (recipe_id,)).fetchone()
             if row is None:
                 return None, 0
-            recipe, now, added = json.loads(row[0]), int(time.time() * 1000), 0
+            recipe, now, added = in_language(json.loads(row[0]), hungarian), int(time.time() * 1000), 0
             for index, ingredient in enumerate(recipe["ingredients"]):
                 if index in skip:
                     continue
@@ -146,38 +181,39 @@ class RecipeBook:
         with self.lock, self.connect() as db:
             key, now = fold(name), int(time.time())
             db.execute("DELETE FROM at_home WHERE until <= ? AND until > 0", (now,))
-            if here:
-                row = db.execute("SELECT aisle FROM aisle_memory WHERE name = ?", (key,)).fetchone()
-                fresh = (row[0] if row else guess_aisle(name)) in FRESH
-                db.execute("INSERT OR REPLACE INTO at_home VALUES (?, ?)", (key, now + (AT_HOME_FRESH if fresh else AT_HOME)))
-            elif tap_water(name):  # always at home until someone says it is to be bought
-                db.execute("INSERT OR REPLACE INTO at_home VALUES (?, 0)", (key,))
-            else:
-                db.execute("DELETE FROM at_home WHERE name = ?", (key,))
+            for key in {key, OTHER.get(key, key)}:  # someone who reads the other language ticked the same thing
+                if here:
+                    row = db.execute("SELECT aisle FROM aisle_memory WHERE name = ?", (key,)).fetchone()
+                    fresh = (row[0] if row else guess_aisle(name)) in FRESH
+                    db.execute("INSERT OR REPLACE INTO at_home VALUES (?, ?)", (key, now + (AT_HOME_FRESH if fresh else AT_HOME)))
+                elif tap_water(name) or key in STAPLES:  # always at home until someone says it is to be bought
+                    db.execute("INSERT OR REPLACE INTO at_home VALUES (?, 0)", (key,))
+                else:
+                    db.execute("DELETE FROM at_home WHERE name = ?", (key,))
 
-    # ---- the week ----
+    # ---- the week of dinners, as app versions before 3.22 show it; meal_plan.py has every meal ----
 
     @staticmethod
-    def _planned(db, first):
-        """The dinners of the seven days from first, each with its recipe."""
+    def _planned(db, first, hungarian=False, everything=False):
+        """The dinners of the seven days from first, or every meal, each with its recipe."""
         last = (date.fromisoformat(first) + timedelta(days=DAYS - 1)).isoformat()
-        rows = db.execute("SELECT dinners.id, day, recipe, portions, added, planned_by, recipes.data FROM dinners JOIN recipes ON recipes.id = recipe "
-                          "WHERE day BETWEEN ? AND ? ORDER BY day, created, dinners.rowid", (first, last)).fetchall()
-        return [({"id": id, "day": day, "recipe": recipe, "portions": portions, "added": added, "planned_by": by}, json.loads(data))
-                for id, day, recipe, portions, added, by, data in rows]
+        rows = db.execute("SELECT dinners.id, day, recipe, portions, added, planned_by, recipes.data, meal, auto FROM dinners JOIN recipes ON recipes.id = recipe "
+                          "WHERE day BETWEEN ? AND ? AND (? OR meal = 'dinner') ORDER BY day, created, dinners.rowid", (first, last, everything)).fetchall()
+        return [({"id": id, "day": day, "recipe": recipe, "portions": portions, "added": added, "planned_by": by, **({"meal": meal, "auto": auto} if everything else {})}, in_language(json.loads(data), hungarian))
+                for id, day, recipe, portions, added, by, data, meal, auto in rows]
 
-    def _ingredients(self, db, first, only_new):
+    def _ingredients(self, db, first, only_new, hungarian=False, everything=False):
         """What the week needs from the shops, the same thing added up: [{name, amount}]. only_new leaves out what is on the list."""
         at_home, rows = self._home(db), {}
-        for dinner, recipe in self._planned(db, first):
+        for dinner, recipe in self._planned(db, first, hungarian, everything):
             portions = dinner["portions"] - (dinner["added"] if only_new else 0)
             if portions <= 0:
                 continue
             for entry in recipe["ingredients"]:
                 if not at_home(entry["name"]):
                     row = rows.setdefault(fold(entry["name"]), {"name": entry["name"], "amount": ""})
-                    row["amount"] = add_amounts(row["amount"], scale_amount(entry["amount"], portions / recipe["portions"]))
-        return list(rows.values())
+                    row["amount"] = joined(entry["name"], row["amount"], scale_amount(entry["amount"], portions / recipe["portions"]))
+        return [{**row, "amount": bought(row["name"], row["amount"])} for row in rows.values()]
 
     def week(self, first):
         with self.lock, self.connect() as db:
@@ -187,16 +223,16 @@ class RecipeBook:
         with self.lock, self.connect() as db:
             return self._ingredients(db, first, False)
 
-    def plan_dinner(self, day, recipe_id, portions, owner):
+    def plan_dinner(self, day, recipe_id, portions, owner, meal="dinner", auto=False):
         """A dish on a day. Returns its id, None when the recipe is gone, or "" when the day has the most dishes allowed."""
         with self.lock, self.connect() as db:
             if db.execute("SELECT 1 FROM recipes WHERE id = ?", (recipe_id,)).fetchone() is None:
                 return None
-            if db.execute("SELECT COUNT(*) FROM dinners JOIN recipes ON recipes.id = recipe WHERE day = ?", (day,)).fetchone()[0] >= MAX_DISHES:
+            if db.execute("SELECT COUNT(*) FROM dinners JOIN recipes ON recipes.id = recipe WHERE day = ? AND meal = ?", (day, meal)).fetchone()[0] >= MAX_DISHES:
                 return ""
             db.execute("DELETE FROM dinners WHERE day < ?", ((date.today() - timedelta(days=60)).isoformat(),))
             id = uuid.uuid4().hex
-            db.execute("INSERT INTO dinners VALUES (?, ?, ?, ?, 0, ?, ?)", (id, day, recipe_id, portions, owner, int(time.time() * 1000)))
+            db.execute("INSERT INTO dinners VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?)", (id, day, recipe_id, portions, owner, int(time.time() * 1000), meal, auto))
             return id
 
     def change_dinner(self, id, recipe_id=None, portions=None):
@@ -213,14 +249,14 @@ class RecipeBook:
         with self.lock, self.connect() as db:
             return db.execute("DELETE FROM dinners WHERE id = ?", (id,)).rowcount > 0
 
-    def add_week(self, first, owner):
+    def add_week(self, first, owner, hungarian=False, everything=False):
         """Puts what the week still needs on the shopping list: (revision, how many), or None when the list has no room."""
         with self.lock, self.connect() as db:
-            rows, now = self._ingredients(db, first, True), int(time.time() * 1000)
+            rows, now = self._ingredients(db, first, True, hungarian, everything), int(time.time() * 1000)
             for index, row in enumerate(rows):
                 if self.groceries._add(db, row["name"], row["amount"], owner, now + index) is None:
                     db.rollback()
                     return None
-            for dinner, _ in self._planned(db, first):
+            for dinner, _ in self._planned(db, first, everything=everything):
                 db.execute("UPDATE dinners SET added = MAX(added, portions) WHERE id = ?", (dinner["id"],))
             return (self.groceries._bump(db) if rows else self.groceries._revision(db)), len(rows)

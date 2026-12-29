@@ -92,6 +92,7 @@ app.MapPost("/fixture/groceries/line/{state}", (string state) => { MusicPopupHos
 app.MapPost("/fixture/groceries/june/{what}", (string what) => { MusicPopupHost.GroceriesFixture.June(what); return Results.Ok(); });
 app.MapPost("/fixture/place/{state}", (string state) => { MusicPopupHost.PlaceFixture.State = state; return Results.Ok(); });
 app.MapGet("/fixture/groceries/counts", () => MusicPopupHost.GroceriesFixture.Counts);
+app.MapPost("/fixture/plan/{state}", (string state) => { MusicPopupHost.GroceriesFixture.PlanState(state); return Results.Ok(); });
 app.MapPost("/fixture/food/{state}", (string state) => { MusicPopupHost.FoodFixture.Reset(state); return Results.Ok(); });
 app.MapGet("/fixture/food/entries", () => MusicPopupHost.FoodFixture.Written());
 app.MapPost("/fixture/groceries/{state}", (string state) => { MusicPopupHost.GroceriesFixture.Reset(state); return Results.Ok(); });
@@ -602,7 +603,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         if ((Startup is "quick-play" or "better-quality") && await QuickPlayFixture.Reply(request, library, token) is { } quickPlay)
             return quickPlay;
         if (path.StartsWith("/api/food", StringComparison.Ordinal)) return await MusicPopupHost.FoodFixture.Reply(request, token);
-        if (path.StartsWith("/api/groceries", StringComparison.Ordinal) || path.StartsWith("/api/recipes", StringComparison.Ordinal))
+        if (path.StartsWith("/api/groceries", StringComparison.Ordinal) || path.StartsWith("/api/recipes", StringComparison.Ordinal) || path.StartsWith("/api/plan", StringComparison.Ordinal))
             return await MusicPopupHost.GroceriesFixture.Reply(request, token);
         if (path.StartsWith("/api/phone-notices", StringComparison.Ordinal))
             return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Post ? """{"sent":true}""" : """{"available":true,"server":"https://home.example.test:8448","channel":"fh-0123456789abcdef01234567"}""", System.Text.Encoding.UTF8, "application/json") };

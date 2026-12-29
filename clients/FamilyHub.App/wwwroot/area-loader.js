@@ -13,7 +13,7 @@
     movies: { css: ['movies.css'], js: [] },
     files: { css: ['files.css'], js: [] },
     groceries: { css: ['groceries.css', 'groceries-shopping.css', 'groceries-shop.css', 'groceries-prices.css'], js: [] },
-    food: { css: ['groceries.css', 'food.css'], js: [] },
+    food: { css: ['groceries.css', 'groceries-prices.css', 'food.css', 'food-week.css'], js: [] },
     wordle: { css: ['daily-wordle.css'], js: [] },
   };
   const pending = new Map();

@@ -5,7 +5,7 @@ using static FamilyHub.App.Components.GroceryPriceModels;
 namespace FamilyHub.App.Components;
 
 // The recipe book as every page of Groceries sees it (24 Dec 2026): one list of recipes with what a portion costs and what is
-// at home, the dinners of the week, and the recipes that are not saved yet. A change on one page shows on the others.
+// at home, and the recipes that are not saved yet. A change on one page shows on the others.
 public sealed class GroceryBook(GroceriesView host)
 {
     private const int MostDrafts = 12;
@@ -14,7 +14,7 @@ public sealed class GroceryBook(GroceriesView host)
     private readonly Dictionary<string, PricesResponse> shopping = [];
     private Dictionary<string, PortionPrice> portionPrices = [];
     private bool loading, keeping;
-    private int shoppingRun, weekRun;
+    private int shoppingRun;
 
     // ---- recipes ----
 
@@ -35,7 +35,7 @@ public sealed class GroceryBook(GroceriesView host)
     {
         if (loading) return;
         loading = true;
-        var answer = await host.Send((api, token) => api.RequestJsonAsync<RecipesResponse>(HttpMethod.Get, "/api/recipes", null, token), null);
+        var answer = await host.Send((api, token) => api.RequestJsonAsync<RecipesResponse>(HttpMethod.Get, "/api/recipes?lang=" + host.Lang, null, token), null);
         loading = false;
         Failed = answer is null && Recipes is null;
         Recipes = answer?.Recipes ?? Recipes;
@@ -109,7 +109,6 @@ public sealed class GroceryBook(GroceriesView host)
         var gone = await host.Send((api, token) => api.RequestJsonAsync<OkResponse>(HttpMethod.Delete, $"/api/recipes/{recipe.Id}", null, token), "The recipe could not be deleted. Try again.", gone: "This recipe was deleted on another device.");
         if (gone is null) { _ = Load(); return false; }
         Recipes = Recipes?.Where(other => other.Id != recipe.Id).ToArray();
-        Dinners = Dinners?.Where(dinner => dinner.Recipe != recipe.Id).ToArray();
         DropDraft(recipe.Id);
         return true;
     }
@@ -154,36 +153,6 @@ public sealed class GroceryBook(GroceriesView host)
         if (answer is not null) shopping[id] = answer;
         host.Refresh();
         return answer is not null;
-    }
-
-    // ---- the week ----
-
-    public DateOnly FirstDay { get; private set; } = DateOnly.FromDateTime(DateTime.Now);
-    public Dinner[]? Dinners { get; private set; }
-    public int ToAdd { get; private set; }
-    public WeekPrices? WeekPrices { get; private set; }
-    public bool WeekFailed { get; private set; }
-
-    // Seven days from today by this device's clock, so the week moves on at midnight.
-    public async Task LoadWeek()
-    {
-        var run = ++weekRun;
-        var day = DateOnly.FromDateTime(DateTime.Now);
-        var answer = await host.Send((api, token) => api.RequestJsonAsync<WeekResponse>(HttpMethod.Get, $"/api/recipes/week?from={day:O}", null, token), null);
-        if (run != weekRun) return;
-        WeekFailed = answer is null && Dinners is null;
-        if (answer is not null) (FirstDay, Dinners, ToAdd) = (day, answer.Dinners, answer.ToAdd);
-        host.Refresh();
-        if (answer is not null) await LoadWeekPrices();
-    }
-
-    public async Task LoadWeekPrices()
-    {
-        var run = weekRun;
-        var answer = await host.Send((api, token) => api.RequestJsonAsync<WeekPrices>(HttpMethod.Get, $"/api/recipes/week/prices?from={FirstDay:O}", null, token), null);
-        if (answer is null || run != weekRun) return;
-        WeekPrices = answer;
-        host.Refresh();
     }
 
     // ---- not saved yet ----

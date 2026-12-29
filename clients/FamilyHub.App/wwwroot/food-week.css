@@ -1,0 +1,94 @@
+/* The family's week in the Food app (29 Dec 2026, docs/plans/food/week): one day at a time, filling it, and what to buy. */
+.food-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:0; }
+.food-days button { display:grid; justify-items:center; align-content:center; min-width:0; min-height:56px; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); line-height:1.35; }
+.food-days b { font-size:var(--fh-text-lead); font-weight:var(--fh-weight-bold); font-variant-numeric:tabular-nums; }
+.food-page .food-days button:hover { background:var(--gro-card); }
+.food-page .food-days button[aria-pressed="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
+.food-week, .food-week-end, .food-fill, .food-needs, .food-cook { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); min-width:0; }
+
+/* A meal: the whole card opens it, the arrows at its end bring another dish. */
+.food-dishes { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-3); margin:0; padding:0; list-style:none; }
+.food-dish { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; border-radius:var(--fh-radius-lg); background:var(--gro-card); transition:background-color var(--fh-medium) var(--fh-ease); }
+.food-dish-open { display:grid; grid-template-columns:86px minmax(0, 1fr); align-items:center; gap:var(--fh-space-3); min-width:0; padding:var(--fh-space-3); border:0; border-radius:var(--fh-radius-lg); background:none; color:var(--fh-ink); font:inherit; text-align:left; }
+.food-dish-open > span:last-child { display:grid; gap:2px; min-width:0; }
+.food-dish-open :is(small, span > span) { color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
+.food-dish-open b { font-size:var(--fh-text-lead); font-weight:var(--fh-weight-bold); line-height:1.25; overflow-wrap:break-word; hyphens:auto; }
+.food-dish-open .food-photo { transition:opacity var(--fh-medium) var(--fh-ease); }
+.food-dish[data-busy] .food-photo { opacity:.5; }
+.food-page .food-dish-open:hover { background:color-mix(in srgb, var(--fh-ink) 5%, transparent); }
+.workspace > main .food-page .food-dish-open:focus-visible { scale:none; box-shadow:none; background:color-mix(in srgb, var(--fh-accent) 18%, transparent); }
+.food-swap { display:grid; place-items:center; width:52px; height:64px; margin-right:var(--fh-space-1); padding:0; border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-accent); }
+.food-page .food-swap:hover { background:color-mix(in srgb, var(--fh-ink) 6%, transparent); }
+.food-swap svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
+.food-dish-free { grid-template-columns:minmax(0, 1fr); }
+.food-dish-free .food-dish-open { grid-template-columns:minmax(0, 1fr) 64px; padding:var(--fh-space-2) var(--fh-space-4); }
+.food-dish-free .food-plus { width:64px; height:var(--fh-target); aspect-ratio:auto; }
+.food-dish-free .food-plus svg { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
+.food-week-sum { display:flex; align-items:baseline; gap:var(--fh-space-4); margin:0; min-height:1.5em; font-size:var(--fh-text-md); font-variant-numeric:tabular-nums; }
+.food-week-sum span { flex:1; min-width:0; color:var(--fh-muted); }
+.food-week-sum b { font-weight:var(--fh-weight-bold); white-space:nowrap; }
+.food-page .food-week-end .gro-primary, .food-page .food-week-start .gro-primary { min-height:var(--fh-control-lg); }
+
+/* No meals yet. */
+.food-week-start { display:grid; gap:var(--fh-space-4); justify-self:center; width:min(100%, 420px); margin-top:var(--fh-space-5); text-align:center; }
+.food-week-start p { margin:0; font-size:var(--fh-text-lead); }
+.food-week-pictures { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--fh-space-3); }
+
+/* The window of one meal. */
+.food-sheet-body > .gro-stepper { justify-self:center; }
+.food-sheet-body > .gro-stepper button { background:var(--fh-raised-2); }
+.food-sheet-body > .gro-heading { margin:0; }
+.food-instead { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--fh-space-3); margin:0; padding:0; list-style:none; }
+.food-wait { background:var(--fh-raised-2); }
+.food-sheet .food-tile:hover { background:none; }
+.food-sheet .food-instead svg { width:var(--fh-icon-xl); height:var(--fh-icon-xl); }
+.food-sheet .food-tile:focus-visible { scale:none; box-shadow:none; }
+.food-sheet .food-tile:focus-visible .food-plus { background:color-mix(in srgb, var(--fh-accent) 22%, transparent); }
+
+/* Filling the week. */
+.gro-part:has(> :is(.food-fill, .food-needs)) { width:100%; max-width:640px; margin-inline:auto; }
+.food-fill > .food-line { margin-top:var(--fh-space-1); }
+.food-page .food-fill .gro-heading { margin-top:var(--fh-space-3); }
+.food-fill .food-choices button { transition:background-color var(--fh-fast) var(--fh-ease); }
+.food-fill-meals { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); }
+.food-fill-meals button, .food-fill .food-moves button { padding-inline:var(--fh-space-1); }
+.food-fill-out button { flex:0 1 auto; }
+.food-page .food-fill .food-line { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:var(--fh-target); border:0; }
+.food-line b { font-size:var(--fh-text-lead); font-weight:var(--fh-weight-medium); }
+.food-line .gro-stepper span { min-width:2em; color:var(--fh-ink); font-size:var(--fh-text-lead); }
+
+/* What you need. */
+.food-needs section > .gro-heading { margin:var(--fh-space-3) 0 var(--fh-space-1); }
+.food-need { gap:var(--fh-space-2); }
+.food-need .gro-amount { font-size:var(--fh-text-md); font-variant-numeric:tabular-nums; text-align:right; }
+.food-need .gro-price { width:76px; text-align:right; }
+.food-need b { font-weight:var(--fh-weight-medium); }
+.food-need[data-done] :is(.gro-name-text, .gro-amount) { text-decoration:none; }
+
+/* Cooking a planned dish. */
+.food-cook-side { display:grid; align-content:start; gap:var(--fh-space-3); }
+.food-cook-side .food-photo { width:min(100%, 280px); margin-inline:auto; }
+.food-cook-line { display:flex; flex-wrap:wrap; justify-content:center; gap:0 var(--fh-space-4); margin:0; }
+.food-cook-line b { font-weight:var(--fh-weight-bold); }
+.food-cook-line span { color:var(--fh-muted); }
+
+@media (min-width:860px) {
+    .food-week { grid-template-columns:minmax(0, 1fr) 300px; column-gap:var(--fh-space-6); }
+    .food-week-end { position:sticky; top:var(--fh-space-4); align-self:start; }
+    .food-cook { grid-template:"side need" auto "steps need" 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap:var(--fh-space-7); }
+    .food-cook-side { grid-area:side; } .food-cook-steps { grid-area:steps; } .food-cook > :nth-child(2) { grid-area:need; }
+}
+/* A phone on its side has room for two cards in a row. */
+@media (min-width:600px) and (max-width:859px) {
+    .food-dishes { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .food-cook { grid-template:"side need" auto "steps steps" auto / 220px minmax(0, 1fr); column-gap:var(--fh-space-5); }
+    .food-cook-side { grid-area:side; } .food-cook-steps { grid-area:steps; } .food-cook > :nth-child(2) { grid-area:need; }
+}
+@media (max-width:480px) {
+    /* The day fits a phone's window with four meals. */
+    .food-dish-open { grid-template-columns:78px minmax(0, 1fr); padding:var(--fh-space-2); }
+    .food-dishes, .food-week, .food-week-end { gap:var(--fh-space-2); }
+}
+@media (prefers-reduced-motion:reduce) {
+    .food-dish, .food-dish-open .food-photo, .food-fill .food-choices button { transition:none; }
+}

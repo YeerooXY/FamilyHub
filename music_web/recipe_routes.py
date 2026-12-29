@@ -4,13 +4,14 @@ import threading
 
 from flask import g, jsonify, request, send_file
 
-from . import public_fetch
+from . import meal_plan_routes, public_fetch
 from .ai_service import shared
 from .recipe_book import BODY, RecipeBook, clean_recipe, text
 from .recipe_helper import RecipeHelper
 from .recipe_pictures import PictureError, RecipePictures
 from .recipe_reader import METHOD, link_of, read_link
 from .groceries_aisles import scale_amount
+from .starter_recipes import STARTERS, with_pictures
 from .state import state_path
 
 PICTURE = 900 * 1024  # under the 1 MB body limit; the app sends a 1280 px JPEG
@@ -22,6 +23,9 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     fetch = cfg.get("RECIPE_FETCH", public_fetch.fetch)
     book, pictures = RecipeBook(groceries), RecipePictures(state_path(cfg, ".recipe-pictures"), resources, fetch)
     app.extensions["recipe_book"] = (book, pictures)
+    if cfg.get("RECIPE_STARTERS", True):
+        book.begin(with_pictures(STARTERS, pictures))
+    meal_plan_routes.register(app, book, prices, require_family, body, api_error, fresh, item_id)
     reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER") or shared(app, cfg).ask)
 
     def sent_recipe():
@@ -32,9 +36,12 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
             recipe["picture"] = ""  # it waited too long to be saved; the recipe itself matters more
         return recipe
 
+    def hungarian():
+        return request.args.get("lang") == "hu"
+
     def find(raw):
         wanted = item_id(raw)
-        for recipe in book.recipes():
+        for recipe in book.recipes(hungarian()):
             if recipe["id"] == wanted:
                 return recipe
         raise api_error("This recipe was deleted.", 404)
@@ -54,7 +61,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     @app.get("/api/recipes")
     def recipes_list():
         require_family()
-        return fresh(jsonify(recipes=book.recipes()))
+        return fresh(jsonify(recipes=book.recipes(hungarian())))
 
     @app.post("/api/recipes")
     def recipes_create():
@@ -85,7 +92,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
         skip = data.get("skip", [])
         if not isinstance(skip, list) or any(type(i) is not int for i in skip):
             raise api_error("Invalid portions.")
-        revision, added = book.add(item_id(raw_id), portions_in(data), set(skip), g.user)
+        revision, added = book.add(item_id(raw_id), portions_in(data), set(skip), g.user, hungarian())
         if revision is None:
             raise api_error("This recipe was deleted.", 404)
         return fresh(jsonify(revision=revision, added=added))

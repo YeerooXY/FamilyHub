@@ -1,0 +1,70 @@
+@using static FamilyHub.App.Components.FoodPlanModels
+@using static FamilyHub.App.Components.GroceryPriceModels
+@* Everything the week's meals need, by aisle, with the days it is for and its price. A tick means "at home". What was at home
+   when the page opened stands at the end; a row that is ticked here stays where it is. *@
+
+<FoodTitle Host="Host" Id="food-needs-title" Text="@L["What you need"].Value" />
+@if (Host.Needs is not { } needs)
+{
+    <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the list..."]</p>
+}
+else
+{
+    home ??= needs.Needs.Where(need => need.Home).Select(need => need.Name).ToHashSet();
+    <div class="food-needs">
+        @if (needs.Fetching) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Getting today's prices. This takes a few minutes for a new shop."]</p> }
+        @foreach (var (id, label) in GroceryModels.Aisles)
+        {
+            if (needs.Needs.Where(need => need.Aisle == id && !home.Contains(need.Name)).ToArray() is { Length: > 0 } rows) { @Group(id, label, rows) }
+        }
+        @if (needs.Needs.Where(need => home.Contains(need.Name)).ToArray() is { Length: > 0 } here) { @Group("home", "At home", here) }
+    </div>
+    <div class="gro-save food-needs-end">
+        @if (Host.Shopping is { } shopping) { <p class="food-week-sum"><span>@shopping.Shops</span><b>@L["about {0}", Forints(shopping.Total)]</b></p> }
+        <button id="food-needs-add" type="button" class="gro-primary gro-wide" aria-disabled="@(adding ? "true" : null)" @onclick="Add">@if (adding) { <span class="fh-spinner" aria-hidden="true"></span> }@AddLabel</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private HashSet<string>? home;
+    private bool adding;
+
+    private int ToAdd => Host.Plan?.ToAdd ?? 0;
+    private string AddLabel => ToAdd == 0 ? L["Open the shopping list"].Value : ToAdd == 1 ? L["Add 1 item to the list"].Value : L["Add {0} items to the list", ToAdd].Value;
+
+    private RenderFragment Group(string id, string label, Need[] rows) => @<section @key="id">
+        <h3 class="gro-heading" id="food-need-@id">@L[label]</h3>
+        <ul class="gro-items" aria-labelledby="food-need-@id">
+            @foreach (var need in rows)
+            {
+                var offers = Host.Needs?.Items.GetValueOrDefault(need.Id);
+                var shop = need.Home || offers is null ? null : BuyAt(offers, BestShops(Host.Needs?.Prices)) ?? BuyAt(offers, offers.Keys.ToArray());
+                <li @key="need.Name" class="gro-item food-need" data-done="@(need.Home ? "true" : null)">
+                    <button id="food-have-@need.Id" type="button" role="checkbox" class="gro-check" aria-checked="@(need.Home ? "true" : "false")" aria-label="@L["{0}, at home", need.Name].Value" @onclick="() => Host.MarkHome(need, !need.Home)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+                    <span class="gro-lines"><b class="gro-name-text">@FoodView.Upper(need.Name)</b><span class="gro-shop">@Days(need)</span></span>
+                    <span class="gro-amount">@need.Amount</span>
+                    <span class="gro-price" data-none="@(shop is null ? "true" : null)">@(shop is not null ? Forints(offers![shop].Cost) : need.Home || Host.Needs is not { Totals.Length: > 0 } ? "" : L["No price"].Value)</span>
+                </li>
+            }
+        </ul>
+    </section>;
+
+    private string Days(Need need) => need.Days.Length > 3 ? L["{0} days", need.Days.Length].Value : string.Join(", ", need.Days.Select(day => FoodView.Upper(day.ToString("ddd", FoodModels.Culture))));
+
+    private async Task Add()
+    {
+        if (adding) return;
+        if (ToAdd == 0) { await Host.OpenShoppingList(); return; }
+        adding = true;
+        if (await Host.AddNeeds() is { } added)
+        {
+            Host.Announce(added == 1 ? L["1 item added to the list"].Value : L["{0} items added to the list", added].Value);
+            // The button now opens the list; a second press meant for adding does nothing.
+            StateHasChanged();
+            await Task.Delay(400);
+        }
+        adding = false;
+    }
+}
