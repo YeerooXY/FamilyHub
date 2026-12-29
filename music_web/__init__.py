@@ -29,8 +29,7 @@ from . import app_updates
 from . import profile_artwork
 from . import feedback
 from . import perf_metrics
-from . import fitness
-from . import groceries
+from . import fitness, food, groceries
 from .wordgame import wordle
 from .wordgame.wordle_source import published_answer
 from .listening.listening_versions import ListeningVersions
@@ -233,6 +232,7 @@ def create_app(test_config=None):
         word_puzzles = wordle.register(app, cfg, require_family, profile_store, body, ApiError,
                                       cfg.get("WORDLE_DAILY_ANSWER", published_answer), writer=state_writer, playing=activity.wordle)
         fitness.register(app, cfg, require_family, body, ApiError, profile_store, allow)
+        food.register(app, cfg, require_family, body, ApiError)
         groceries.register(app, cfg, require_family, body, ApiError, resources, lambda: {profile["id"]: profile.get("name", "") for profile in profile_store.list()})
 
     # ---- jobs ----

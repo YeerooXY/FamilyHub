@@ -5,7 +5,7 @@ import threading
 from flask import g, jsonify, request, send_file
 
 from . import public_fetch
-from .ai_service import AiService
+from .ai_service import shared
 from .recipe_book import BODY, RecipeBook, clean_recipe, text
 from .recipe_helper import RecipeHelper
 from .recipe_pictures import PictureError, RecipePictures
@@ -22,7 +22,7 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     fetch = cfg.get("RECIPE_FETCH", public_fetch.fetch)
     book, pictures = RecipeBook(groceries), RecipePictures(state_path(cfg, ".recipe-pictures"), resources, fetch)
     app.extensions["recipe_book"] = (book, pictures)
-    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER") or AiService(cfg).ask)
+    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER") or shared(app, cfg).ask)
 
     def sent_recipe():
         recipe = clean_recipe(body(limit=BODY))

@@ -100,6 +100,11 @@ class Ledger:
                 self._write(kept)
 
 
+def shared(app, cfg):
+    """The app's one service: a second one would keep its own lock on the spending record."""
+    return app.extensions.setdefault("ai_service", AiService(cfg))
+
+
 class AiService:
     def __init__(self, cfg, send=send):
         self.key_file, self.send = Path(cfg.get("OPENAI_KEY_FILE", KEY_FILE)), send

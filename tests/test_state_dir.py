@@ -124,12 +124,14 @@ class StateDirectoryTests(TestCase):
         root = self.cfg['STATE_DIR']
         root.mkdir()
         self.create_database(root / '.groceries.sqlite3')
+        self.create_database(root / '.food.sqlite3')
         self.create_database(root / '.wordle-practice.sqlite3')
         (root / '.recipe-pictures').mkdir()
         (root / '.recipe-pictures' / 'a.jpg').write_bytes(b'picture')
         backup_state(self.cfg, date(2026, 12, 25))
         copy_root = self.cfg['STATE_BACKUP_DIR'] / 'state-2026-12-25'
         self.assert_database(copy_root / '.groceries.sqlite3')
+        self.assert_database(copy_root / '.food.sqlite3')
         self.assert_database(copy_root / '.wordle-practice.sqlite3')
         self.assertEqual((copy_root / '.recipe-pictures' / 'a.jpg').read_bytes(), b'picture')
 
