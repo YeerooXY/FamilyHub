@@ -41,6 +41,13 @@
 .tr-stage .sd-notes { --tr-note:calc(min(100cqw,100cqh) / 9 * .25); font-size:var(--tr-note); color:var(--sd-ink); }
 .sudoku .sd-cell.tr-dim { color:color-mix(in srgb, var(--sd-ink) 42%, var(--sd-paper)); }
 .sudoku .sd-cell.tr-lit { background:color-mix(in srgb, var(--sd-green) 26%, var(--sd-paper)); }
+.sudoku .sd-cell.tr-out { background:var(--sd-error-soft); } .sudoku .tr-out { color:var(--sd-error); }
+.tr-notes { display:flex; align-items:center; justify-content:center; gap:.3em; height:100%; font-size:var(--fh-text-md); font-weight:800; line-height:1; } .tr-notes i { position:relative; font-style:normal; }
+.tr-notes .tr-gone::after { content:""; position:absolute; inset:calc(50% - 1px) -4px auto; height:2px; background:currentColor; rotate:-24deg; }
+.tr-places { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.tr-actions[data-pair] { grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:var(--fh-space-2); }
+.sd-digit.tr-case { animation:tr-case 260ms ease-out backwards; }
+@keyframes tr-case { from { scale:.4; opacity:0; } }
 .sudoku .sd-cell.tr-because { background:var(--sd-green); color:var(--fh-ink); }
 .sudoku .sd-cell.tr-goal { background:var(--sd-pick); box-shadow:inset 0 0 14px color-mix(in srgb, var(--sd-yellow) 80%, transparent); }
 .sudoku .sd-cell.tr-solved { background:var(--sd-yellow); color:var(--fh-surface); } .sudoku .tr-solved .sd-notes { color:var(--fh-surface); }
@@ -56,7 +63,7 @@
 .tr-lesson .sh-pad { --tools:3; }
 .shapes .sh-board[data-colours] .sh-cell.tr-light:not(.sh-filled, .sh-wall, .sh-ring, .sh-hint) { background:color-mix(in srgb, var(--sd-ink) 30%, var(--sd-paper)); }
 
-@media (min-width:900px) and (min-height:501px) { .topple .tr-shell, .shapes .tr-shell { width:min(100%,960px); } }
+@media (min-width:900px) and (min-height:501px) { .tr-notes { font-size:var(--fh-text-lg); } .topple .tr-shell, .shapes .tr-shell { width:min(100%,960px); } }
 /* A phone on its side: the board on the left; the text and the buttons beside it. */
 @media (orientation:landscape) and (max-height:500px) {
     .tr-shell { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto; column-gap:var(--fh-space-4); width:min(100%,900px); }
@@ -97,4 +104,4 @@
     .sudoku .tr-levels[data-many] h3 { line-height:1.1; } .sudoku .tr-levels[data-many] .tr-strategy { min-height:44px; padding-block:2px; line-height:1.2; }
 }
 @media (max-width:380px) { .sudoku .tr-strategy { font-size:var(--fh-text-sm); } }
-@media (prefers-reduced-motion:reduce) { .sudoku .tr-actions button { transition:none; scale:1; } }
+@media (prefers-reduced-motion:reduce) { .sd-digit.tr-case { animation:none; } .sudoku .tr-actions button { transition:none; scale:1; } }

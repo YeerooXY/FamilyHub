@@ -34,7 +34,7 @@ public static class TrainingPicture
         {
             var lit = strategy.Id is "only-number" ? cell / 9 == lesson.Cells[0] / 9 || cell % 9 == lesson.Cells[0] % 9
                 : strategy.Id is "notes" ? cell / 27 == lesson.Cells[0] / 27 && cell % 9 / 3 == lesson.Cells[0] % 9 / 3
-                : SudokuLesson.InHouse(cell, strategy.Id == "x-wing" ? -1 : lesson.House) || lesson.Because.Contains(cell) || lesson.Gone.Any(gone => gone.Cell == cell);
+                : SudokuLesson.InHouse(cell, strategy.Id == "x-wing" ? -1 : lesson.House) || lesson.Because.Contains(cell) || lesson.Chains.Any(chain => chain.Any(link => link.Cell == cell)) || lesson.Gone.Any(gone => gone.Cell == cell);
             content.Append(Tile(cell / 9, cell % 9, lesson.Cells.Contains(cell) ? "tr-goal" : lit ? "tr-look" : "tr-rest"));
         }
         return Svg(9, 9, content + "<path d=\"M3 0v9M6 0v9M0 3h9M0 6h9\"/>");

@@ -14,10 +14,13 @@ public sealed class SudokuLesson
         Givens = parts[0];
         House = int.Parse(parts[1]);
         Digits = [.. parts[2].Select(digit => digit - '0')];
-        Cells = [.. parts[3].Split(',').Select(int.Parse)];
+        Cells = [.. parts[^1].Split(',').Select(int.Parse)];
+        if (parts.Length > 4)
+            Chains = [.. parts[3].Split(';').Select(chain => chain.Split(',').Select(link => link.Split('=')).Select(link => (int.Parse(link[0]), int.Parse(link[1]))).ToArray())];
         marks = [.. Enumerable.Range(0, Sudoku.Cells).Select(Fits)];
         Gone = FindGone();
         Because = FindBecause();
+        Walk = SudokuWalk.For(this);
     }
 
     public string Strategy { get; }
@@ -27,11 +30,16 @@ public sealed class SudokuLesson
     public IReadOnlyList<int> Digits { get; }
     /// <summary>The squares of the answer; with numbers asked, the one square they go in.</summary>
     public IReadOnlyList<int> Cells { get; }
+    /// <summary>The two ways of a forcing chain, each from the same square to the answer.</summary>
+    public IReadOnlyList<IReadOnlyList<(int Cell, int Digit)>> Chains { get; } = [];
     public bool AsksDigits => Strategy is "last-number" or "only-number" or "notes";
     /// <summary>What the strategy rules out: these numbers cannot be in these squares.</summary>
     public IReadOnlyList<(int Cell, int Digit)> Gone { get; }
     /// <summary>The squares that show why.</summary>
     public IReadOnlySet<int> Because { get; }
+
+    /// <summary>The steps that explain the strategy on this board; empty where one sentence does.</summary>
+    public IReadOnlyList<SudokuStep> Walk { get; }
 
     public static bool InHouse(int cell, int house) => house switch
     {
@@ -49,7 +57,7 @@ public sealed class SudokuLesson
     {
         "pairs" or "hidden-pairs" or "triples" => InHouse(cell, House) ? marks[cell] : 0,
         "x-wing" => marks[cell] & 1 << Digits[0],
-        "y-wing" => BitOperations.PopCount((uint)marks[cell]) == 2 ? marks[cell] : 0,
+        "y-wing" or "forcing-chain" => BitOperations.PopCount((uint)marks[cell]) == 2 ? marks[cell] : 0,
         _ => 0
     };
 
@@ -97,6 +105,7 @@ public sealed class SudokuLesson
                     open.RemoveWhere(cell => Sudoku.ArePeers(best, cell));
                 }
                 return why;
+            case "forcing-chain": return [Chains[0][0].Cell];
             default: return [.. Cells];
         }
     }

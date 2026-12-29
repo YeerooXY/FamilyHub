@@ -9,16 +9,28 @@
                     <button id="@(Prefix)-lesson-back" class="sd-icon" type="button" data-step-back aria-label="@L["Back to the strategies"].Value" @onclick="CloseAsync"><MusicIcon Name="back" /></button>
                     <h2 id="@(Prefix)-lesson-title" tabindex="-1">@L[lesson.Name]</h2>
                 </header>
-                <div class="tr-steps" role="img" aria-label="@L["Board {0} of {1}", board + 1, lesson.Boards.Count].Value">
-                    @for (var step = 0; step < lesson.Boards.Count; step++)
-                    {
-                        <i data-state="@(step < board || step == board && done ? "done" : step == board ? "now" : null)"></i>
-                    }
-                </div>
-                <p class="tr-say" role="status">@note</p>
+                @if (Walking)
+                {
+                    <div class="tr-steps" role="img" aria-label="@L["Step {0} of {1}", step + 1, walk.Count].Value" @key="1">
+                        @for (var at = 0; at < walk.Count; at++)
+                        {
+                            <i data-state="@(at < step || done ? "done" : at == step ? "now" : null)"></i>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="tr-steps" role="img" aria-label="@L["Board {0} of {1}", board + 1, lesson.Boards.Count].Value" @key="2">
+                        @for (var at = 0; at < lesson.Boards.Count; at++)
+                        {
+                            <i data-state="@(at < board || at == board && done ? "done" : at == board ? "now" : null)"></i>
+                        }
+                    </div>
+                }
+                <p class="tr-say" role="status">@note@if (Walking) {<span class="tr-places">@Places()</span>}</p>
                 @if (Game == "sudoku")
                 {
-                    <SudokuLessonBoard @ref="sudoku" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Solved="Solved" Missed="Missed" />
+                    <SudokuLessonBoard @ref="sudoku" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Step="step" Solved="Solved" Missed="Missed" />
                 }
                 else if (Game == "topple")
                 {
@@ -28,14 +40,18 @@
                 {
                     <ShapesLessonBoard @ref="shapes" @key="@($"{lesson.Id}-{board}")" Strategy="lesson" Board="board" Solved="Solved" Missed="Missed" />
                 }
-                <div class="tr-actions">
-                    @if (!done)
+                <div class="tr-actions" data-pair="@(Walking && step > 0 ? "true" : null)">
+                    @if (Walking && step > 0)
                     {
-                        <button id="@(Prefix)-lesson-show" class="tr-show" type="button" @onclick="ShowMe">@L["Show me"]</button>
+                        <button id="@(Prefix)-lesson-step-back" class="tr-show" type="button" @key="3" @onclick="() => WalkAsync(step - 1)">@L["Back"]</button>
+                    }
+                    @if (!done && !Walking)
+                    {
+                        <button id="@(Prefix)-lesson-show" class="tr-show" type="button" @key="5" @onclick="ShowMe">@L["Show me"]</button>
                     }
                     else
                     {
-                        <button id="@(Prefix)-lesson-next" class="tr-next" type="button" @onclick="NextAsync">@(board + 1 < lesson.Boards.Count ? L["Next board"].Value : Following is { } following ? L["Next: {0}", L[following.Name].Value].Value : L["Back to the strategies"].Value)</button>
+                        <button id="@(Prefix)-lesson-next" class="tr-next" type="button" @key="4" @onclick="NextAsync">@(!done || Walking && step + 1 < walk.Count ? L["Next"].Value : board + 1 < lesson.Boards.Count ? L["Next board"].Value : Following is { } following ? L["Next: {0}", L[following.Name].Value].Value : L["Back to the strategies"].Value)</button>
                     }
                 </div>
             </div>

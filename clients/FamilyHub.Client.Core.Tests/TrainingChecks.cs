@@ -12,7 +12,7 @@ static class TrainingChecks
         foreach (var game in new[] { "sudoku", "topple", "shapes" })
         {
             var strategies = GameTraining.For(game);
-            Check(strategies.GroupBy(strategy => strategy.Level).Select(level => (level.Key, level.Count())).SequenceEqual(game == "topple" ? [(0, 2), (1, 4), (2, 4), (3, 2), (4, 3)] : [(0, 2), (1, 2), (2, 2), (3, 2), (4, game == "shapes" ? 3 : 2)]), $"{game} goes from newbie to expert, in pairs");
+            Check(strategies.GroupBy(strategy => strategy.Level).Select(level => (level.Key, level.Count())).SequenceEqual(game == "topple" ? [(0, 2), (1, 4), (2, 4), (3, 2), (4, 3)] : [(0, 2), (1, 2), (2, 2), (3, 2), (4, 3)]), $"{game} goes from newbie to expert");
             Check(strategies.Select(strategy => strategy.Id).Distinct().Count() == strategies.Count, $"{game} names each strategy once");
             Check(strategies.All(strategy => strategy.Boards.Distinct().Count() == 4), $"{game} has four different boards a strategy");
         }
@@ -39,7 +39,7 @@ static class TrainingChecks
         var empty = house.Where(cell => grid[cell] == 0).ToList();
         var can = empty.Where(cell => (lesson.Marks(cell) & 1 << lesson.Digits[0]) != 0).ToList();
         Check(lesson.Cells.All(cell => grid[cell] == 0), name + " asks about empty squares");
-        Check(lesson.Because.All(cell => lesson.Cells.Contains(cell) || grid[cell] != 0), name + " shows filled squares as the reason");
+        Check(lesson.Chains.Count > 0 || lesson.Because.All(cell => lesson.Cells.Contains(cell) || grid[cell] != 0), name + " shows filled squares as the reason");
         switch (lesson.Strategy)
         {
             case "last-number": Check(empty.SequenceEqual(lesson.Cells) && lesson.Marks(empty[0]) == 1 << lesson.Digits[0], name); break;
@@ -51,16 +51,36 @@ static class TrainingChecks
                 break;
             case "hidden-pairs": Check(lesson.Digits.All(digit => empty.Where(cell => (lesson.Marks(cell) & 1 << digit) != 0).SequenceEqual(lesson.Cells.Order())) && lesson.Gone.Count > 0, name); break;
             case "x-wing":
+                WalkIsTrue(lesson, 5, name);
                 Check(lesson.Cells.Count == 4 && lesson.Cells.Select(cell => cell / 9).Distinct().Count() == 2 && lesson.Cells.Select(cell => cell % 9).Distinct().Count() == 2 && lesson.Gone.Count > 0, name);
                 var lines = lesson.Cells.Select(cell => lesson.House == 0 ? cell / 9 : 9 + cell % 9).Distinct();
                 Check(lines.All(line => Enumerable.Range(0, 81).Count(cell => SudokuLesson.InHouse(cell, line) && lesson.Notes(cell) != 0) == 2), name + " has two places in each line");
                 break;
+            case "forcing-chain":
+                Check(lesson.Walk.Count <= 8 && lesson.Chains.Count == 2 && lesson.Chains[0][0].Cell == lesson.Chains[1][0].Cell && lesson.Marks(lesson.Chains[0][0].Cell) == (1 << lesson.Chains[0][0].Digit | 1 << lesson.Chains[1][0].Digit), name + " starts with both numbers");
+                foreach (var chain in lesson.Chains)
+                {
+                    Check(chain[^1] == (lesson.Cells[0], lesson.Digits[0]), name + " ends in the answer");
+                    for (var at = 1; at < chain.Count; at++)
+                        Check(Sudoku.ArePeers(chain[at - 1].Cell, chain[at].Cell) && lesson.Marks(chain[at].Cell) == (1 << chain[at - 1].Digit | 1 << chain[at].Digit), name + " follows from the square before");
+                }
+                break;
             case "y-wing":
+                WalkIsTrue(lesson, 4, name);
                 Check(lesson.Cells.Count == 3 && lesson.Cells.All(cell => Count(lesson.Marks(cell)) == 2) && Count(lesson.Cells.Aggregate(0, (mask, cell) => mask | lesson.Marks(cell))) == 3
                     && Sudoku.ArePeers(lesson.Cells[0], lesson.Cells[1]) && Sudoku.ArePeers(lesson.Cells[0], lesson.Cells[2]) && lesson.Gone.Count > 0, name);
                 break;
             default: Check(false, name + " is unknown"); break;
         }
+    }
+
+    // Both cases of the explanation hold: what is written follows from the notes, and either way the crossed numbers are gone.
+    static void WalkIsTrue(SudokuLesson lesson, int steps, string name)
+    {
+        Check(lesson.Walk.Count == steps && lesson.Walk[^1].Out.SequenceEqual(lesson.Gone), name + " ends with what is ruled out");
+        var cases = lesson.Walk.Where(step => step.Written.Count == 2).ToList();
+        Check(cases.Count == 2 && cases.All(step => step.Written.All(put => (lesson.Marks(put.Key) & 1 << put.Value) != 0)), name + " writes only numbers that fit");
+        Check(cases.All(step => lesson.Gone.All(gone => step.Written.Any(put => put.Value == gone.Digit && Sudoku.ArePeers(put.Key, gone.Cell)))), name + " rules the same squares out in both cases");
     }
 
     static IEnumerable<int[]> Groups(List<int> cells, int size) => size == 0 ? [[]]

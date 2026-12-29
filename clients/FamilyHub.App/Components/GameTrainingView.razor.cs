@@ -21,7 +21,8 @@ public partial class GameTrainingView : IAsyncDisposable
     private ToppleLessonBoard? topple;
     private ShapesLessonBoard? shapes;
     private TrainingStrategy? strategy;
-    private int board;
+    private int board, step = -1;
+    private IReadOnlyList<SudokuStep> walk = [];
     private bool done, open, disposed, focusBoard;
     private string note = "";
     private string? focusId, theme;
@@ -49,13 +50,33 @@ public partial class GameTrainingView : IAsyncDisposable
 
     private void Begin(TrainingStrategy next, int number)
     {
-        (strategy, board, done) = (next, number, false);
+        (strategy, board, done, step) = (next, number, false, -1);
+        walk = Game == "sudoku" ? SudokuTraining.Lesson(next, number).Walk : [];
+        if (walk.Count > 0 && number == 0) { step = 0; note = Say(0); return; }
         // The first board says the rule at once and shows the way; the others only ask.
         note = number == 0 ? Rule(next, 0) : Ask(next, number);
     }
 
-    private string Ask(TrainingStrategy of, int number) => L[of.Ask, Values(of, number)].Value;
-    private string Rule(TrainingStrategy of, int number) => L[of.Rule, Values(of, number)].Value;
+    // Some strategies are explained one idea at a time: on the first board at once, on the others with Show me.
+    private bool Walking => step >= 0;
+    private string Say(int at) => Say(walk[at]);
+    private string Say(SudokuStep of) => L[of.Text, [.. of.Values.Cast<object>()]].Value;
+
+    private async Task WalkAsync(int to)
+    {
+        // Safari gives a clicked button no focus. Back is gone on the first step.
+        focusId = to > 0 && to < step ? $"{Prefix}-lesson-step-back" : $"{Prefix}-lesson-next";
+        (step, note) = (to, Say(to));
+        // Going back leaves the board as solved as it was.
+        if (to + 1 < walk.Count) { JS.PlayGameSound("next"); return; }
+        if (!done) { JS.PlayGameSound("right"); await Solved(); }
+    }
+
+    // "This square" for somebody who cannot see the board.
+    private string Places() => " " + string.Join(", ", walk[step].Goal.Union(walk[step].Written.Keys).Select(cell => L["Row {0}, column {1}", cell / 9 + 1, cell % 9 + 1].Value));
+
+    private string Ask(TrainingStrategy of, int number) => Game == "sudoku" && SudokuWalk.Ask(SudokuTraining.Lesson(of, number)) is { } ask ? Say(ask) : L[of.Ask, Values(of, number)].Value;
+    private string Rule(TrainingStrategy of, int number) => walk.Count > 0 ? Say(walk.Count - 1) : L[of.Rule, Values(of, number)].Value;
     private object[] Values(TrainingStrategy of, int number) => Game switch
     {
         "sudoku" => [.. SudokuTraining.Lesson(of, number).Digits.Cast<object>()],
@@ -64,6 +85,7 @@ public partial class GameTrainingView : IAsyncDisposable
 
     private async Task ShowMe()
     {
+        if (walk.Count > 0) { await WalkAsync(0); return; }
         note = Rule(strategy!, board);
         JS.PlayGameSound("show");
         if (sudoku is not null) sudoku.Show();
@@ -86,6 +108,7 @@ public partial class GameTrainingView : IAsyncDisposable
 
     private async Task NextAsync()
     {
+        if (Walking && step + 1 < walk.Count) { await WalkAsync(step + 1); return; }
         if (!done || strategy is not { } lesson) return;
         JS.PlayGameSound("next");
         if (board + 1 < lesson.Boards.Count) Begin(lesson, board + 1);

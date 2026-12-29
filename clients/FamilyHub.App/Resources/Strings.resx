@@ -5321,10 +5321,26 @@
   <data name="These two squares need the {0} and the {1}, so their other numbers go." xml:space="preserve"><value>These two squares need the {0} and the {1}, so their other numbers go.</value></data>
   <data name="Find three squares that share only three numbers." xml:space="preserve"><value>Find three squares that share only three numbers.</value></data>
   <data name="These three squares take the {0}, the {1} and the {2}, so the other lit squares cannot have them." xml:space="preserve"><value>These three squares take the {0}, the {1} and the {2}, so the other lit squares cannot have them.</value></data>
-  <data name="Two lines have the {0} in the same two places. Find those four squares." xml:space="preserve"><value>Two lines have the {0} in the same two places. Find those four squares.</value></data>
-  <data name="Each of the two lines needs one {0} here, so the {0} goes nowhere else in the lines that cross them." xml:space="preserve"><value>Each of the two lines needs one {0} here, so the {0} goes nowhere else in the lines that cross them.</value></data>
-  <data name="Find three linked squares with two numbers each, three different numbers in all." xml:space="preserve"><value>Find three linked squares with two numbers each, three different numbers in all.</value></data>
-  <data name="One of the two outer squares is always a {0}, so a square in line with both cannot have it." xml:space="preserve"><value>One of the two outer squares is always a {0}, so a square in line with both cannot have it.</value></data>
+  <data name="In this row, the {0} fits in only two squares." xml:space="preserve"><value>In this row, the {0} fits in only two squares.</value></data>
+  <data name="In this column, the {0} fits in only two squares." xml:space="preserve"><value>In this column, the {0} fits in only two squares.</value></data>
+  <data name="In this row too, and in the same two columns." xml:space="preserve"><value>In this row too, and in the same two columns.</value></data>
+  <data name="In this column too, and in the same two rows." xml:space="preserve"><value>In this column too, and in the same two rows.</value></data>
+  <data name="If one {0} is here, the other row has only this square left: a column holds one {0}." xml:space="preserve"><value>If one {0} is here, the other row has only this square left: a column holds one {0}.</value></data>
+  <data name="If one {0} is here, the other column has only this square left: a row holds one {0}." xml:space="preserve"><value>If one {0} is here, the other column has only this square left: a row holds one {0}.</value></data>
+  <data name="Or it is the other way round." xml:space="preserve"><value>Or it is the other way round.</value></data>
+  <data name="Either way, both columns have their {0}. Cross it out in the rest of them." xml:space="preserve"><value>Either way, both columns have their {0}. Cross it out in the rest of them.</value></data>
+  <data name="Either way, both rows have their {0}. Cross it out in the rest of them." xml:space="preserve"><value>Either way, both rows have their {0}. Cross it out in the rest of them.</value></data>
+  <data name="This square holds {0} or {1}." xml:space="preserve"><value>This square holds {0} or {1}.</value></data>
+  <data name="Forcing chain" xml:space="preserve"><value>Forcing chain</value></data>
+  <data name="The green square holds {0} or {1}. Follow both. Tap the first square that gets the same number either way." xml:space="preserve"><value>The green square holds {0} or {1}. Follow both. Tap the first square that gets the same number either way.</value></data>
+  <data name="That leaves only the {1} here." xml:space="preserve"><value>That leaves only the {1} here.</value></data>
+  <data name="Either way, this square is {0}. Write it in." xml:space="preserve"><value>Either way, this square is {0}. Write it in.</value></data>
+  <data name="If it is {0}, this square has only the {1} left." xml:space="preserve"><value>If it is {0}, this square has only the {1} left.</value></data>
+  <data name="Either way, one of the two is {0}. The crossed squares share a line or box with both, so they cannot be {0}." xml:space="preserve"><value>Either way, one of the two is {0}. The crossed squares share a line or box with both, so they cannot be {0}.</value></data>
+  <data name="Find two rows where the {0} fits in only two squares, both times in the same columns." xml:space="preserve"><value>Find two rows where the {0} fits in only two squares, both times in the same columns.</value></data>
+  <data name="Find two columns where the {0} fits in only two squares, both times in the same rows." xml:space="preserve"><value>Find two columns where the {0} fits in only two squares, both times in the same rows.</value></data>
+  <data name="Find a square with two numbers that forces the {0} into one of two others. Tap all three." xml:space="preserve"><value>Find a square with two numbers that forces the {0} into one of two others. Tap all three.</value></data>
+  <data name="Step {0} of {1}" xml:space="preserve"><value>Step {0} of {1}</value></data>
   <data name="Bring the block into the hole." xml:space="preserve"><value>Bring the block into the hole.</value></data>
   <data name="Stand and lie" xml:space="preserve"><value>Stand and lie</value></data>
   <data name="The block covers one tile standing and two lying. It has to stand to drop into the hole." xml:space="preserve"><value>The block covers one tile standing and two lying. It has to stand to drop into the hole.</value></data>

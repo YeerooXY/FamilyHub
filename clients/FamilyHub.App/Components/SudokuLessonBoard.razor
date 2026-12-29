@@ -11,21 +11,22 @@
                 {
                     var cell = row * 9 + column;
                     <div role="gridcell" class="sd-gridcell" aria-selected="@(Picked(cell) ? "true" : "false")" @key="cell">
-                        <button type="button" class="sd-cell @Look(cell)" data-cell="@cell" tabindex="@(cell == lesson.Cells[0] ? "0" : "-1")" aria-label="@Label(cell)" @onclick="() => TapAsync(cell)">
+                        <button type="button" class="sd-cell @Look(cell)" data-cell="@cell" tabindex="@(cell == Entry ? "0" : "-1")" aria-label="@Label(cell)" @onclick="() => TapAsync(cell)">
                             @if (lesson.Givens[cell] != '0')
                             {
                                 <span class="sd-digit" aria-hidden="true">@lesson.Givens[cell]</span>
                             }
-                            else if (finished && Written(cell) is { } digit)
+                            else if (Written(cell) is { } digit)
                             {
-                                <span class="sd-digit" aria-hidden="true">@digit</span>
+                                <span class="sd-digit @(Shown is null ? null : "tr-case")" aria-hidden="true">@digit</span>
                             }
                             else if (Notes(cell) is var notes && notes != 0)
                             {
-                                <span class="sd-notes" aria-hidden="true">
+                                <span class="@(Shown is null ? "sd-notes" : "tr-notes")" aria-hidden="true">
                                     @for (var small = 1; small <= 9; small++)
                                     {
-                                        <i class="@(finished && Gone(cell, small) ? "tr-gone" : lesson.Digits.Contains(small) && (shown || finished) && Picked(cell) ? "tr-mark" : null)">@((notes & 1 << small) != 0 ? small.ToString() : "")</i>
+                                        if (Shown is not null && (notes & 1 << small) == 0) continue; // in the steps only the numbers in question, large
+                                        <i class="@(Gone(cell, small) ? "tr-gone" : lesson.Digits.Contains(small) && (shown || finished) && Picked(cell) ? "tr-mark" : null)">@((notes & 1 << small) != 0 ? small.ToString() : "")</i>
                                     }
                                 </span>
                             }
@@ -50,6 +51,8 @@
 @code {
     [Parameter, EditorRequired] public TrainingStrategy Strategy { get; set; } = default!;
     [Parameter] public int Board { get; set; }
+    /// <summary>The step of the explanation on screen, or -1 while the player looks for the answer.</summary>
+    [Parameter] public int Step { get; set; } = -1;
     [Parameter] public EventCallback Solved { get; set; }
     [Parameter] public EventCallback<string> Missed { get; set; }
 
@@ -82,14 +85,21 @@
 
     public void Show() { shown = true; wrong = -1; StateHasChanged(); }
 
+    // A strategy explained in steps shows the step it is at, and the last one once it is solved.
+    private SudokuStep? Shown => lesson.Walk.Count == 0 ? null : Step >= 0 ? lesson.Walk[Step] : finished ? lesson.Walk[^1] : null;
+
+    // Where the keys start: the square asked about, never the answer to look for.
+    private int Entry => lesson.AsksDigits ? lesson.Cells[0] : lesson.Chains.Count > 0 ? lesson.Chains[0][0].Cell : 40;
+
     private bool Picked(int cell) => picked.Contains(cell);
-    private bool Gone(int cell, int digit) => lesson.Gone.Contains((cell, digit));
+    private bool Gone(int cell, int digit) => Shown is { } step ? step.Out.Contains((cell, digit)) : finished && lesson.Gone.Contains((cell, digit));
 
     // The number that is certain once the answer is in.
-    private int? Written(int cell) => Strategy.Id is "last-number" or "only-place" or "only-number" && lesson.Cells[0] == cell ? lesson.Digits[0] : null;
+    private int? Written(int cell) => Shown is { } step ? step.Written.TryGetValue(cell, out var stands) ? stands : null : finished && Strategy.Id is "last-number" or "only-place" or "only-number" && lesson.Cells[0] == cell ? lesson.Digits[0] : null;
 
     private int Notes(int cell)
     {
+        if (Shown is { } step) return step.Out.Where(gone => gone.Cell == cell).Aggregate(step.Notes.GetValueOrDefault(cell), (mask, gone) => mask | 1 << gone.Digit);
         var notes = lesson.Notes(cell);
         if (Strategy.Id == "notes" && cell == lesson.Cells[0]) return written.Aggregate(0, (mask, digit) => mask | 1 << digit);
         if (Strategy.Id == "locked" && (Picked(cell) || finished && Gone(cell, lesson.Digits[0]))) return 1 << lesson.Digits[0];
@@ -102,26 +112,29 @@
     private string Look(int cell)
     {
         if (cell == wrong) return "tr-wrong";
+        if (Shown is { } step)
+            return step.Goal.Contains(cell) ? "tr-solved" : step.Written.ContainsKey(cell) ? "tr-because"
+                : step.Out.Any(gone => gone.Cell == cell) ? "tr-out" : step.Lit.Contains(cell) ? "tr-lit" : step.Notes.ContainsKey(cell) ? "" : "tr-dim";
         var answer = lesson.Cells.Contains(cell);
         if (Picked(cell) || answer && (lesson.AsksDigits || shown)) return finished ? "tr-solved" : "tr-goal";
-        if ((shown || finished) && lesson.Because.Contains(cell)) return "tr-because";
+        if ((shown || finished || Strategy.Id == "forcing-chain") && lesson.Because.Contains(cell)) return "tr-because";
         if (finished && lesson.Gone.Any(gone => gone.Cell == cell)) return "tr-lit";
         if (Strategy.Id is not "x-wing" && SudokuLesson.InHouse(cell, lesson.House)) return "tr-lit";
-        return Strategy.Id is "x-wing" or "y-wing" && lesson.Notes(cell) != 0 ? "" : "tr-dim";
+        return Strategy.Id is "x-wing" or "y-wing" or "forcing-chain" && lesson.Notes(cell) != 0 ? "" : "tr-dim";
     }
 
     private string Label(int cell)
     {
         var place = L["Row {0}, column {1}", cell / 9 + 1, cell % 9 + 1].Value;
         if (lesson.Givens[cell] != '0') return L["{0}: {1}, given", place, lesson.Givens[cell]].Value;
-        if (finished && Written(cell) is { } digit) return L["{0}: {1}", place, digit].Value;
+        if (Written(cell) is { } digit) return L["{0}: {1}", place, digit].Value;
         var notes = Notes(cell);
         return notes == 0 ? L["{0}: empty", place].Value : L["{0}: empty, notes {1}", place, string.Join(" ", Enumerable.Range(1, 9).Where(small => (notes & 1 << small) != 0))].Value;
     }
 
     private async Task TapAsync(int cell)
     {
-        if (finished || lesson.AsksDigits || lesson.Givens[cell] != '0' || Picked(cell)) return;
+        if (finished || Step >= 0 || lesson.AsksDigits || lesson.Givens[cell] != '0' || Picked(cell)) return;
         wrong = -1;
         if (!lesson.Cells.Contains(cell)) { await MissAsync(cell, L["Not this square. Look again, or tap Show me."].Value); return; }
         picked.Add(cell);

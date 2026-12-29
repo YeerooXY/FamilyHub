@@ -101,8 +101,29 @@ async function check(name, engine, options, colorScheme, full) {
 
             const say = page.locator('.tr-say'), next = id('lesson-next'), show = id('lesson-show'), title = id('lesson-title');
             const step = () => page.locator('.tr-steps').getAttribute('aria-label');
+            // The wings and the forcing chain are explained step by step: on the first board at once, on the others with Show me.
+            const steps = {'x-wing': 5, 'y-wing': 4, 'forcing-chain': 6}, later = {'forcing-chain': 7};
+            const walk = async (strategy, count) => {
+                for (let at = 1; at <= count; at++) {
+                    await page.waitForFunction(label => document.querySelector('.tr-steps')?.getAttribute('aria-label') === label, `Step ${at} of ${count}`);
+                    await fits(`${strategy.id} step ${at}`); await apart(`${strategy.id} step ${at}`); await whole(`${strategy.id} step ${at}`);
+                    if (at === 3) { // one step back and forth again
+                        await id('lesson-step-back').press('Space');
+                        await page.waitForFunction(() => document.querySelector('.tr-steps').getAttribute('aria-label').startsWith('Step 2'));
+                        await focused(`${prefix}-lesson-step-back`);
+                        await next.press('Enter');
+                        await page.waitForFunction(() => document.querySelector('.tr-steps').getAttribute('aria-label').startsWith('Step 3'));
+                    }
+                    if (at === 2) { await id('lesson-step-back').click(); await focused(`${prefix}-lesson-next`); await page.keyboard.press('Enter'); await id('lesson-step-back').waitFor(); }
+                    if (at < count) { await next.focus(); await page.keyboard.press('Enter'); await focused(`${prefix}-lesson-next`); }
+                }
+                assert.ok(await page.locator('.tr-lesson :is(.tr-gone, .tr-solved .sd-digit)').count() > 0, `${name}: ${strategy.id} shows what follows`);
+            };
             const solveBoard = async (strategy, number) => {
-                if (game === 'Sudoku') {
+                if (steps[strategy.id] && (number === 0 || number === 2)) {
+                    if (number) { await show.click(); await focused(`${prefix}-lesson-next`); }
+                    await walk(strategy, number && later[strategy.id] || steps[strategy.id]);
+                } else if (game === 'Sudoku') {
                     await page.locator('.tr-lesson .sd-grid[data-keys]').waitFor(); // it listens to keys from here on
                     if (await page.locator('.tr-lesson .sd-digits').count()) for (const key of await page.locator('.tr-hot').allTextContents()) await page.keyboard.press(key.trim());
                     else for (const cell of strategy.boards[number].split('|').at(-1).split(',')) await page.locator(`.tr-lesson [data-cell="${cell}"]`).click();
@@ -130,7 +151,7 @@ async function check(name, engine, options, colorScheme, full) {
                 // The page of the last lesson leads on to the next one where every board is played.
                 if (at === 0 || !full.includes(game)) await id('train-' + strategy.id).click();
                 await title.waitFor();
-                if (!hungarian()) assert.equal(await step(), 'Board 1 of 4');
+                if (!hungarian()) assert.equal(await step(), steps[strategy.id] ? `Step 1 of ${steps[strategy.id]}` : 'Board 1 of 4');
                 assert.equal(await page.locator('.tr-lesson').getAttribute('data-theme'), colorScheme, `${name}: ${strategy.id} has the colours of the game`);
                 assert.ok((await say.textContent()).length > 10 && !/\{\d\}/.test(await say.textContent()), `${name}: ${strategy.id} says its rule`);
                 await fits(strategy.id); await apart(strategy.id); await whole(strategy.id);
@@ -156,7 +177,7 @@ async function check(name, engine, options, colorScheme, full) {
                     if (number === 3 && at === strategies.length - 1) break;
                     // Enter goes on, and the focus is on the new board.
                     await page.keyboard.press('Enter');
-                    await page.waitForFunction(label => document.querySelector('.tr-steps')?.getAttribute('aria-label') === label, `Board ${(number + 1) % 4 + 1} of 4`);
+                    await page.waitForFunction(label => document.querySelector('.tr-steps')?.getAttribute('aria-label') === label, number === 3 && steps[strategies[at + 1].id] ? `Step 1 of ${steps[strategies[at + 1].id]}` : `Board ${(number + 1) % 4 + 1} of 4`);
                     await page.waitForFunction(() => document.activeElement?.closest('.tr-lesson') && document.activeElement.matches('.sd-cell, .tp-board, .sh-piece'), null, {timeout: 5000}).catch(() => assert.fail(`${name}: ${strategy.id} lost the focus`));
                 }
                 else {
