@@ -18,12 +18,19 @@
 .daily-wordle button.dw-menu-item[data-colour="teal"] { --item: color-mix(in srgb, var(--fh-level-moderate) 72%, var(--fh-bg)); }
 .daily-wordle button.dw-menu-item[data-colour="orange"] { --item: color-mix(in srgb, var(--fh-level-hard) 82%, var(--fh-bg)); }
 .daily-wordle button.dw-menu-item[data-colour="purple"] { --item: color-mix(in srgb, var(--fh-quick-play-deep) 72%, var(--fh-ink)); }
+.daily-wordle button.dw-menu-item[data-colour="pink"] { --item: color-mix(in srgb, var(--fh-level-pr) 82%, var(--fh-bg)); }
+.daily-wordle button.dw-menu-item[data-colour="sky"] { --item: color-mix(in srgb, var(--fh-level-warmup) 45%, var(--fh-level-moderate)); }
 .daily-wordle button.dw-menu-item[data-colour="gray"] { --item: var(--dw-muted); }
 .daily-wordle .dw-menu-item[data-colour="gray"] > span { color: var(--dw-paper); }
-/* A phone on its side: three columns with the picture beside the name, so all eight fit without scrolling. */
+/* Phones: tighter cards, so the fullest menu (ten) fits without scrolling. */
+@media (max-width: 480px) {
+  .daily-wordle button.dw-menu-item { gap: var(--fh-space-1); min-height: 80px; padding: var(--fh-space-2); }
+  .daily-wordle .dw-menu-item > span { width: 36px; height: 36px; }
+}
+/* A phone on its side: three columns with the picture beside the name, so all ten fit too. */
 @media (max-height: 480px) {
   .daily-wordle .dw-dialog.dw-menu-dialog { width: min(660px, calc(100vw - 24px)); max-width: none; }
   .daily-wordle .dw-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--fh-space-2); }
-  .daily-wordle button.dw-menu-item { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; min-height: 60px; padding: var(--fh-space-2); }
+  .daily-wordle button.dw-menu-item { grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; min-height: 48px; padding: var(--fh-space-1) var(--fh-space-2); }
 }
 @media (prefers-reduced-motion: reduce) { .daily-wordle button.dw-menu-item { transition: none; } .daily-wordle button.dw-menu-item:focus-visible { scale: none; } }

@@ -247,6 +247,7 @@ runWithFixture(async () => {
         await page.evaluate(() => localStorage.setItem('familyhub:game-sounds', 'off'));
         await open('wordle');
         await load();
+        await page.locator('#dw-menu-open').click();
         await page.locator('#dw-new-open').click();
         await page.waitForTimeout(400);
         await page.keyboard.press('Escape');

@@ -6,7 +6,7 @@ using static FamilyHub.App.Components.WordleModels;
 
 namespace FamilyHub.App.Components;
 
-// Shared words. A free-play word goes out as a link from the button beside the free-play line. A link that comes in plays its
+// Shared words. A free-play word goes out as a link from the menu. A link that comes in plays its
 // word as free play, unless today's word is half guessed: then it waits and takes the free-play button once today's is done.
 // A shared word played before today's leads back to today's word when it is finished.
 public partial class DailyWordle
@@ -15,6 +15,10 @@ public partial class DailyWordle
     private string? sharedWordFrom;
     private ElementReference newPuzzleDialog;
     private bool newPuzzleOpen, showNewPuzzle;
+
+    private GameShareButton? shareWindow;
+    private string? ShareWord => practice && puzzle?.LocalSolution is { Length: 5 } word ? word : null;
+    private Task OpenShare() => shareWindow?.Open() ?? Task.CompletedTask;
 
     private void OpenNewPuzzle() { newPuzzleOpen = true; showNewPuzzle = true; }
 

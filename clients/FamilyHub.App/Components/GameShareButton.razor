@@ -5,16 +5,19 @@
 @implements IDisposable
 @* Shares the free-play puzzle on screen as a link. Phones open the share sheet; computers copy the link, and the chip shows a
    check and "Copied" for a moment. A chip in the game's context row, with a 44 px touch area drawn around it. *@
-<button id="@("gm-share-" + Game)" type="button" class="gm-share @(Compact ? "gm-share-icon" : "sd-chip") @(copied ? "gm-copied" : "")" aria-label="@L["Share this puzzle"].Value" title="@L["Share this puzzle"].Value" aria-haspopup="dialog" @onclick="Open">
-    @if (copied)
-    {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>@if (!Compact) { <span>@L["Copied"]</span> }
-    }
-    else
-    {
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.1-4.1M8.2 13.2l7.1 4.1"/></svg>@if (!Compact) { <span>@L["Share"]</span> }
-    }
-</button>
+@if (!DialogOnly)
+{
+    <button id="@("gm-share-" + Game)" type="button" class="gm-share @(Compact ? "gm-share-icon" : "sd-chip") @(copied ? "gm-copied" : "")" aria-label="@L["Share this puzzle"].Value" title="@L["Share this puzzle"].Value" aria-haspopup="dialog" @onclick="Open">
+        @if (copied)
+        {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>@if (!Compact) { <span>@L["Copied"]</span> }
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.1-4.1M8.2 13.2l7.1 4.1"/></svg>@if (!Compact) { <span>@L["Share"]</span> }
+        }
+    </button>
+}
 <dialog class="gm-share-dialog" @ref="dialog" aria-label="@L["Share this puzzle"].Value" data-dismiss-backdrop data-return-focus>
     <div class="gm-share-content">
         <header class="gm-share-header">
@@ -31,8 +34,10 @@
     [Parameter, EditorRequired] public string Game { get; set; } = "";
     [Parameter, EditorRequired] public string Puzzle { get; set; } = "";
     [Parameter, EditorRequired] public string Name { get; set; } = "";
-    /// <summary>Icon only, for Wordle's free-play line.</summary>
+    /// <summary>Icon only, for Sudoku's narrow row.</summary>
     [Parameter] public bool Compact { get; set; }
+    /// <summary>Only the window: a menu row with the id "gm-share-" and the game's name opens it (Wordle).</summary>
+    [Parameter] public bool DialogOnly { get; set; }
 
     private ElementReference dialog, familyButton, linkButton;
     private bool busy, copied;
@@ -46,7 +51,7 @@
     }
     private string shownFor = "";
 
-    private async Task Open()
+    public async Task Open()
     {
         status = "";
         try

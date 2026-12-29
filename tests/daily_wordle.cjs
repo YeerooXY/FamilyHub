@@ -69,9 +69,9 @@ async function dailyPlay(name, engine, options) {
         assert(await menuButton.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Space');
         await menu.waitFor();
-        assert.deepEqual((await menu.locator('.dw-menu-item').allTextContents()).map(text => text.trim()), ['Past words', 'Your words', 'How to play', 'Dark theme']);
+        assert.deepEqual((await menu.locator('.dw-menu-item').allTextContents()).map(text => text.trim()), ['New puzzle', 'Past words', 'Your words', 'How to play', 'Dark theme']);
         assert(await menu.evaluate(node => [...node.querySelectorAll('.dw-menu-item')].every(item => item.offsetHeight >= 44 && item.scrollWidth <= item.clientWidth)), name + ' the menu fits');
-        for (const id of ['dw-past-open', 'dw-words-open', 'dw-help-open']) {
+        for (const id of ['dw-new-open', 'dw-past-open', 'dw-words-open', 'dw-help-open']) {
             await page.keyboard.press('Tab');
             assert.equal(await page.evaluate(() => document.activeElement.id), id);
         }

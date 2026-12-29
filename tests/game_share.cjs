@@ -225,9 +225,26 @@ async function check(name, engine, options, reducedMotion) {
         await receive(link('wordle', 'slate'));
         await wordle.locator('.dw-shared-note').getByText("June's puzzle").waitFor();
         assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put');
-        await wordle.getByRole('button', {name: 'Share this puzzle'}).waitFor();
         await noSideScroll('Wordle shared');
         await shot('7-wordle-shared');
+        // Share and New puzzle are in the menu, so nothing but the note stands under the board (owner, 29 Dec 2026).
+        const menu = wordle.getByRole('dialog', {name: 'Menu'});
+        assert.equal(await wordle.locator('.dw-freeplay button:visible').count(), 0, name + ': no buttons under the board');
+        for (const [row, title] of [['#gm-share-wordle', 'Share this puzzle'], ['#dw-new-open', 'New puzzle']]) {
+            await wordle.locator('#dw-menu-open').click();
+            await menu.waitFor();
+            assert.ok(await menu.locator('.dw-menu-item').evaluateAll(items => items.every(item => item.offsetHeight >= 44 && item.scrollWidth <= item.clientWidth)), name + ': the menu fits');
+            await shot('7b-wordle-menu');
+            await menu.locator(row).focus();
+            await page.keyboard.press('Enter');
+            const opened = wordle.getByRole('dialog', {name: title});
+            await opened.waitFor();
+            assert.equal(await menu.isVisible(), false, name + ': the menu closed');
+            assert.ok(await opened.evaluate(node => node.contains(document.activeElement)), name + ': focus is in ' + title);
+            await shot('7c' + row.slice(1) + '-window');
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.activeElement?.id === 'dw-menu-open');
+        }
         await wordle.focus();
         await page.keyboard.type('slate');
         await page.keyboard.press('Enter');
@@ -293,6 +310,9 @@ async function check(name, engine, options, reducedMotion) {
         await wordle.getByRole('button', {name: 'Play a random word'}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await wordle.locator('.dw-shared-note').count(), 0, name + ': a random word has no label'); // owner, 29 Dec 2026
+        assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': nothing under the board');
+        assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put with nothing under the board');
+        await shot('13-wordle-random');
         assert.equal(await (await page.request.get(origin + '/fixture/wordle-random-query')).text(), '?new=1');
         await page.waitForFunction(() => !document.querySelector('dialog[open]'));
         await wordle.focus();
