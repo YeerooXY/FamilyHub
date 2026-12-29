@@ -1,0 +1,54 @@
+@using FamilyHub.Client.Core
+@implements IDisposable
+@inject MusicSession Session
+@* Who plays on a shared Sudoku and how long it takes: the players at both ends, the time in the middle. A ring in a player's
+   colour says whose squares are whose; someone who is not on the board right now is faint. *@
+<div class="st-bar" role="group" aria-label="@L["Players"].Value" data-names="@(Shown.Count == 2 ? "true" : null)">
+    @{ var half = (Shown.Count + 1) / 2; }
+    <div class="st-side">@foreach (var at in Shown.Take(half)) { @Person(at) }</div>
+    <span class="st-time" role="timer" aria-label="@L["Time"].Value">@Clock(Ms)</span>
+    <div class="st-side">@foreach (var at in Shown.Skip(half)) { @Person(at) }</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SudokuTogether Board { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<long, string> Clock { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Name { get; set; } = default!;
+    private readonly CancellationTokenSource lifetime = new();
+    private TogetherSnapshot? told;
+    private long toldAt;
+
+    // This person first, then the others in the order they were invited.
+    private List<int> Shown => [.. Enumerable.Range(0, Board.Snapshot.Players.Count).Where(at => Board.Snapshot.Players[at].State != "left" || at == Board.Me).OrderBy(at => at != Board.Me)];
+
+    // The server's time, going on here until it answers again.
+    private long Ms => told!.Ms + (told.Solved || told.Values == told.Givens ? 0 : Math.Min(10_000, Environment.TickCount64 - toldAt));
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(told, Board.Snapshot)) return;
+        (told, toldAt) = (Board.Snapshot, Environment.TickCount64);
+    }
+
+    protected override void OnInitialized() => _ = TickAsync();
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try { while (await timer.WaitForNextTickAsync(lifetime.Token)) { OnParametersSet(); StateHasChanged(); } }
+        catch (OperationCanceledException) { }
+    }
+
+    private RenderFragment Person(int at) => __builder =>
+    {
+        var player = Board.Snapshot.Players[at];
+        var here = at == Board.Me || player.Here;
+        var state = here ? "" : L[player.State == "invited" ? "invited" : "not here right now"].Value;
+        <span class="st-person" style="--by:var(--fh-player-@at)" data-away="@(here ? null : "true")" title="@(here ? null : Name(player.Id) + ", " + state)">
+            <ProfileAvatar Profile="Session.Profiles.FirstOrDefault(profile => profile.Id == player.Id)" Size="32" ShowCrown="false" />
+            <span class="st-name">@Name(player.Id)</span>
+            @if (!here) { <span class="sr">, @state</span> }
+        </span>
+    };
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

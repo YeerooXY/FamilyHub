@@ -75,7 +75,7 @@ async function check(name, engine, options) {
         const read = async (label, before) => {
             await page.waitForTimeout(3300);
             await shot(label);
-            const grid = await box('.sd-grid'), time = await box('.sd-result-time'), title = await box('.sd-result-title'), button = await box('.sd-primary');
+            const grid = await box('.sd-grid'), time = await box('.sd-result-time'), title = await box('.sd-result-title'), button = await box('.sd-finish .sd-primary');
             const state = await page.evaluate(() => ({title: document.querySelector('.sd-result-title').textContent, time: document.querySelector('.sd-result-time').textContent,
                 compare: [...document.querySelectorAll('.sd-compare > div')].map(node => [...node.children].map(part => part.textContent)), best: document.querySelector('.sudoku').dataset.best,
                 focus: document.activeElement.className, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, high: innerHeight,

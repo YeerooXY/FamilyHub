@@ -20,7 +20,7 @@ public partial class SudokuView
 
     private void WatchShared() => GameLinks.Arrived += SharedArrived;
     private void StopShared() => GameLinks.Arrived -= SharedArrived;
-    private void SharedArrived(string game) { if (game == "sudoku") _ = InvokeAsync(TakeSharedAsync); }
+    private void SharedArrived(string game) { if (game == "sudoku") _ = InvokeAsync(async () => { await TakeInviteAsync(); await TakeSharedAsync(); }); }
 
     private async Task TakeSharedAsync()
     {

@@ -48,7 +48,8 @@ public partial class SudokuView : IAsyncDisposable
         shares = new(Session, "sudoku");
         progress = new(Session, "sudoku");
         var current = Preferences.Default.Get(CurrentKey, "");
-        if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed) || !saved.Solved && DailyBoard.Stays(saved.Seed, saved.Moves > 0, Today()))) Restore(saved);
+        if (RestoreTogether()) { }
+        else if (Load(current) is { } saved && (!saved.Daily || IsToday(saved.Seed) || !saved.Solved && DailyBoard.Stays(saved.Seed, saved.Moves > 0, Today()))) Restore(saved);
         else StartDaily();
         Session.UiActiveChanged += NativeVisibilityChanged;
     }
@@ -68,6 +69,8 @@ public partial class SudokuView : IAsyncDisposable
                 _ = WatchDayAsync();
                 _ = LoadResultsAsync();
                 WatchShared();
+                FollowTogether();
+                await TakeInviteAsync();
                 await TakeSharedAsync();
             }
             catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { return; }
@@ -78,6 +81,7 @@ public partial class SudokuView : IAsyncDisposable
             if (showNew) { showNew = false; await module.InvokeVoidAsync("open", chooser.Dialog, "sd-new-open"); }
             if (showHelp) { showHelp = false; await module.InvokeVoidAsync("open", helpDialog, "sd-help-open"); }
             if (showStats) { showStats = false; await module.InvokeVoidAsync("open", statsDialog, "sd-stats-open"); }
+            if (showTogether) { showTogether = false; await module.InvokeVoidAsync("open", togetherDialog!.Dialog, "sd-together-open"); }
             await ShowGoldAsync();
             if (focusGrid) { focusGrid = false; await module.InvokeVoidAsync("focusCell", surface, selected, true); }
         }
@@ -116,7 +120,7 @@ public partial class SudokuView : IAsyncDisposable
 
     private bool RefreshDay()
     {
-        if (disposed || (!daily && !solved) || IsToday(puzzle.Seed) || PastInProgress) return false;
+        if (disposed || together is not null || (!daily && !solved) || IsToday(puzzle.Seed) || PastInProgress) return false;
         Pause(); Save();
         StartDaily();
         Recompute();
@@ -145,6 +149,7 @@ public partial class SudokuView : IAsyncDisposable
 
     private void Restore(Saved saved)
     {
+        LeaveTogether();
         var level = Enum.Parse<SudokuLevel>(saved.Level);
         puzzle = Sudoku.FromSeed(saved.Seed, level);
         daily = saved.Daily;
@@ -189,6 +194,7 @@ public partial class SudokuView : IAsyncDisposable
     private void Begin(SudokuPuzzle next, bool isDaily)
     {
         if (Load(next.Seed) is { } saved && saved.Daily == isDaily) { Restore(saved); Remember(); return; }
+        LeaveTogether();
         puzzle = next;
         daily = isDaily;
         openedOn = Today();
@@ -211,6 +217,7 @@ public partial class SudokuView : IAsyncDisposable
 
     private void Save()
     {
+        if (together is not null) { KeepTogether(); return; }
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
             new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints, before)));
@@ -286,6 +293,7 @@ public partial class SudokuView : IAsyncDisposable
         Apply([new(selected, '0', 0)]);
     }
 
+    private bool CanUndo => together?.CanUndo ?? undo.Count > 0;
     private bool HasEntries => notes.Any(marks => marks != 0) || !values.AsSpan().SequenceEqual(puzzle.Givens);
 
     // Empties the whole board as one move, so a single Undo brings it back. The clock and the counts go on.
@@ -311,16 +319,21 @@ public partial class SudokuView : IAsyncDisposable
     // Changes the board as one step for Undo.
     private void Write(List<Move> moves)
     {
+        if (together is not null) { WriteTogether(moves); return; }
         undo.Push(moves.Select(move => new Move(move.Cell, values[move.Cell], notes[move.Cell])).ToList());
         foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
     }
 
     private void Undo()
     {
-        if (solved || !undo.TryPop(out var moves)) return;
-        play.Undone();
-        foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
-        selected = moves[0].Cell;
+        if (together is not null) { if (!TogetherUndo()) return; }
+        else
+        {
+            if (solved || !undo.TryPop(out var moves)) return;
+            play.Undone();
+            foreach (var move in moves) { values[move.Cell] = move.Value; notes[move.Cell] = move.Notes; }
+            selected = moves[0].Cell;
+        }
         Sound("undo");
         announcement = L["Move undone"].Value;
         Changed();
@@ -329,7 +342,8 @@ public partial class SudokuView : IAsyncDisposable
     private void Changed()
     {
         conflicts = Sudoku.Conflicts(values);
-        if (Sudoku.IsSolved(new string(values), puzzle.Solution)) Finished();
+        // A shared board is finished when the server says so, for everyone at once.
+        if (together is null && Sudoku.IsSolved(new string(values), puzzle.Solution)) Finished();
         else if (values[selected] != '0' && conflicts[selected]) announcement = L["This number repeats in its row, column or box."].Value;
         Save();
     }
@@ -410,7 +424,7 @@ public partial class SudokuView : IAsyncDisposable
         StateHasChanged();
         await Task.Yield();
         if (module is null) return;
-        try { await module.InvokeVoidAsync("closeDialog", chooser.Dialog, surface, selected); }
+        try { await module.InvokeVoidAsync("closeDialog", togetherOpen ? togetherDialog!.Dialog : chooser.Dialog, surface, selected); }
         catch (Exception error) when (error is JSException or JSDisconnectedException) { }
     }
 

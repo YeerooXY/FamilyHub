@@ -11,6 +11,7 @@ public static class GameLinks
     private static readonly object Gate = new();
     private static SharedGame? pending;
     private static bool pendingList; // a notification about the shopping opened the app
+    private static (string User, string Id)? pendingTogether; // a shared Sudoku whose invitation was answered
 
     /// <summary>Raised with the game's route when a shared puzzle arrives.</summary>
     public static event Action<string>? Arrived;
@@ -27,6 +28,23 @@ public static class GameLinks
         lock (Gate) pending = game;
         Arrived?.Invoke(game.Game);
         return true;
+    }
+
+    /// <summary>Opens Sudoku on a shared board.</summary>
+    public static void ReceiveTogether(string user, string id)
+    {
+        lock (Gate) pendingTogether = (user, id);
+        Arrived?.Invoke("sudoku");
+    }
+
+    public static string? TakeTogether(string user)
+    {
+        lock (Gate)
+        {
+            if (pendingTogether is not { } taken || taken.User != user) return null;
+            pendingTogether = null;
+            return taken.Id;
+        }
     }
 
     public const string Groceries = "groceries";

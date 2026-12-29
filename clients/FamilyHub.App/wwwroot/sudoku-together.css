@@ -1,0 +1,67 @@
+/* Sudoku together (owner's pick C, 29 Dec 2026): every number colours its square in the colour of whoever wrote it. */
+.sudoku .sd-start { justify-content:start; }
+.sudoku .st-bar { flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:var(--fh-space-2); min-height:44px; }
+.sudoku .st-side { display:flex; align-items:center; gap:var(--fh-space-2); min-width:0; }
+.sudoku .st-side:last-child { justify-content:end; }
+.sudoku .st-time { font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; }
+.sudoku .st-person { display:flex; align-items:center; gap:var(--fh-space-2); min-width:0; padding:var(--fh-space-1); transition:opacity 240ms ease; }
+.sudoku .st-side:last-child .st-person { flex-direction:row-reverse; }
+.sudoku .st-person[data-away] { opacity:.45; }
+.sudoku :is(.st-person, .st-score li) .profile-avatar { flex:none; box-shadow:0 0 0 3px var(--by); }
+.sudoku .st-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fh-text-md); font-weight:700; }
+.sudoku .st-bar:not([data-names]) .st-name { position:absolute; width:1px; height:1px; clip-path:inset(50%); }
+
+/* The mosaic. Red stays the sign of a number that repeats, whoever wrote it. */
+.sudoku .sd-cell.st-by:not(.sd-conflict) { background:var(--by); color:var(--fh-ink); }
+.sudoku .sd-cell.st-by.sd-same:not(.sd-conflict) { background:color-mix(in srgb, var(--by) 74%, var(--fh-ink)); }
+.sudoku .sd-cell.st-by.sd-selected { box-shadow:inset 0 0 16px 2px var(--sd-yellow); }
+.sudoku .sd-cell.st-there:not(.st-by, .sd-selected) { background:color-mix(in srgb, var(--there) 55%, var(--sd-paper)); }
+.sudoku .st-visitor { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; filter:drop-shadow(0 0 5px var(--there)); animation:st-arrive 180ms ease-out; }
+.sudoku .st-visitor .profile-avatar { box-shadow:0 0 0 2px var(--there); }
+/* Over a number or notes the face moves into the corner, small. */
+.sudoku .sd-cell:has(.sd-digit, .sd-notes) .st-visitor { place-items:end; scale:.6; transform-origin:100% 100%; }
+@keyframes st-arrive { from { opacity:0; scale:.6; } }
+
+/* Solved: the mosaic stays, in a frame of gold. The squares jump in rings from the last number. */
+.sudoku[data-together][data-solved] .sd-grid { border-color:var(--fh-gold); box-shadow:0 0 34px color-mix(in srgb, var(--fh-gold) 36%, transparent); }
+.sudoku[data-together][data-solved] .sd-grid.sd-celebrate { animation:sd-glow 900ms 500ms ease-out backwards; }
+.sudoku[data-together][data-solved] .sd-grid .sd-cell:not(.st-by) { background:var(--sd-paper); color:var(--sd-ink); }
+.sudoku[data-together][data-solved] .sd-grid .sd-cell.st-by { background:var(--by); color:var(--fh-ink); }
+.sudoku[data-together] .sd-celebrate .sd-cell { animation:st-jump 560ms var(--sd-wave) ease-out both; }
+@keyframes st-jump { 18%, 60% { background:var(--fh-gold); color:var(--fh-surface); } 40% { transform:scale(1.14); } }
+.sudoku[data-together] .sd-result { color:var(--sd-gold); }
+.sudoku .st-score { display:flex; justify-content:center; gap:var(--fh-space-6); margin:0; padding:0; list-style:none; }
+.sudoku .st-score li { display:flex; align-items:center; gap:var(--fh-space-3); padding:var(--fh-space-1); font-size:var(--fh-text-xl); font-variant-numeric:tabular-nums; }
+
+/* The Play together window. */
+.sudoku .st .pc-free button[aria-pressed="true"] { background:var(--pc-level); color:var(--fh-ink); }
+.sudoku .st .pc-free .sd-level-medium[aria-pressed="true"] { color:var(--fh-surface); }
+.sudoku .st .pc-free button[aria-pressed="true"] .pc-level::before { background:currentColor; }
+.sudoku .st-people { display:grid; gap:var(--fh-space-1); max-height:min(300px, 34dvh); margin:0 calc(-1 * var(--fh-space-1)); padding:var(--fh-space-1); overflow-y:auto; }
+.sudoku .st-choice { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:var(--fh-space-3); min-height:56px; padding:var(--fh-space-1) var(--fh-space-4) var(--fh-space-1) var(--fh-space-3); border-radius:var(--fh-radius-md); text-align:start; }
+.sudoku .st .st-people .st-choice[aria-pressed="true"] { background:color-mix(in srgb, var(--sd-green) 34%, var(--sd-soft)); }
+.sudoku .st-choice-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fh-text-lead); font-weight:750; }
+.sudoku .st .sd-primary { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-width:0; margin:0; }
+.sudoku .st-status { min-height:20px; margin:calc(-1 * var(--fh-space-2)) 0; color:var(--sd-muted); font-size:var(--fh-text-sm); text-align:center; }
+.sudoku .st-boards { display:grid; gap:var(--fh-space-1); max-height:min(200px, 26dvh); margin:0 calc(-1 * var(--fh-space-1)); padding:var(--fh-space-1); overflow-y:auto; }
+.sudoku .st-board { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; border-radius:var(--fh-radius-md); background:var(--sd-soft); }
+.sudoku .st-continue { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--fh-space-3); min-height:56px; padding:var(--fh-space-1) var(--fh-space-3); text-align:start; }
+.sudoku .st-continue .pc-level { font-size:inherit; font-weight:inherit; }
+.sudoku .st-faces { display:flex; } .sudoku .st-faces > * + * { margin-left:-10px; }
+@media (hover:hover) { .sudoku .st :is(.st-choice:not([aria-pressed="true"]), .st-continue, .pc-free button:not([aria-pressed="true"])):hover { background:color-mix(in srgb, var(--fh-accent) 20%, var(--sd-soft)); } }
+
+@container (max-height:440px) and (min-width:560px) { .sd-game .st-score { gap:var(--fh-space-4); } }
+@media (max-height:440px) {
+    /* Half a row shows, so the list visibly goes on. */
+    .sudoku .st-people { max-height:96px; }
+    .sudoku .st { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    .sudoku .st > .sd-dialog-header, .sudoku .st > .pc-free { grid-column:1 / -1; }
+    .sudoku .st:not(:has(.st-boards)) > :is(.st-people, .sd-primary, .st-status) { grid-column:1 / -1; }
+    .sudoku .st > :is(.st-people, .sd-primary, .st-status) { grid-column:1; }
+    .sudoku .st > .pc-part { grid-area:3 / 2 / span 3; align-content:start; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .sudoku .st-visitor, .sudoku[data-together] .sd-grid, .sudoku[data-together] .sd-celebrate .sd-cell { animation:none; }
+    .sudoku .st-person { transition:none; }
+}
+body[data-effects="off"] .sudoku :is(.st-visitor, [data-together] .sd-grid) { animation:none; }

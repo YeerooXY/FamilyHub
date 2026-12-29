@@ -26,7 +26,7 @@ KEYS = {"Enter", "Escape", "Space", "Tab", "Backspace", "Delete", "Home", "End",
         "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"}
 # Endpoints a client polls while a view is open. The activity log keeps the first request and then one
 # summary per window, so the interesting rows stay readable.
-POLLING = {"playback_activity", "listening_pokes", "playback_devices", "get_job", "job_media", "prepare_playlist",
+POLLING = {"playback_activity", "listening_pokes", "sudoku_together_invites", "sudoku_together_board", "playback_devices", "get_job", "job_media", "prepare_playlist",
            "artwork", "playback_audio", "playback_diagnostic_events", "listening_summary"}
 POLL_WINDOW = 30
 SONG_WINDOW = 60

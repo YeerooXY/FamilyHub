@@ -192,6 +192,7 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
 
 .popup-panel.listening-poke.is-open { top:auto; height:auto; min-height:0; z-index:20; }
 .listening-poke > p { margin:0; }
+.popup-panel.listening-poke button { min-width:44px; min-height:44px; }
 .listening-poke > .actions { margin:var(--fh-space-4) 0 0; }
 
 @keyframes popup-side-in { from { opacity:0; transform:translateX(16px); } }

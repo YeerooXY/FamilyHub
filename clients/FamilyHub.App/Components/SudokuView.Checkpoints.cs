@@ -14,9 +14,9 @@ public partial class SudokuView
     private List<Checkpoint> checkpoints = [];
 
     private Checkpoint? Latest => checkpoints.Count > 0 ? checkpoints[^1] : null;
-    private bool AtCheckpoint => Latest is { } latest && values.AsSpan().SequenceEqual(latest.Values) && notes.AsSpan().SequenceEqual(latest.Notes);
-    private bool HasCheckpoint => !solved && checkpoints.Count > 0;
-    private bool CanGoBack => HasCheckpoint && (!AtCheckpoint || checkpoints.Count > 1);
+    private bool AtCheckpoint => together is not null ? together.AtCheckpoint : Latest is { } latest && values.AsSpan().SequenceEqual(latest.Values) && notes.AsSpan().SequenceEqual(latest.Notes);
+    private bool HasCheckpoint => !solved && (together?.HasCheckpoint ?? checkpoints.Count > 0);
+    private bool CanGoBack => HasCheckpoint && (!AtCheckpoint || together is null && checkpoints.Count > 1);
     private bool SinceCheckpoint(int cell) => Latest is { } latest && !solved && values[cell] != latest.Values[cell];
 
     // Sets a checkpoint, or takes it away again while nothing was written after it.
@@ -24,6 +24,12 @@ public partial class SudokuView
     {
         if (solved) return;
         Sound("flag");
+        if (together is { } board)
+        {
+            board.ToggleCheckpoint();
+            announcement = L[board.HasCheckpoint ? "Checkpoint set. Go back takes away what you write from here on." : "Checkpoint removed"].Value;
+            return;
+        }
         if (AtCheckpoint)
         {
             checkpoints.RemoveAt(checkpoints.Count - 1);
@@ -38,12 +44,20 @@ public partial class SudokuView
         Save();
     }
 
-    private void LeaveCheckpoint(int cell) { if (AtCheckpoint) checkpoints[^1] = checkpoints[^1] with { Guess = cell }; }
+    private void LeaveCheckpoint(int cell) { if (together is null && AtCheckpoint) checkpoints[^1] = checkpoints[^1] with { Guess = cell }; }
 
     private void GoBack()
     {
         if (!CanGoBack) return;
         Sound("goback");
+        if (together is { } board)
+        {
+            if (board.GoBack() is { } first) selected = first;
+            SentTogether();
+            announcement = L["Back at the checkpoint"].Value;
+            Changed();
+            return;
+        }
         if (AtCheckpoint) checkpoints.RemoveAt(checkpoints.Count - 1);
         var latest = checkpoints[^1];
         Write([.. Enumerable.Range(0, Sudoku.Cells).Where(cell => values[cell] != latest.Values[cell] || notes[cell] != latest.Notes[cell])
@@ -53,7 +67,8 @@ public partial class SudokuView
         Changed();
     }
 
-    private void BackOrClear() { if (HasCheckpoint) GoBack(); else ClearBoard(); }
+    // Nobody empties a shared board, so there the place only goes back.
+    private void BackOrClear() { if (HasCheckpoint) GoBack(); else if (together is null) ClearBoard(); }
 
     // Checkpoints of a saved game, without any that does not belong to this puzzle.
     private List<Checkpoint> Kept(List<Checkpoint>? saved) => solved || saved is null ? []

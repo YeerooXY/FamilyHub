@@ -12,7 +12,7 @@ public partial class SudokuView
     private bool showGold;
 
     private PuzzleFinish Finish => PuzzleFinish.Of(activeMs, before ?? EarlierBest(), Fastest(BestMs(puzzle.Level), Best(puzzle.Level)));
-    private bool GoldBoard => solved && Finish.Kind == PuzzleFinishKind.Best;
+    private bool GoldBoard => solved && together is null && Finish.Kind == PuzzleFinishKind.Best;
 
     private static long? Fastest(long? one, long? other) => one is { } a && other is { } b ? Math.Min(a, b) : one ?? other;
 
@@ -64,5 +64,5 @@ public partial class SudokuView
     }].Value;
 
     // A new best spreads in rings from the last number; a plain solve runs from the top-left corner.
-    private int Wave(int row, int column) => GoldBoard ? (int)(Math.Sqrt(Math.Pow(row - lastCell / 9, 2) + Math.Pow(column - lastCell % 9, 2)) * 70) : (row + column) * 45;
+    private int Wave(int row, int column) => GoldBoard || together is not null ? (int)(Math.Sqrt(Math.Pow(row - lastCell / 9, 2) + Math.Pow(column - lastCell % 9, 2)) * 70) : (row + column) * 45;
 }

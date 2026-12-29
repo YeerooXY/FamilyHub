@@ -5525,4 +5525,34 @@
   <data name="A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need." xml:space="preserve"><value>A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need.</value></data>
   <data name="Numbers on barriers" xml:space="preserve"><value>Numbers on barriers</value></data>
   <data name="The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there." xml:space="preserve"><value>The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there.</value></data>
+  <data name="Play together" xml:space="preserve"><value>Play together</value></data>
+  <data name="{0} is playing with you" xml:space="preserve"><value>{0} is playing with you</value></data>
+  <data name="Solved together in {0}." xml:space="preserve"><value>Solved together in {0}.</value></data>
+  <data name="That shared puzzle is no longer there. Here is today's." xml:space="preserve"><value>That shared puzzle is no longer there. Here is today's.</value></data>
+  <data name="That shared puzzle is no longer there." xml:space="preserve"><value>That shared puzzle is no longer there.</value></data>
+  <data name="Can't reach the server. Try again in a moment." xml:space="preserve"><value>Can't reach the server. Try again in a moment.</value></data>
+  <data name="Someone" xml:space="preserve"><value>Someone</value></data>
+  <data name="The invitation is sent. You can start already." xml:space="preserve"><value>The invitation is sent. You can start already.</value></data>
+  <data name="You play with {0}" xml:space="preserve"><value>You play with {0}</value></data>
+  <data name="invited" xml:space="preserve"><value>invited</value></data>
+  <data name="not here right now" xml:space="preserve"><value>not here right now</value></data>
+  <data name="Close play together" xml:space="preserve"><value>Close play together</value></data>
+  <data name="Nobody else in the family has a profile yet." xml:space="preserve"><value>Nobody else in the family has a profile yet.</value></data>
+  <data name="Who plays with you?" xml:space="preserve"><value>Who plays with you?</value></data>
+  <data name="In the app now" xml:space="preserve"><value>In the app now</value></data>
+  <data name="Invite" xml:space="preserve"><value>Invite</value></data>
+  <data name="Invite {0} people" xml:space="preserve"><value>Invite {0} people</value></data>
+  <data name="Remove the puzzle with {0}" xml:space="preserve"><value>Remove the puzzle with {0}</value></data>
+  <data name="Up to four can play on one board." xml:space="preserve"><value>Up to four can play on one board.</value></data>
+  <data name="Choose who plays with you." xml:space="preserve"><value>Choose who plays with you.</value></data>
+  <data name="{0} invites you to a Sudoku" xml:space="preserve"><value>{0} invites you to a Sudoku</value></data>
+  <data name="Close the invitation" xml:space="preserve"><value>Close the invitation</value></data>
+  <data name="Together" xml:space="preserve"><value>Together</value></data>
+  <data name="No connection. Your numbers are sent when it is back." xml:space="preserve"><value>No connection. Your numbers are sent when it is back.</value></data>
+  <data name="Solved together" xml:space="preserve"><value>Solved together</value></data>
+  <data name="Numbers written" xml:space="preserve"><value>Numbers written</value></data>
+  <data name="Play another together" xml:space="preserve"><value>Play another together</value></data>
+  <data name="Checkpoint set. Go back takes away what you write from here on." xml:space="preserve"><value>Checkpoint set. Go back takes away what you write from here on.</value></data>
+  <data name="{0}: {1}, from {2}" xml:space="preserve"><value>{0}: {1}, from {2}</value></data>
+  <data name="Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it." xml:space="preserve"><value>Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it.</value></data>
 </root>

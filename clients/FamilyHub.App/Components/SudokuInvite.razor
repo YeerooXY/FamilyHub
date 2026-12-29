@@ -1,0 +1,74 @@
+@using FamilyHub.Client.Core
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@* "June invites you to a Sudoku", on whatever screen is open (29 Dec 2026). Closed, the puzzle still waits in Play together. *@
+
+@if (Session.Connected && invite is not null && invited == Session.User)
+{
+    <aside id="sudoku-invite" class="popup-panel listening-poke is-open" aria-labelledby="sudoku-invite-heading">
+        <div class="dialog-heading"><h2 id="sudoku-invite-heading">@L["{0} invites you to a Sudoku", Session.Profiles.FirstOrDefault(profile => profile.Id == invite.By)?.Name ?? L["Someone"].Value]</h2><button id="sudoku-invite-close" class="quiet" aria-label="@L["Close the invitation"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+        <div class="actions"><button id="sudoku-invite-play" class="primary" @onclick="Play">@L["Play together"]</button></div>
+    </aside>
+}
+
+@code {
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly HashSet<string> closed = [];
+    private TogetherInvite? invite;
+    private string invited = "";
+
+    protected override void OnInitialized() => _ = Poll(lifetime.Token);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session.UiActive && invite is not null) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.bindPopupSheet", "sudoku-invite", "sudoku-invite-close");
+    }
+
+    // Asked on every screen, which is also how the family sees who has the app open.
+    private async Task Poll(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                if (Session is { UiActive: true, Connected: true, Api: { } api, User: { Length: > 0 } user })
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                    var answer = await api.GetTogetherInvitesAsync(timeout.Token);
+                    var next = (answer.Invites ?? []).FirstOrDefault(entry => !closed.Contains(entry.Id));
+                    if (next != invite || invited != user)
+                    {
+                        if (next is null) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#sudoku-invite", "content");
+                        (invite, invited) = (next, user);
+                        StateHasChanged();
+                    }
+                }
+            }
+            catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException or System.Text.Json.JsonException) { }
+            try { await Task.Delay(5000, token); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    private void Play()
+    {
+        if (invite is not { } taken) return;
+        Dismiss();
+        GameLinks.ReceiveTogether(invited, taken.Id);
+    }
+
+    private async Task Close()
+    {
+        Dismiss();
+        await JS.InvokeVoidAsync("familyhub.focusVisible", "view-title", "content");
+    }
+
+    private void Dismiss()
+    {
+        if (invite is { } seen) closed.Add(seen.Id);
+        invite = null;
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

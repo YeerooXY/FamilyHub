@@ -1,0 +1,141 @@
+@using FamilyHub.Client.Core
+@inject MusicSession Session
+@inject IJSRuntime JS
+@* Play together: a level, who plays, and the shared puzzles that wait. *@
+<dialog class="sd-dialog pc-sheet" aria-labelledby="st-title" @ref="Dialog" data-dismiss-backdrop data-return-focus data-sheet @onclose="Closed">
+    <div class="sd-dialog-content pc st">
+        <header class="sd-dialog-header">
+            <h2 id="st-title" tabindex="-1">@L["Play together"]</h2>
+            <form method="dialog"><button class="sd-icon" type="submit" aria-label="@L["Close play together"].Value"><MusicIcon Name="close" /></button></form>
+        </header>
+        @if (Family.Count == 0)
+        {
+            <p>@L["Nobody else in the family has a profile yet."]</p>
+        }
+        else
+        {
+            <div class="pc-free" role="group" aria-label="@L["Level"].Value">
+                @foreach (var name in Enum.GetNames<SudokuLevel>())
+                {
+                    <button class="sd-level-@name.ToLowerInvariant()" type="button" @key="name" aria-pressed="@(level == name ? "true" : "false")" @onclick="() => level = name"><span class="pc-level">@L[name]</span></button>
+                }
+            </div>
+            <div class="st-people" role="group" aria-label="@L["Who plays with you?"].Value">
+                @foreach (var person in Family)
+                {
+                    <button class="st-choice" type="button" @key="person.Id" aria-pressed="@(chosen.Contains(person.Id) ? "true" : "false")" @onclick="() => Choose(person.Id)">
+                        <ProfileAvatar Profile="person" Size="40" ShowCrown="false" />
+                        <span class="pc-text"><span class="st-choice-name">@person.Name</span>@if (here.Contains(person.Id)) { <small>@L["In the app now"]</small> }</span>
+                        @if (chosen.Contains(person.Id)) { <MusicIcon Name="check" /> }
+                    </button>
+                }
+            </div>
+            <button id="st-invite" class="sd-primary" type="button" aria-disabled="@(busy ? "true" : null)" @onclick="Invite">@if (busy) { <span class="fh-spinner" aria-hidden="true"></span> }@InviteLabel</button>
+        }
+        <p class="st-status" role="status">@status</p>
+        @if (boards.Count > 0)
+        {
+            <div class="pc-part" role="group" aria-labelledby="st-waiting">
+                <h3 id="st-waiting">@L["Continue a puzzle"]</h3>
+                <div class="st-boards">
+                    @foreach (var board in boards)
+                    {
+                        <div class="st-board" @key="board.Id">
+                            <button class="st-continue sd-level-@board.Level.ToLowerInvariant()" type="button" aria-disabled="@(busy ? "true" : null)" @onclick="() => Continue(board)">
+                                <span class="st-faces" aria-hidden="true">@foreach (var id in Others(board)) { <ProfileAvatar @key="id" Profile="Session.Profiles.FirstOrDefault(profile => profile.Id == id)" Size="28" ShowCrown="false" /> }</span>
+                                <span class="pc-text"><span class="st-choice-name">@string.Join(", ", Others(board).Select(Name))</span><small><span class="pc-level">@L[board.Level]</span> @Clock(board.Ms)</small></span>
+                            </button>
+                            <button id="st-remove-@board.Id" class="sd-icon" type="button" aria-label="@L["Remove the puzzle with {0}", string.Join(", ", Others(board).Select(Name))].Value" @onclick="() => Remove(board)"><MusicIcon Name="close" /></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public Func<string, IReadOnlyList<string>, Task<bool>> Start { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, Task<string?>> Join { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<long, string> Clock { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<string, string> Name { get; set; } = default!;
+    /// <summary>The shared puzzle on the screen, which needs no row.</summary>
+    [Parameter] public string? Current { get; set; }
+    [Parameter] public EventCallback Closed { get; set; }
+    public ElementReference Dialog;
+    private readonly List<string> chosen = [];
+    private IReadOnlyList<string> here = [];
+    private IReadOnlyList<TogetherRow> boards = [];
+    private string level = nameof(SudokuLevel.Medium), status = "";
+    private bool busy;
+
+    // Whoever is in the app comes first.
+    private List<ListenerProfile> Family => [.. Session.Profiles.Where(profile => profile.Id != Session.User).OrderBy(profile => !here.Contains(profile.Id))];
+    private IEnumerable<string> Others(TogetherRow board) => board.Players.Where(id => id != Session.User);
+    private string InviteLabel => chosen.Count switch { 0 => L["Invite"].Value, 1 => L["Invite {0}", Name(chosen[0])].Value, _ => L["Invite {0} people", chosen.Count].Value };
+
+    public async Task LoadAsync((string Level, string[] People)? same)
+    {
+        status = "";
+        chosen.Clear();
+        if (same is { } earlier) { level = earlier.Level; chosen.AddRange(earlier.People.Where(id => Session.Profiles.Any(profile => profile.Id == id))); }
+        try
+        {
+            if (Session.Api is not { } api) return;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var list = await api.GetTogetherAsync(timeout.Token);
+            (here, boards) = (list.Here, [.. list.Boards.Where(board => board.Id != Current)]);
+            StateHasChanged();
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or FamilyHubApiException or System.Text.Json.JsonException) { }
+    }
+
+    private void Choose(string id)
+    {
+        status = "";
+        if (chosen.Remove(id)) return;
+        if (chosen.Count == SudokuTogether.Players - 1) status = L["Up to four can play on one board."].Value;
+        else chosen.Add(id);
+    }
+
+    private async Task Invite()
+    {
+        if (busy) return;
+        if (chosen.Count == 0) { status = L["Choose who plays with you."].Value; return; }
+        busy = true; status = "";
+        if (!await Start(level, [.. chosen])) status = L["Can't reach the server. Try again in a moment."].Value;
+        busy = false;
+    }
+
+    private async Task Continue(TogetherRow board)
+    {
+        if (busy) return;
+        busy = true; status = "";
+        status = await Join(board.Id) ?? "";
+        busy = false;
+    }
+
+    private async Task Remove(TogetherRow board)
+    {
+        if (busy || Session.Api is not { } api) return;
+        busy = true; status = "";
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            await api.LeaveTogetherAsync(board.Id, timeout.Token);
+        }
+        catch (FamilyHubApiException error) when (error.StatusCode == 404) { }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or FamilyHubApiException)
+        {
+            status = L["Can't reach the server. Try again in a moment."].Value;
+            busy = false;
+            return;
+        }
+        var at = boards.ToList().IndexOf(board);
+        boards = [.. boards.Where(other => other.Id != board.Id)];
+        busy = false;
+        StateHasChanged();
+        try { await JS.InvokeVoidAsync("familyhub.focus", boards.Count > 0 ? "st-remove-" + boards[Math.Min(at, boards.Count - 1)].Id : "st-title"); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException) { }
+    }
+}

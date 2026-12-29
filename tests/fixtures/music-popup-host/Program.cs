@@ -145,6 +145,8 @@ app.MapPost("/fixture/game-link", (string url) => Results.Json(FamilyHub.App.Ser
 app.MapPost("/fixture/clipboard", (string text) => { FixtureClipboard.Text = text; });
 // The family inbox: a puzzle another profile sent here, what this profile sent, and a fresh start.
 app.MapPost("/fixture/game-inbox/{game}", (string game, string puzzle, string from, string name) => MusicPopupHost.GameInboxFixture.Add(game, puzzle, from, name));
+app.MapPost("/fixture/next-user/{user}", (string user) => { FixtureApi.NextUser = user; });
+app.MapPost("/fixture/together/cut/{on}", (bool on) => { MusicPopupHost.SudokuTogetherFixture.Cut = on; });
 app.MapGet("/fixture/game-inbox/sent", () => MusicPopupHost.GameInboxFixture.SentPuzzles());
 app.MapPost("/fixture/game-inbox/reset", () => MusicPopupHost.GameInboxFixture.Reset());
 app.MapPost("/fixture/preferences/forget/{prefix}", (string prefix) => ((MemoryPreferences)Preferences.Default).RemovePrefix(prefix));
@@ -273,13 +275,16 @@ static MusicSession MakeSession(string repo)
     Set("MoviesEnabled", true);
     Set("ServerHealthAdmin", FixtureApi.Startup is "health-admin" or "outage-api");
     session.UiActive = true;
-    Set("User", FixtureApi.Startup == "outage-connect" ? "" : "fixture");
+    var person = FixtureApi.NextUser;
+    Set("User", FixtureApi.Startup == "outage-connect" ? "" : person);
     Set("Profiles", new List<ListenerProfile> { new() { Id = "fixture", Name = "Alex" }, new() { Id = "june", Name = "June" } });
+    if (FixtureApi.Startup == "together")
+        Set("Profiles", new List<ListenerProfile> { new() { Id = "fixture", Name = "Alex" }, new() { Id = "june", Name = "June", Color = "#f2a48c" }, new() { Id = "kit", Name = "Kit", Color = "#9ed3b0" }, new() { Id = "grandma", Name = "Grandma from the lake house", Color = "#d9b3ff" } });
     // The largest family there can be, with a name that does not fit its row.
     if (FixtureApi.Startup == "playlist-access")
         Set("Profiles", new[] { "Alex", "June", "Nell", "Zoe", "Grandma from the lake house by the old mill", "Kit", "Robin", "Sam", "Noor", "Bea", "Milo", "tv" }
             .Select((name, i) => new ListenerProfile { Id = i == 0 ? "fixture" : name.ToLowerInvariant().Replace(' ', '-'), Name = name }).ToList());
-    Set("ProfileName", "Alex");
+    Set("ProfileName", person == "june" ? "June" : "Alex");
     if (FixtureApi.Startup is "password-create" or "password-signin")
     {
         var create = FixtureApi.Startup == "password-create";
@@ -516,6 +521,9 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     internal static int WordlePracticeSaved;
     private readonly List<(string Word, string[] Marks)> wordleGuesses = [];
     private string wordleDate = "";
+    /// <summary>Who the next session belongs to, for two people on one board.</summary>
+    public static volatile string NextUser = "fixture";
+    private readonly string user = NextUser;
     public static volatile bool ListenRequest;
     public static volatile bool RemotePlaying;
     // Home activity: the online list the test sets, and how many times the app asked for it.
@@ -597,6 +605,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Post ? """{"sent":true}""" : """{"available":true,"server":"https://home.example.test:8448","channel":"fh-0123456789abcdef01234567"}""", System.Text.Encoding.UTF8, "application/json") };
         if (path.StartsWith("/api/fitness", StringComparison.Ordinal))
             return await MusicPopupHost.FitnessStoreFixture.Reply(request, token);
+        if (path.StartsWith("/api/sudoku/together", StringComparison.Ordinal))
+            return await MusicPopupHost.SudokuTogetherFixture.Reply(request, user, token);
         if (path.StartsWith("/api/game-inbox/", StringComparison.Ordinal))
             return await MusicPopupHost.GameInboxFixture.Reply(request, token);
         if (path == "/api/leaderboard")

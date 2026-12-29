@@ -46,6 +46,8 @@
   --fh-tile-blue: #3f73b8;
   --fh-tile-red: #b5513b;
   --fh-level-impossible: #6d4fc4;
+  /* Who wrote a number on a shared Sudoku; white text reads on each. */
+  --fh-player-0: #3d5290; --fh-player-1: #934a35; --fh-player-2: #2f6b4a; --fh-player-3: #74478f;
   --fh-tile-green-light: #78c47d;
   --fh-tile-green-deep: #3f8a4a;
   --fh-tile-green-card: #2f5a3a;

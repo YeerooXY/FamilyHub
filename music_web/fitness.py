@@ -136,6 +136,8 @@ def register(app, cfg, require_family, body, api_error, profiles, allow):
     fitness_photos.register(app, store, require_family, api_error)
     from .game_links import register_inbox
     register_inbox(app, store, profiles, require_family, body, allow, api_error)
+    from .sudoku_together import register as register_sudoku_together
+    register_sudoku_together(app, store, profiles, require_family, body, allow, api_error)
 
     @app.get("/api/fitness")
     def fitness_list():

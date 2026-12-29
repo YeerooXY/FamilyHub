@@ -5525,4 +5525,34 @@
   <data name="A small bright tile drops once the block has left it, so it carries the block once. Save it for the way you need." xml:space="preserve"><value>A kis világos lap leesik, miután a hasáb lelépett róla, ezért csak egyszer visz át. Tartogasd arra az útra, amelyikhez kell.</value></data>
   <data name="Numbers on barriers" xml:space="preserve"><value>Számok az akadályokon</value></data>
   <data name="The number says how many different pieces touch the barrier. A 1 lies against a single piece, so start there." xml:space="preserve"><value>A szám megmondja, hány különböző elem ér az akadályhoz. Az 1-es mellett egyetlen elem van, ezért kezdj ott.</value></data>
+  <data name="Play together" xml:space="preserve"><value>Közös játék</value></data>
+  <data name="{0} is playing with you" xml:space="preserve"><value>{0} veled játszik</value></data>
+  <data name="Solved together in {0}." xml:space="preserve"><value>Közösen megfejtve, idő: {0}.</value></data>
+  <data name="That shared puzzle is no longer there. Here is today's." xml:space="preserve"><value>Az a közös rejtvény már nincs meg. Itt a mai.</value></data>
+  <data name="That shared puzzle is no longer there." xml:space="preserve"><value>Az a közös rejtvény már nincs meg.</value></data>
+  <data name="Can't reach the server. Try again in a moment." xml:space="preserve"><value>Nem érhető el a szerver. Próbáld újra egy kicsit később.</value></data>
+  <data name="Someone" xml:space="preserve"><value>Valaki</value></data>
+  <data name="The invitation is sent. You can start already." xml:space="preserve"><value>A meghívó elment. Már el is kezdheted.</value></data>
+  <data name="You play with {0}" xml:space="preserve"><value>Játszótársad: {0}</value></data>
+  <data name="invited" xml:space="preserve"><value>meghívva</value></data>
+  <data name="not here right now" xml:space="preserve"><value>most nincs itt</value></data>
+  <data name="Close play together" xml:space="preserve"><value>Közös játék bezárása</value></data>
+  <data name="Nobody else in the family has a profile yet." xml:space="preserve"><value>A családban még senki másnak nincs profilja.</value></data>
+  <data name="Who plays with you?" xml:space="preserve"><value>Kivel játszol?</value></data>
+  <data name="In the app now" xml:space="preserve"><value>Most az alkalmazásban van</value></data>
+  <data name="Invite" xml:space="preserve"><value>Meghívás</value></data>
+  <data name="Invite {0} people" xml:space="preserve"><value>{0} ember meghívása</value></data>
+  <data name="Remove the puzzle with {0}" xml:space="preserve"><value>A közös rejtvény eltávolítása: {0}</value></data>
+  <data name="Up to four can play on one board." xml:space="preserve"><value>Egy táblán legfeljebb négyen játszhattok.</value></data>
+  <data name="Choose who plays with you." xml:space="preserve"><value>Válaszd ki, kivel játszol.</value></data>
+  <data name="{0} invites you to a Sudoku" xml:space="preserve"><value>{0} közös sudokura hív</value></data>
+  <data name="Close the invitation" xml:space="preserve"><value>Meghívó bezárása</value></data>
+  <data name="Together" xml:space="preserve"><value>Közösen</value></data>
+  <data name="No connection. Your numbers are sent when it is back." xml:space="preserve"><value>Nincs kapcsolat. A számaid elmennek, amint újra van.</value></data>
+  <data name="Solved together" xml:space="preserve"><value>Közösen megfejtve</value></data>
+  <data name="Numbers written" xml:space="preserve"><value>Beírt számok</value></data>
+  <data name="Play another together" xml:space="preserve"><value>Játsszunk még egyet</value></data>
+  <data name="Checkpoint set. Go back takes away what you write from here on." xml:space="preserve"><value>Ellenőrzőpont beállítva. A Vissza azt törli, amit innentől írsz.</value></data>
+  <data name="{0}: {1}, from {2}" xml:space="preserve"><value>{0}: {1}, írta: {2}</value></data>
+  <data name="Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it." xml:space="preserve"><value>Felül az ikonnal közösen is játszhattok: legfeljebb négyen töltitek ki ugyanazt a táblát, és minden szám annak a színét kapja, aki beírta.</value></data>
 </root>
