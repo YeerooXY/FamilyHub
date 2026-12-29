@@ -223,13 +223,13 @@ async function check(name, engine, options, reducedMotion) {
         };
         const before = await keyboardTop();
         await receive(link('wordle', 'slate'));
-        await wordle.locator('.dw-shared-note').getByText("June's puzzle").waitFor();
+        await page.waitForFunction(() => document.querySelector('.dw-message')?.textContent.includes("June's puzzle. "));
+        assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': nothing under the board');
         assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put');
         await noSideScroll('Wordle shared');
         await shot('7-wordle-shared');
-        // Share and New puzzle are in the menu, so nothing but the note stands under the board (owner, 29 Dec 2026).
+        // Share and New puzzle are in the menu, so nothing stands under the board (owner, 29 Dec 2026).
         const menu = wordle.getByRole('dialog', {name: 'Menu'});
-        assert.equal(await wordle.locator('.dw-freeplay button:visible').count(), 0, name + ': no buttons under the board');
         for (const [row, title] of [['#gm-share-wordle', 'Share this puzzle'], ['#dw-new-open', 'New puzzle']]) {
             await wordle.locator('#dw-menu-open').click();
             await menu.waitFor();
@@ -276,7 +276,8 @@ async function check(name, engine, options, reducedMotion) {
         await page.keyboard.press('Enter');
         await page.waitForFunction(() => document.querySelectorAll('.dw-row')[0]?.textContent.trim().length === 5 && !document.querySelector('.dw-row .dw-filled'));
         await receive(link('wordle', 'spore'));
-        await wordle.locator('.dw-shared-note').getByText("June's puzzle is next").waitFor();
+        await wordle.locator('.dw-toast', {hasText: "June's puzzle is next"}).waitFor();
+        assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': the waiting puzzle leaves nothing under the board');
         await shot('10-wordle-queued');
         await wordle.focus();
         await page.keyboard.type('crate');
@@ -286,7 +287,8 @@ async function check(name, engine, options, reducedMotion) {
         await page.waitForFunction(() => !document.querySelector('dialog[open]'), null, {timeout: 20000}).catch(() => page.keyboard.press('Escape'));
         await page.waitForFunction(() => !document.querySelector('dialog[open]'));
         await play.click();
-        await wordle.locator('.dw-shared-note').getByText("June's puzzle").waitFor();
+        await page.waitForFunction(() => document.querySelector('.dw-message')?.textContent.includes("June's puzzle. "));
+        assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': nothing under the board');
         assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put for the queued word');
         await noSideScroll('Wordle queued word');
 
@@ -309,7 +311,6 @@ async function check(name, engine, options, reducedMotion) {
         await shot('12-wordle-new-only');
         await wordle.getByRole('button', {name: 'Play a random word'}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
-        assert.equal(await wordle.locator('.dw-shared-note').count(), 0, name + ': a random word has no label'); // owner, 29 Dec 2026
         assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': nothing under the board');
         assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put with nothing under the board');
         await shot('13-wordle-random');

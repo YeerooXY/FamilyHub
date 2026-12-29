@@ -61,7 +61,6 @@ public partial class DailyWordle
             dailySnapshot = practice ? dailySnapshot : puzzle;
             practiceReview = null;
             practice = true;
-            sharedWordFrom = null;
             draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
             announcement = "New word. Guess a five-letter word.";
             // A random word belongs to no day, so the day's special note stays with the daily word.

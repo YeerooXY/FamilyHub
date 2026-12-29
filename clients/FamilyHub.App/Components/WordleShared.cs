@@ -12,7 +12,6 @@ namespace FamilyHub.App.Components;
 public partial class DailyWordle
 {
     private SharedPuzzles? shares;
-    private string? sharedWordFrom;
     private ElementReference newPuzzleDialog;
     private bool newPuzzleOpen, showNewPuzzle;
 
@@ -62,7 +61,8 @@ public partial class DailyWordle
         var arrived = Shares.Arrive(DailyStarted, out var queued);
         if (arrived is not null || queued) JS.PlayGameSound("received");
         if (arrived is { } shared) await PlaySharedWord(shared);
-        else if (queued) { announcement = SharedText.Waiting(L, Shares.Name(Shares.Queued!)); StateHasChanged(); }
+        // A short message over the board; nothing stays under it.
+        else if (queued) { ShowToast(SharedText.Next(L, Shares.Name(Shares.Queued!))); StateHasChanged(); }
     }
 
     private Task PlayQueuedWord() => practiceLoading || Shares.TakeQueued() is not { } shared ? Task.CompletedTask : PlaySharedWord(shared);
@@ -71,8 +71,7 @@ public partial class DailyWordle
     {
         await StartPracticeWith(shared.Puzzle);
         if (!practice || puzzle?.LocalSolution != shared.Puzzle) return;
-        sharedWordFrom = Shares.Name(shared);
-        announcement = SharedText.Puzzle(L, sharedWordFrom) + ". " + L["Guess a five-letter word."].Value;
+        announcement = SharedText.Puzzle(L, Shares.Name(shared)) + ". " + L["Guess a five-letter word."].Value;
         StateHasChanged();
     }
 
@@ -86,7 +85,7 @@ public partial class DailyWordle
         }
         boardEntering = true;
         _ = EndBoardEntry(practiceGame = Guid.NewGuid().ToString("N"));
-        practice = false; dailySnapshot = null; practiceReview = null; sharedWordFrom = null;
+        practice = false; dailySnapshot = null; practiceReview = null;
         draft = ""; revealRow = -1; message = null; shake = false; keyTurns = null; keyboardReleaseAt = 0;
         LoadPuzzle(daily);
         JS.PlayGameSound("newboard");

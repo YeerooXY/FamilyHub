@@ -131,22 +131,14 @@
            var sharedNext = freePlayShown ? Shares.Queued : null;
            var todayWaits = freePlayShown && sharedNext is null && TodayWaits;
            var backToDaily = freePlayShown && sharedNext is null && practice && DailyUnfinished; }
-        @* The slot is always there, so the button fades in without pushing the board or the keyboard. During free play a note
-           says who sent the word or which shared word waits for today's. Share and New puzzle are in the menu (owner, 29 Dec 2026). *@
+        @* The slot is always there, so the button fades in without pushing the board or the keyboard. It stays empty
+           during a word: Share and New puzzle are in the menu, and no text says whose word it is (owner, 29 Dec 2026). *@
         <div class="dw-freeplay" data-shown="@(freePlayShown || openerShown || waitingShare || practicePlaying ? "true" : null)">
             @if (openerShown)
             {
                 <button id="dw-opener" class="dw-preview-again dw-opener" type="button" aria-disabled="@(openerTyping || submitting ? "true" : null)" @onclick="PlayOpener">
                     <span class="dw-opener-icon" aria-hidden="true"></span>@L["Start with the family word"]
                 </button>
-            }
-            @if (waitingShare)
-            {
-                <p class="dw-shared-note">@SharedText.Next(L, Shares.Name(Shares.Queued!))</p>
-            }
-            else if (practicePlaying && sharedWordFrom is { } from)
-            {
-                <p class="dw-shared-note">@SharedText.Puzzle(L, from)</p>
             }
             @if (sharedNext is { } next)
             {
