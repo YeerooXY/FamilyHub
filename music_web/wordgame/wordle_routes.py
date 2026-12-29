@@ -148,9 +148,17 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         # Free play after the daily word: any answer word, chosen fresh each time. The finished game is saved by practice-review.
         require_family()
         # new=1: only answers nobody in the family has guessed yet (owner, 18 Dec 2026); any answer once none are left.
-        answers = W.words("answers")
-        if request.args.get("new") == "1":
-            fresh = sorted(set(answers) - collection.family_words([person["id"] for person in profiles.list()]))
+        # hard=1: every second word is a rare one nobody has guessed yet, the others come from the whole dictionary (owner, 29 Dec 2026).
+        answers, only_new, hard = W.words("answers"), request.args.get("new") == "1", request.args.get("hard") == "1"
+        guessed = collection.family_words([person["id"] for person in profiles.list()]) if only_new or hard else set()
+        if hard:
+            rare = sorted(W.hard_answers() - W.accepted_guesses() - guessed)
+            if rare and secrets.randbelow(2):
+                answers, only_new = rare, False
+            else:
+                answers = sorted(W.hard_answers() & W.accepted_guesses())
+        if only_new:
+            fresh = sorted(set(answers) - guessed)
             response = jsonify(word=secrets.choice(fresh or answers), new=bool(fresh))
         else:
             response = jsonify(word=secrets.choice(answers))
@@ -166,7 +174,7 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         word = data.get("word")
         guesses = clean_words(data)
         allowed = W.allowed_guesses()
-        if (not isinstance(word, str) or word not in W.words("answers") or not isinstance(guesses, list)
+        if (not isinstance(word, str) or word not in W.words("answers") and word not in W.hard_answers() or not isinstance(guesses, list)
                 or not 1 <= len(guesses) <= W.MAX_GUESSES or len(set(guesses)) != len(guesses)
                 or any(not isinstance(item, str) or not re.fullmatch("[a-z]{5}", item) or (item != word and item not in allowed)
                        for item in guesses)

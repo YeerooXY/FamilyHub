@@ -6,4 +6,4 @@ A new app on the home screen, built after the chosen drawings in `docs/plans/foo
 
 Found and fixed on the way: day names and numbers followed the device's language instead of the app's; the focus was lost after a failed lookup; the reason behind the arrows at the end of the calendar never showed; "+" on a counted food went up by a half.
 
-The screen has one theme, dark. Not checked on real phones. The lookup was tested with prepared answers; the real one needs the server's key.
+The screen has one theme, dark. Not checked on real phones. The real lookup was tried on the server after 3.20.0 with five notes; English and Hungarian names, fries without a vegetable bonus and no letter for creatine came from that.

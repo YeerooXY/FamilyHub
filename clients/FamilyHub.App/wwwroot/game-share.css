@@ -37,6 +37,9 @@ body[data-effects="off"] :is(.sudoku, .daily-wordle) button.gm-share { transitio
 .daily-wordle .dw-freeplay button.dw-new-only svg { width:20px; height:20px; fill:none; transition:fill 180ms ease; }
 .daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] { background:color-mix(in srgb, var(--dw-green) 35%, var(--dw-soft)); }
 .daily-wordle .dw-freeplay button.dw-new-only[aria-pressed="true"] svg { fill:currentColor; }
+/* Extra hard: the same toggle with its name, gold while it is on, as rare words are. */
+.daily-wordle .dw-freeplay button.dw-extra-hard { display:inline-flex; align-items:center; gap:var(--fh-space-1); width:auto; padding:0 var(--fh-space-3) 0 var(--fh-space-2); font:inherit; font-size:var(--fh-text-sm); font-weight:700; white-space:nowrap; }
+.daily-wordle .dw-freeplay button.dw-extra-hard[aria-pressed="true"] { background:color-mix(in srgb, var(--dw-yellow) 45%, var(--dw-soft)); }
 .daily-wordle .dw-freeplay:not([data-shown]) button.dw-new-only { visibility:hidden; }
 @media (prefers-reduced-motion:reduce) { .daily-wordle .dw-freeplay button.dw-new-only, .daily-wordle .dw-freeplay button.dw-new-only svg { transition:none; } }
 

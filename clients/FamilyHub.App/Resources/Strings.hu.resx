@@ -5703,4 +5703,7 @@
   <data name="Slice" xml:space="preserve"><value>Szelet</value></data>
   <data name="Spoon" xml:space="preserve"><value>Kanál</value></data>
   <data name="{0} of {1} kcal" xml:space="preserve"><value>{0} / {1} kcal</value></data>
+  <data name="Extra hard" xml:space="preserve"><value>Extra nehéz</value></data>
+  <data name="Rare words can be the answer too" xml:space="preserve"><value>Ritka szó is lehet a megoldás</value></data>
+  <data name="Only everyday words" xml:space="preserve"><value>Csak hétköznapi szavak</value></data>
 </root>

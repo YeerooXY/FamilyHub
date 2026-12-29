@@ -24,7 +24,7 @@ def food(name="Strips", **more):
 
 
 def told(**more):
-    return {"name": "Strips", "brand": "KFC", "place": "fastfood", "unit": "piece", "amount": 3, "grams": 120, "kcal": 285, "protein": 24, "carbs": 15, "fat": 15,
+    return {"name": "Strips", "hu": "Strips", "brand": "KFC", "place": "fastfood", "unit": "piece", "amount": 3, "grams": 120, "kcal": 285, "protein": 24, "carbs": 15, "fat": 15,
             "sugar": 0, "saturated": 3, "fibre": 1, "salt": 1.8, "cost": 1490, "rough": False, "drink": False, "sweetened": False, "plants": 0, "icon": "strips", **more}
 
 
@@ -76,6 +76,16 @@ class FoodFormTests(unittest.TestCase):
 
 
 class BasicsTests(unittest.TestCase):
+    def test_a_real_answer_showed_what_the_model_gets_wrong(self):
+        # 29 Dec 2026, from the first real questions: fries rated A, popcorn as a rough amount, letters for creatine.
+        fries = food_from(told(name="Small fries", hu="Kis sült krumpli", icon="fries", plants=100, rough=True, unit="portion"))
+        self.assertEqual((fries["plants"], fries["rough"], fries["hu"]), (0, False, "Kis sült krumpli"))
+        soup = food_from(told(name="Chicken soup", hu="Húsleves", brand="", place="home", unit="bowl", icon="soup", rough=True))
+        self.assertTrue(soup["rough"])
+        nothing = dict.fromkeys(FIGURES, 0)
+        self.assertIsNone(food_from(told(name="Creatine", hu="", place="supplements", unit="g", amount=5, grams=5, icon="creatine", **nothing))["score"])
+        self.assertEqual(food_from(told(name="Water", hu="Víz", place="drinks", unit="glass", grams=200, icon="water", drink=True, **nothing))["score"], "A")
+
     def test_every_built_in_food_is_sound(self):
         foods, pictures = basics(), Path(__file__).resolve().parents[1] / "clients/FamilyHub.App/wwwroot/food"
         self.assertEqual({path.stem for path in pictures.glob("*.webp")}, set(ICONS))

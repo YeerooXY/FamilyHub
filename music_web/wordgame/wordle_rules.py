@@ -19,7 +19,7 @@ PLAYER_WINDOW = timedelta(days=7)
 BUDAPEST = "Europe/Budapest"
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def words(name):
     return tuple((DATA / f"{name}.txt").read_text(encoding="ascii").split())
 
@@ -37,6 +37,12 @@ def extra_guesses():
 def allowed_guesses():
     # Every word the game accepts, the rarer extra words included; grading counts all of them as possible.
     return accepted_guesses() | extra_guesses()
+
+
+@lru_cache(maxsize=1)
+def hard_answers():
+    # Extra hard free play: every word the original Wordle accepts and the everyday ones, without offensive words.
+    return frozenset(words("hard_answers"))
 
 
 def current_day():

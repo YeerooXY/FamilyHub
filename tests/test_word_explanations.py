@@ -199,6 +199,14 @@ class WordExplanationTests(Base):
         self.assertEqual(result["picture"]["url"], PICTURE + word + ".jpg")
         self.assertEqual(self.go(player, "GET", result["picture"]["url"]).status_code, 200)
 
+    def test_extra_hard_words_have_a_word_page_too(self):
+        # 29 Dec 2026: a rare word can be the answer in free play, so its page opens like any other.
+        from music_web.wordgame import wordle_rules
+        player, _ = self.selected("sample-b")
+        rare = sorted(wordle_rules.hard_answers() - set(wordle_rules.words("answers")) - wordle_rules.accepted_guesses())[0]
+        self.assertEqual(self.go(player, "GET", f"{EXPLANATION}/word?word={rare}").status_code, 200)
+        self.assertEqual(self.go(player, "GET", f"{EXPLANATION}/word?word=offic").status_code, 400)
+
     def test_picture_requires_tangible_noun_standard_summary_and_safe_thumbnail(self):
         player, _ = self.selected("sample-b")
         cases = (

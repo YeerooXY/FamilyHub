@@ -124,7 +124,23 @@ public partial class DailyWordle
     private string NewWordsKey => $"wordle-new-only-{Session.User}";
     private bool NewWordsOnly => newWordsOnly ??= Preferences.Default.Get(NewWordsKey, false);
 
-    private Microsoft.AspNetCore.Components.ElementReference newOnlyButton;
+    private Microsoft.AspNetCore.Components.ElementReference newOnlyButton, extraHardButton;
+
+    // Extra hard (owner, 29 Dec 2026): every second word is a rare one nobody has guessed, the others come from the whole dictionary.
+    private bool? extraHard;
+    private string ExtraHardKey => $"wordle-extra-hard-{Session.User}";
+    private bool ExtraHard => extraHard ??= Preferences.Default.Get(ExtraHardKey, false);
+
+    private string RandomPath => (NewWordsOnly, ExtraHard) switch { (true, true) => "random?new=1&hard=1", (true, _) => "random?new=1", (_, true) => "random?hard=1", _ => "random" };
+
+    private async Task ToggleExtraHard()
+    {
+        extraHard = !ExtraHard;
+        Preferences.Default.Set(ExtraHardKey, extraHard.Value);
+        ShowToast(extraHard.Value ? "Rare words can be the answer too" : "Only everyday words");
+        StateHasChanged();
+        try { await extraHardButton.FocusAsync(preventScroll: true); } catch (Exception error) when (error is JSException or InvalidOperationException) { }
+    }
 
     private async Task ToggleNewWordsOnly()
     {

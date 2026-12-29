@@ -53,6 +53,24 @@ class DailyWordTests(Base):
             self.assertFalse(spent["new"])
             self.assertIn(spent["word"], ["crane", "slate", "lunda"])
 
+    def test_extra_hard_free_play_adds_rare_words_nobody_guessed(self):
+        from music_web.wordgame import wordle as W
+        client, token = self.selected("sample-a")
+        hard, everyday, accepted = W.hard_answers(), W.accepted_guesses(), W.allowed_guesses()
+        self.assertTrue(set(W.words("answers")) <= hard <= accepted | set(W.words("answers")))
+        self.assertGreater(len(hard - everyday), 9000)
+        self.assertFalse(hard & {"cunts", "nigga", "fagot", "rapes", "offic", "chivw"})
+        rare = sorted(hard - everyday)
+        with patch.object(W, "hard_answers", lambda: frozenset([rare[0], rare[1], "crane"])):
+            review = self.post(client, token, "/api/wordle/practice-review", json={"word": rare[0], "guesses": ["slate", rare[0]]})
+            self.assertEqual(review.status_code, 200)
+            picks = {self.go(client, "GET", "/api/wordle/random?hard=1").json["word"] for _ in range(40)}
+            self.assertEqual(picks, {rare[1], "crane"})  # the guessed rare word is out
+        easy = {self.go(client, "GET", "/api/wordle/random").json["word"] for _ in range(20)}
+        self.assertTrue(easy <= set(W.words("answers")))
+        refused = self.post(client, token, "/api/wordle/practice-review", json={"word": "offic", "guesses": ["offic"]})
+        self.assertEqual(refused.status_code, 400)
+
     def test_a_word_half_guessed_at_midnight_stays_until_it_is_finished(self):
         a, token = self.selected("sample-a")
         b, other = self.selected("sample-b")

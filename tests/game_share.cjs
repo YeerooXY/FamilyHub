@@ -309,12 +309,41 @@ async function check(name, engine, options, reducedMotion) {
         await wordle.locator('.dw-toast', {hasText: "Only words the family hasn't guessed"}).waitFor();
         assert.ok(await newOnly.evaluate(node => node === document.activeElement), name + ': focus stays on the toggle');
         await shot('12-wordle-new-only');
+        // Extra hard sits beside it with its name, keeps the focus, and goes to the server together with New words only.
+        const extraHard = wordle.locator('#dw-extra-hard');
+        await extraHard.click();
+        await page.waitForFunction(() => document.querySelector('#dw-extra-hard')?.getAttribute('aria-pressed') === 'true');
+        await wordle.locator('.dw-toast', {hasText: 'Rare words can be the answer too'}).waitFor();
+        assert.ok(await extraHard.evaluate(node => node === document.activeElement), name + ': focus stays on Extra hard');
+        const row = await wordle.locator('.dw-freeplay').evaluate(node => [...node.querySelectorAll('button')].filter(button => button.getClientRects().length).map(button => { const box = button.getBoundingClientRect(); return [box.left, box.right, button.scrollWidth - button.clientWidth, box.height]; }));
+        assert.equal(row.length, 3, name);
+        row.forEach(([left, right, cut], index) => { assert.ok(cut <= 0, `${name}: a name in the free play row is cut`); if (index) assert.ok(left >= row[index - 1][1], name + ': free play buttons touch'); });
+        await noSideScroll('Wordle free play row');
+        await shot('12b-wordle-extra-hard');
+        if (page.viewportSize().width < 500) {
+            // The Hungarian names are longer; they fit the smallest phone.
+            const usual = page.viewportSize();
+            await page.setViewportSize({width: 360, height: 640});
+            const cut = await wordle.locator('.dw-freeplay').evaluate(node => {
+                const play = node.querySelector('#dw-practice-open'), hard = node.querySelector('#dw-extra-hard span'), was = [play.textContent, hard.textContent];
+                play.textContent = 'Véletlen szó játszása'; hard.textContent = 'Extra nehéz';
+                const box = play.getBoundingClientRect(), range = document.createRange();
+                range.selectNodeContents(play);
+                const text = range.getBoundingClientRect(), result = [text.width <= box.width - 4 && text.height <= box.height, node.getBoundingClientRect().right <= innerWidth, Math.round(text.width), Math.round(box.width), Math.round(text.height)];
+                window.freePlayNames = was;
+                return result;
+            });
+            await shot('12c-wordle-extra-hard-hungarian');
+            await wordle.locator('.dw-freeplay').evaluate(node => { [node.querySelector('#dw-practice-open').textContent, node.querySelector('#dw-extra-hard span').textContent] = window.freePlayNames; });
+            await page.setViewportSize(usual);
+            assert.ok(cut[0] && cut[1], `${name}: Hungarian free play names ${cut}`);
+        }
         await wordle.getByRole('button', {name: 'Play a random word'}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
         assert.equal(await wordle.locator('.dw-freeplay :visible').count(), 0, name + ': nothing under the board');
         assert.ok(Math.abs(await keyboardTop() - before) <= 1.5, name + ': the keyboard stays put with nothing under the board');
         await shot('13-wordle-random');
-        assert.equal(await (await page.request.get(origin + '/fixture/wordle-random-query')).text(), '?new=1');
+        assert.equal(await (await page.request.get(origin + '/fixture/wordle-random-query')).text(), '?new=1&hard=1');
         await page.waitForFunction(() => !document.querySelector('dialog[open]'));
         await wordle.focus();
         await page.keyboard.type('crate');

@@ -40,7 +40,7 @@ public partial class DailyWordle
             string? word = given;
             if (word is null)
             {
-                var reply = await Request<JsonElement>(HttpMethod.Get, NewWordsOnly ? "random?new=1" : "random");
+                var reply = await Request<JsonElement>(HttpMethod.Get, RandomPath);
                 word = reply.TryGetProperty("word", out var value) ? value.GetString()?.ToLowerInvariant() : null;
                 if (NewWordsOnly && reply.TryGetProperty("new", out var fresh) && fresh.ValueKind == JsonValueKind.False)
                     ShowToast("The family has guessed every word, so this one is from the whole list.");

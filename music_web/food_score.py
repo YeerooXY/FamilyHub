@@ -25,6 +25,8 @@ def score(values, grams, drink=False, sweetened=False, plants=0):
         return None
     of = {key: (values.get(key) or 0) * 100 / grams for key in ("kcal", "protein", "sugar", "saturated", "fibre", "salt")}
     energy = of["kcal"] * 4.184
+    if energy < 1 and not drink:
+        return None  # creatine and pre-workout: nothing to rate
     if drink:
         if energy < 1 and not sweetened:
             return "A"  # water, plain tea

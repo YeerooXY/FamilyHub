@@ -34,6 +34,7 @@ from .wordle_rules import (
     WORD_LENGTH,
     accepted_guesses,
     allowed_guesses,
+    hard_answers,
     add_clues,
     analyze_guesses,
     average,

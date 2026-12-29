@@ -14,6 +14,9 @@ added on 6 December 2026. They are accepted as guesses and, since 8 December 202
 On 28 December 2026 every word the original Wordle accepts was added to extra_guesses.txt (4,093 were missing),
 from tabatkins/wordle-list (MIT License, Copyright Tab Atkins Jr.).
 
+hard_answers.txt holds the answers of extra hard free play since 29 December 2026: the everyday lists and every word
+from tabatkins/wordle-list, without offensive words.
+
 MIT License
 
 Copyright (c) 2022 Tab Atkins Jr.

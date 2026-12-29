@@ -25,7 +25,7 @@ from ..movie.movie_metadata import GuideText
 from ..resources import lower_background_priority
 from ..state import state_path
 from .wiktionary_hu import hungarian_words
-from .wordle_rules import words as word_deck
+from .wordle_rules import hard_answers, words as word_deck
 from ..logs import swallowed
 
 try:
@@ -387,7 +387,7 @@ def register(app, cfg, puzzles, require_family, require_admin, api_error, curren
         # A free-play word (any word from the answer list) belongs to no day, so any family member may ask for it.
         require_family()
         word = request.args.get("word", "")
-        if not re.fullmatch(r"[a-z]{5}", word) or word not in word_deck("answers"):
+        if not re.fullmatch(r"[a-z]{5}", word) or word not in word_deck("answers") and word not in hard_answers():
             raise api_error("Choose a word from the free-play list.")
         cached = explanations.get(word, True)
         result = dict(date="practice", word=word, special=False, phonetic=None, meanings=[], picture=None, pending=cached is None)
