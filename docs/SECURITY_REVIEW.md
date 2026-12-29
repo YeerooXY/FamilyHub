@@ -467,6 +467,12 @@ GET /api/recipes/<raw_id>/prices
 GET /api/recipes/prices
 PUT /api/recipes/home
 POST /api/recipes/read
+DELETE,GET /api/sudoku/together/<key>
+GET /api/sudoku/together
+GET /api/sudoku/together/invites
+POST /api/sudoku/together
+POST /api/sudoku/together/<key>/join
+POST /api/sudoku/together/<key>/moves
 POST /api/recipes/pictures
 GET /api/recipes/pictures/<digest>
 GET /api/recipes/week
