@@ -1,5 +1,6 @@
 // Real browser/decks and synthetic HLS; controlled API states, no injected transition plan.
 const { readStatic, staticFulfill } = require('./web_static.cjs');
+const {openProfile} = require('./support/home.cjs');
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.resolve(__dirname, '..'), fixture = path.join(root, '.local/music-browser');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
@@ -63,7 +64,7 @@ function job(t, priority=0) {
   await page.waitForFunction(()=>visibleResults.length>8);
   await page.waitForTimeout(350);
   assert(!requests.some(r=>r.p==='/api/queue'&&r.data.previews?.length),'Scrolling search requested speculative audio');
-  await page.locator('#profile-toggle').click();await page.locator('#nav-settings').click();
+  await openProfile(page);await page.locator('#nav-settings').click();
   await page.locator('#include-long-mixes').focus();await page.keyboard.press('Space');
   assert(await page.locator('#settings-view').isVisible());
   assert(await page.evaluate(()=>document.activeElement.id==='include-long-mixes'));

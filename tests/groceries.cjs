@@ -54,16 +54,15 @@ async function check(name, engine, options) {
         if (capture) await page.screenshot({path: path.join(capture, name + '-list.png')});
 
         if (options.isMobile) {
-            // The sections sit in the bottom row, between the home button and the profile picture.
+            // The sections sit in the bottom row, after the home button.
             await page.waitForTimeout(600); // past the page's entry animation; the tabs must not move with it
             const tabs = await page.locator('.gro-tabs').boundingBox();
             assert(await page.evaluate(() => { const r = document.querySelector('.gro-tabs').getBoundingClientRect();
                 return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.gro-tabs'); }), name + ' tabs painted on top');
             const home = await page.locator('#open-hub').boundingBox();
-            const profile = await page.locator('#profile-toggle').boundingBox();
             const height = page.viewportSize().height;
             assert(tabs.y + tabs.height <= height && tabs.y + tabs.height > height - 70, name + ' tabs on the bottom row');
-            assert(tabs.x >= home.x + home.width && tabs.x + tabs.width <= profile.x, name + ' tabs between home and profile');
+            assert(tabs.x >= home.x + home.width && tabs.x + tabs.width <= page.viewportSize().width, name + ' tabs after home');
         }
 
         // One field adds an amount and a name; the field stays ready for the next item.

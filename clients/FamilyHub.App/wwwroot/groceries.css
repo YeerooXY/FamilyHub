@@ -295,9 +295,8 @@ body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(
     .gro-photo:not([data-empty]) .gro-picture { height:168px; }
     .gro-dish-buy > .gro-dish-total { order:-1; }
     .gro-dish-buy > .gro-heading { margin-top:var(--fh-space-3); }
-    body:not(.native-titlebar) .gro-tabs { position:fixed; z-index:31; left:64px; right:64px; bottom:calc(11px + env(safe-area-inset-bottom)); justify-content:center; gap:var(--fh-space-3);
+    body:not(.native-titlebar) .gro-tabs { position:fixed; z-index:31; left:64px; right:var(--fh-space-2); bottom:calc(11px + env(safe-area-inset-bottom)); justify-content:center; gap:var(--fh-space-3);
         width:auto; margin:0; padding:0; }
-    body:not(.native-titlebar):has(.sidebar-account > .app-update) .gro-tabs { right:112px; }
     /* The tabs live inside main (z-index 1) inside the workspace (isolation: isolate), which kept them under the
        bottom row's panel (z-index 3). Here neither forms a layer of its own, so the tabs rise above the panel. */
     html body:not(.native-titlebar) .workspace[data-app-view="Groceries"] { isolation:auto; }

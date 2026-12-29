@@ -3,14 +3,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const {goHome} = require('./support/home.cjs');
 
-// Apps open from the Hub: the top-left FamilyHub button goes straight there (owner, 8 Dec 2026; the switcher popup is gone).
+// Apps open from the home screen; the home button (Music) or the back arrow (every other app) leads there.
 const ART = {'Music': 'music', 'Games': 'games', 'Movies & TV': 'movies', 'Files': 'files', 'Fitness': 'fitness', 'Leaderboard': 'leaderboard'};
 async function check(page, touch) {
-    const opener = page.locator('#open-hub');
     const activate = control => touch ? control.tap() : control.click();
     const choose = async (app, title, screen) => {
-        await activate(opener);
+        await goHome(page);
         await page.locator('.hub-icons').waitFor();
         if (ART[app]) await activate(page.locator(`.hub-card.hub-${ART[app]}`));
         const heading = page.getByRole('heading', {name: title, exact: true, level: 1});

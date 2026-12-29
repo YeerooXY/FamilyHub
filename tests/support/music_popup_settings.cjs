@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {goHome} = require('./home.cjs');
 const path = require('node:path');
 const { origin, before, output } = require('./music_popup_fixture.cjs');
 
@@ -76,7 +77,7 @@ async function auditSettings({page, phone, name, target, heading, select, openMu
     if (before) await nav('Leaderboard');
     else {
         // The leaderboard is its own app, opened from the Hub (the home button goes there).
-        await select(target('open-hub'));
+        await goHome(page);
         await select(page.locator('.hub-card.hub-leaderboard'));
     }
     if (before) {
@@ -89,7 +90,7 @@ async function auditSettings({page, phone, name, target, heading, select, openMu
         await capture('leaderboard');
     }
     if (!before) {
-        await select(target('open-hub'));
+        await goHome(page);
         await page.locator('.hub-icons').waitFor();
         assert.equal(await page.locator('.hub-home .online-now').count(), 0, 'Online now lives on the leaderboard, not on the hub');
     }
@@ -100,6 +101,7 @@ async function auditSettings({page, phone, name, target, heading, select, openMu
         await capture('listener-menu', target(id), true);
         await closeByEscape(target(id));
     }
+    await goHome(page);
     const profile = await open(target('profile-toggle'), 'profile-menu');
     await capture('profile-menu', profile, true);
     if (!before) {

@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {goHome} = require('./support/home.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -23,12 +24,13 @@ async function openMusicSection(page, name) {
         assert.equal(await page.getByRole('button', {name: 'Leaderboard', exact: true}).count(), 0);
         assert.equal(await page.getByRole('button', {name: 'Server', exact: true}).count(), 0);
         // The leaderboard is its own app, opened from the Hub (the home button goes there).
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.locator('.hub-card.hub-leaderboard').click();
         await page.locator('#lb-period').waitFor();
         return;
     }
-    await page.getByRole('button', {name: 'Profile menu'}).waitFor();
+    await page.locator('#open-hub').waitFor();
+    await goHome(page);
     await page.waitForTimeout(250); // WebKit can take the first press before the handlers attach.
     await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
     // Each step moves the focus; a key pressed before that goes to the wrong control.

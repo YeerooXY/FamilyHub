@@ -33,7 +33,9 @@ const appDialogsFocus = {
         window.familyhub.showDialog = (id, focusId, openerId) => {
             const dialog = document.getElementById(id);
             if (!dialog || dialog.open) return;
-            const fallback = () => document.getElementById(dialog.dataset.returnFocus) || document.getElementById('profile-toggle') || document.getElementById('server') || document.getElementById('content');
+            // The profile picture is on the home screen only; elsewhere it is in the page but cannot take the focus.
+            const fallback = () => [dialog.dataset.returnFocus, 'profile-toggle', 'header-back', 'server', 'content']
+                .map(name => document.getElementById(name)).find(node => node?.getClientRects().length);
             const previous = document.getElementById(openerId)
                 || (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : fallback());
             if (document.activeElement === document.body) previous?.focus({preventScroll:true});

@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const {goHome} = require('./home.cjs');
 
 async function verifySeries({page, label, options, shelves, geometry, capture, holdEpisodes, recoverEpisodes,
     importEpisodes, desktop, checkDetailFrame, checkCastNames, focus, minTarget}) {
@@ -139,7 +140,7 @@ async function verifyRazorShell(browser, url) {
             ? route.continue() : route.abort());
         assert.ok((await page.request.post(new URL("/fixture/startup/movies-polish", url).href)).ok());
         await page.goto(url);
-        await page.locator("#open-hub").click();
+        await goHome(page);
         await page.locator(".hub-card.hub-movies").click();
         await page.locator(".app-header .movie-search").waitFor();
         await page.getByRole("button", {name: /^Harbour Town/}).press("Enter");

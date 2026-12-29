@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const {goHome} = require('./support/home.cjs');
 const fs = require("node:fs");
 const path = require("node:path");
 const {chromium, webkit, devices} = require(require.resolve("playwright", {
@@ -20,7 +21,7 @@ async function check(browser, label, options) {
         assert.ok(fixture.collections.some(group => group.items.length === 1), "Fixture sends a single-title group");
         assert.ok((await page.request.post(new URL("/fixture/startup/movies-collections", origin).href)).ok());
         await page.goto(origin.href);
-        await page.locator("#open-hub").click();
+        await goHome(page);
         await page.locator(".hub-card.hub-movies").click();
 
         const shelf = page.locator(".movie-collection-group").filter({

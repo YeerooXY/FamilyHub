@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {openProfile} = require('./support/home.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -23,7 +24,7 @@ async function audit(browserType, viewport, scenario, expected, historyKey) {
             await page.locator('#update-dialog[open]').waitFor();
             await page.getByRole('button', {name: 'Later', exact: true}).click();
         }
-        await page.locator('#profile-toggle').click();
+        await openProfile(page);
         await page.locator('#open-settings').click();
         await page.locator('#settings-about').click();
         const status = page.locator('#settings-update-status');

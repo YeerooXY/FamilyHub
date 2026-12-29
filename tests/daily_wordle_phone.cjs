@@ -4,6 +4,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
+const {goHome} = require('./support/home.cjs');
 const capture = process.env.GAMES_PHONE_CAPTURE;
 const profiles = [
     ['windows-1280x720', chromium, {viewport:{width:1280, height:720}}],
@@ -23,8 +24,9 @@ async function layout(page, game, mobile) {
         const scroll = [document.scrollingElement, document.querySelector('main'), play]
             .map(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
         return {
-            keys, board, scroll, header: rect('.app-header'), home: rect('#open-hub'), profile: rect('#profile-toggle'),
-            update: rect('#header-update'), family: rect('#dw-family-open'), wordle: rect('.dw-header'),
+            keys, board, scroll, arrow: rect('#header-back'),
+            family: rect('#dw-family-open'), title: rect(game === 'Wordle' ? '.dw-header' : '.sd-header'),
+            gone: ['#open-hub', '#profile-toggle', '#header-update'].filter(id => document.querySelector(id)?.checkVisibility()),
             sidebar: getComputedStyle(document.querySelector('.sidebar')).display, window: innerHeight
         };
     }, game);
@@ -32,13 +34,13 @@ async function layout(page, game, mobile) {
     assert(bounds.board.bottom <= bounds.keys.top && bounds.keys.bottom <= bounds.window + 1, game + ' board and keys fit');
     if (!mobile) return;
     assert.equal(bounds.sidebar, 'none');
-    assert(bounds.home.top >= 0 && bounds.profile.top >= 0, game + ' navigation is in view');
-    assert.equal(bounds.home.top + bounds.home.height / 2, bounds.profile.top + bounds.profile.height / 2);
-    assert(bounds.home.bottom <= bounds.header.bottom && bounds.profile.bottom <= bounds.header.bottom);
-    if (bounds.update) assert(bounds.update.right <= bounds.profile.left, game + ' update and profile do not overlap');
+    // Only the arrow stands beside the game's title: no bar above the board, no picture, no update button (owner, 29 Dec 2026).
+    assert.deepEqual(bounds.gone, [], game);
+    assert(bounds.title.top < 12 && bounds.arrow.left === 0 && bounds.arrow.width === 44 && bounds.arrow.height === 44, game + ' ' + JSON.stringify(bounds));
+    assert(Math.abs(bounds.arrow.top + 22 - (bounds.title.top + bounds.title.height / 2)) <= 3, game + ' arrow level with the title ' + JSON.stringify(bounds));
     if (game === 'Wordle') {
         // The family's button is part of Wordle's own header; the row pinned to the window went missing on iPhones.
-        assert(bounds.family?.width >= 44 && bounds.family.height >= 44 && bounds.family.right <= bounds.wordle.right + 1 && bounds.family.top >= bounds.header.bottom - 1, 'Family button ' + JSON.stringify(bounds));
+        assert(bounds.family?.width >= 44 && bounds.family.height >= 44 && bounds.family.right <= bounds.title.right + 1, 'Family button ' + JSON.stringify(bounds));
     }
 }
 
@@ -80,15 +82,11 @@ async function check(name, engine, profile) {
                 await page.screenshot({path:path.join(capture, `${game.toLowerCase()}-${name}.png`), animations:'disabled', scale:'css'});
             }
             if (mobile) {
-                const picture = page.locator('#profile-toggle');
-                await picture.tap();
-                const menu = page.locator('#profile-menu[open]');
-                await menu.waitFor();
-                const menuBounds = await menu.boundingBox(), pictureBounds = await picture.boundingBox();
-                assert(menuBounds.y >= pictureBounds.y + pictureBounds.height - 1, game + ' profile opens downward');
-                await page.keyboard.press('Escape');
-                await menu.waitFor({state:'hidden'});
-                await page.waitForFunction(() => document.activeElement?.id === 'profile-toggle');
+                await page.locator('#header-back').press('Enter'); // one step up is Games
+                await page.locator('.workspace[data-app-view="Games"]').waitFor();
+                await page.waitForFunction(() => document.activeElement !== document.body);
+                await page.getByRole('button', {name:new RegExp('^' + tile + '\\b')}).click();
+                await page.locator(board).waitFor();
             }
             if (game === 'Wordle' && name === 'android-412x915') {
                 await page.request.post(origin + '/fixture/wordle-member/2/true');
@@ -106,11 +104,11 @@ async function check(name, engine, profile) {
                 if (capture) await page.screenshot({path:path.join(capture, 'wordle-android-412x915-family.png'), animations:'disabled', scale:'css'});
                 await page.keyboard.press('Escape');
             }
-            await page.getByRole('button', {name:'FamilyHub home'}).click();
+            await goHome(page);
             await page.locator('.workspace[data-app-view="Hub"]').waitFor();
             if (mobile) {
-                const home = await page.locator('#open-hub').boundingBox();
-                assert(home.y > profile.viewport.height / 2, 'Hub keeps its bottom navigation');
+                const picture = await page.locator('#profile-toggle').boundingBox();
+                assert(picture.y > profile.viewport.height / 2, 'Hub keeps its bottom navigation');
             }
         }
         console.log(name + ' Wordle and Sudoku passed');

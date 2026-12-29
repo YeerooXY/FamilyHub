@@ -91,6 +91,32 @@ public partial class Music
 
     private string SwitcherApp => view is "Hub" or "Games" or "Movies & TV" or "Files" or "Leaderboard" or "Fitness" or "Groceries" || GameViews.Is(view) ? HubApps.AppRoute(view) : "Home";
 
+    // What stands at the top (owner, 29 Dec 2026): the home screen holds the profile picture, the settings and the update button;
+    // every app has only a back arrow. Movies keeps its search beside it, and Music its search and its own home button.
+    // The styles read these marks: "title" has the arrow beside its title on phones, "low" only shares the low strip of wide windows.
+    private string Bar => view switch
+    {
+        "Hub" => "home",
+        "Movies & TV" => "search",
+        "Groceries" or "Fitness" => "low",
+        _ => SwitcherApp == "Home" ? "music" : "title"
+    };
+    private bool HasArrow => Bar is "title" or "low" or "search";
+
+    // The arrow goes one step up: out of a page inside the app first, then from a game to Games and from an app to the home screen,
+    // whatever was open before. Going up from the first screen forgets the way there, so Android's Back does not return to the app.
+    private async Task StepFromHeader(bool forward)
+    {
+        if (forward || !HasArrow) { await StepHistory(forward, true); return; }
+        if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
+        if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return;
+        if (view == "Groceries" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
+        var game = GameViews.Is(view);
+        await Navigate(game ? "Games" : "Hub");
+        viewHistory.Clear();
+        if (game) viewHistory.Visit(new("Hub"), CurrentRoute);
+    }
+
     private async Task OpenHub() => await QueueNavigation("Hub");
     private async Task OpenGroceries() => await QueueNavigation("Groceries");
 

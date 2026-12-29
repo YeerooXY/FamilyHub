@@ -1,5 +1,6 @@
 // A player who has finished sees the other finished boards while a third profile is still playing.
 const assert = require('node:assert/strict');
+const {goHome} = require('./support/home.cjs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
@@ -28,7 +29,7 @@ async function check(name, engine, options) {
         await june.waitFor();
         assert.equal(await panel.getByRole('button', {name: /^Zoe,/}).count(), 0, name + ' a profile still playing stays hidden');
         // Today on the Leaderboard stays private even when the puzzle shows another finished board.
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
         await leaderboard.locator('#lb-board-wordle').click();

@@ -155,7 +155,7 @@ internal static class WindowsWindowChrome
     }
 
     public static WindowChromeMetrics Update(MainPage page, FrameworkElement? webView,
-        WindowChromeRect[] interactiveRects, double devicePixelRatio)
+        WindowChromeRect[] interactiveRects, double devicePixelRatio, bool slim)
     {
         if (!AppWindowTitleBar.IsCustomizationSupported() ||
             page.Window?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window window ||
@@ -169,6 +169,8 @@ internal static class WindowsWindowChrome
         if (!window.ExtendsContentIntoTitleBar || !titleBar.ExtendsContentIntoTitleBar)
             ConfigureTitleBar(window);
         HideMauiTitleRow(window);
+        var wanted = slim ? TitleBarHeightOption.Standard : TitleBarHeightOption.Tall;
+        if (titleBar.PreferredHeightOption != wanted) titleBar.PreferredHeightOption = wanted;
 
         var height = titleBar.Height;
         if (height <= 0) return WindowChromeMetrics.Unsupported;

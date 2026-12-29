@@ -1,4 +1,5 @@
 ﻿const assert = require('node:assert/strict');
+const {goHome} = require('./support/home.cjs');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [process.cwd(), '../agent-dock']}));
 const {origin, runWithFixture, fixturePage} = require('./music_popup_unification.cjs');
 
@@ -43,7 +44,7 @@ runWithFixture(async () => {
                 await end.scrollIntoViewIfNeeded();
                 await count(125);
                 assert.equal(await end.count(), 0);
-                await page.locator('#open-hub').click();
+                await goHome(page);
                 await page.locator('.hub-card.hub-movies').click();
                 await page.locator('.workspace[data-app-view="Movies & TV"] .movie-library').waitFor({state:'attached'});
                 // Phones keep one bottom row in every app (home button, app sections, profile); desktop hides the music sidebar.

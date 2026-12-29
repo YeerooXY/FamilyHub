@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {goHome} = require('./support/home.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -43,6 +44,7 @@ async function audit(name, engine, options) {
     };
     // The Server page is the admin-only Server section of Settings.
     const openServerSettings = async () => {
+        await goHome(page);
         await open(target('profile-toggle'), 'profile-menu');
         await select(target('open-settings'));
         await heading('Settings').waitFor();
@@ -257,10 +259,10 @@ async function audit(name, engine, options) {
             const playerMenu = target('player-options');
             await capture('player-menu', playerMenu, true);
             if (!before) {
-                assert.equal(await playerMenu.evaluate(menu => ['open-hub', 'profile-toggle'].every(id => {
+                assert.equal(await playerMenu.evaluate(menu => ['open-hub'].every(id => {
                     const {x, y, width, height} = document.getElementById(id).getBoundingClientRect();
                     return menu.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-                })), true, name + ' player menu covers both bottom navigation buttons');
+                })), true, name + ' player menu covers the home button');
                 await open(target('report-song'), 'report-song-dialog');
                 await closeByEscape(target('report-song-dialog'));
                 await page.waitForFunction(() => document.activeElement.id === 'report-song');

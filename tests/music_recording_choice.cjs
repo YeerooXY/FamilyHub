@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {openProfile} = require('./support/home.cjs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {
@@ -27,7 +28,7 @@ async function audit(engine, options, phone = false) {
         await page.locator('.hub-card.hub-music').click();
         await page.locator('#open-quick-play').waitFor();
         // Song reports live in Settings > Server (the Music navigation no longer has Server work).
-        await page.locator('#profile-toggle').click();
+        await openProfile(page);
         await page.locator('#profile-menu[open] #open-settings').press('Enter');
         await page.getByRole('button', {name: 'Server', exact: true}).press('Enter');
         await page.getByRole('region', {name: 'Server settings', exact: true}).waitFor();

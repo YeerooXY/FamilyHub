@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {goHome, openProfile} = require('./support/home.cjs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const {chromium, webkit, devices} = require(require.resolve('playwright', {paths: [root, path.resolve(root, '../agent-dock')]}));
@@ -165,7 +166,7 @@ async function dailyPlay(name, engine, options) {
         else await page.mouse.click(4, 4);
         await member.waitFor({state: 'hidden'});
         await page.waitForFunction(id => document.activeElement?.id === id, options.isMobile ? 'dw-family-open' : 'dw-board-june');
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.locator('.hub-card.hub-leaderboard').click();
         const leaderboard = page.locator('.leaderboard-page');
         await leaderboard.locator('#lb-board-wordle').click();
@@ -185,12 +186,12 @@ async function privacySettings() {
         const page = await fixturePage(browser);
         await page.request.post(origin + '/fixture/wordle-reset/86400');
         await page.goto(origin);
-        await page.locator('#profile-toggle').click();
+        await openProfile(page);
         await page.locator('#open-settings').click();
         await page.locator('#settings-wordle').click();
         await page.getByText('Results appear when everyone has finished.', {exact: true}).waitFor();
         await page.getByRole('button', {name: 'Close settings'}).click();
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.locator('.hub-card.hub-games').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.waitForFunction(() => document.querySelector('.daily-wordle')?.dataset.playing === 'true');
@@ -221,9 +222,9 @@ async function recapOnce() {
         await recap.waitFor({state: 'hidden'});
         assert(await page.evaluate(() => document.activeElement !== document.body), 'closing the recap keeps focus on the page');
         // The same day shows it once: leaving and coming back does not open it again.
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.getByRole('heading', {name: 'FamilyHub', exact: true}).waitFor();
-        await page.locator('#open-hub').click();
+        await goHome(page);
         await page.locator('.hub-card.hub-games').click();
         await page.getByRole('button', {name: /^Daily Wordle\b/}).click();
         await page.getByRole('heading', {name: 'Wordle', exact: true}).waitFor();
@@ -495,7 +496,7 @@ async function wordleExplanation(engine, profile, scenario, word, {effectsOff = 
             await page.waitForFunction(() => document.querySelector('.dw-explanation-dialog .dw-explanation')?.textContent.includes('Looking up the word...'));
             assert.equal(await popup.isVisible(), false, 'the popup waits for the meaning');
             assert.equal(await calls(), 1);
-            await page.locator('#open-hub').focus();
+            await page.locator('#header-back').focus();
         }
 
         const definition = word === 'worth' ? 'The value or importance of something.'

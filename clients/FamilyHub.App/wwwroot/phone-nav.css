@@ -1,12 +1,13 @@
-/* Phones: one bottom row instead of the top bar (owner, 8 Dec 2026). The header's FamilyHub home button sits at the left
-   end of the bottom row and the profile picture (with the update button beside it) at the right end; the app's own
-   sections fill the middle. The top row keeps only the search field, on the screens that search: Search, Quick play's
+/* Phones: one bottom row instead of the top bar (owner, 8 Dec 2026), only where it holds something (29 Dec 2026): the profile
+   picture and the update button on the home screen, and the home button with the app's own sections in Music and Groceries.
+   Every other app has a back arrow beside its title. The top row keeps only the search field, on the screens that search: Search, Quick play's
    artist search and Movies. Fitness stays full screen. Loaded last; base rules use :where so screens that hide the
    header (Preferences, the expanded movie page) still win. */
 @media (max-width: 720px) {
   :where(body:not(.native-titlebar)) .app-header,
   :where(body:not(.native-titlebar)) :is(.app-header > .header-start, .app-header > .sidebar-account) { display: contents; }
-  :where(body:not(.native-titlebar)) :is(.view-history, .home-button, #app-fullscreen-toggle) { display: none; }
+  :where(body:not(.native-titlebar)) :is(.view-history, .home-button),
+  :where(body:not(.native-titlebar)) #app-fullscreen-toggle { display: none; }
 
   :where(body:not(.native-titlebar)) :is(#open-hub, .sidebar-account > .app-update, #profile-toggle) {
     position: fixed; z-index: 30; bottom: calc(11px + env(safe-area-inset-bottom));
@@ -25,71 +26,72 @@
 
   /* Music screens: the bottom row is the music navigation, leaving room at both ends. */
   html body:not(.native-titlebar) { grid-template-rows: auto minmax(0, 1fr) var(--player-height) calc(66px + env(safe-area-inset-bottom)); }
-  html body:not(.native-titlebar) .sidebar #music-navigation { padding-inline: 56px; }
-  html body:not(.native-titlebar):has(.sidebar-account > .app-update) .sidebar #music-navigation { padding-inline-end: 108px; }
+  html body:not(.native-titlebar) .sidebar #music-navigation { padding-inline: 56px var(--fh-space-2); }
 
-  /* Hub and full-screen apps: the bottom row holds only the two ends, on the shared surface. */
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) {
+  /* The home screen and Groceries keep the row without the music navigation. */
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) {
     grid-template: "header" auto "main" minmax(0, 1fr) "sidebar" calc(66px + env(safe-area-inset-bottom)) / minmax(0, 1fr);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) .sidebar {
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) .sidebar {
     display: flex; grid-area: sidebar; background: var(--fh-surface);
   }
-  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"],
-      [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Groceries"], [data-app-view="Leaderboard"])) #music-navigation { visibility: hidden; }
+  html body:not(.native-titlebar):has(.workspace:is([data-app-view="Hub"], [data-app-view="Groceries"])) #music-navigation { visibility: hidden; }
 
-  /* The home screen and the Games list stand above the bottom row, not under it: the phone workspace otherwise spans down over that row,
+  /* The home screen stands above the bottom row, not under it: the phone workspace otherwise spans down over that row,
      which cut off the last tile (owner, 19 Dec 2026). */
-  html body:not(.native-titlebar) .workspace:is([data-app-view="Hub"], [data-app-view="Games"]) { grid-area: main; }
+  html body:not(.native-titlebar) .workspace[data-app-view="Hub"] { grid-area: main; }
+  html body:not(.native-titlebar):has(.workspace[data-app-view="Hub"]) .sidebar { background: none; }
   html body:not(.native-titlebar) .workspace[data-app-view="Games"] .games-apps { min-height: 100%; }
 
-  /* Movies & TV ends above the bottom row too: the last captions of a film page lay under it (25 Dec 2026). The space at
-     the end of the page leaves room for the round downloads button. The full-screen player keeps the whole window. */
-  html:not(.movie-expanded-page) body:not(.native-titlebar) .workspace[data-app-view="Movies & TV"] { grid-area: main; }
-  html:not(.movie-expanded-page) body:not(.native-titlebar):has(.workspace[data-app-view="Movies & TV"] > main#content) {
-    grid-template-rows: auto minmax(0, 1fr) calc(66px + env(safe-area-inset-bottom));
+  /* Apps with only the back arrow: no bottom row, and the arrow stands beside the screen's title. */
+  html body:not(.native-titlebar):has(.workspace:is([data-bar="title"], [data-bar="search"])) {
+    --back-room: 44px;
+    grid-template: "header" auto "main" minmax(0, 1fr) / minmax(0, 1fr);
+    .sidebar { display: none; }
+    .workspace { grid-area: main; }
+    .view-history { display: contents; }
+    #header-back { position: fixed; z-index: 30; top: calc(var(--back-top, 4px) + env(safe-area-inset-top)); left: 0; width: 44px; height: 44px; }
   }
-  html:not(.movie-expanded-page) body:not(.native-titlebar) .workspace[data-app-view="Movies & TV"] > main { padding-bottom: 72px; scroll-padding-bottom: 72px; }
+  /* The arrow is level with each title, and the title starts after it. */
+  html body:not(.native-titlebar) {
+    &:has(.workspace[data-game]) { --back-top: 5px; }
+    &:has(.workspace[data-app-view="Wordle"]) { --back-top: 0px; }
+    &:has(.workspace[data-app-view="Games"]) { --back-top: 8px; }
+    &:has(.workspace:is([data-app-view="Files"], [data-app-view="Leaderboard"])) { --back-top: 12px; }
+    .workspace[data-app-view="Games"] #games-title { width: fit-content; padding-inline-start: 32px; }
+    .workspace:is([data-app-view="Files"], [data-app-view="Leaderboard"]) #view-title { width: fit-content; margin-inline: 0 auto; padding-inline-start: 20px; }
+  }
+  /* The title takes what the icons leave, in one line. */
+  .workspace[data-game] .sd-shell > .sd-header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .workspace[data-game] .sd-shell > .sd-header h1 { font-size: var(--fh-text-2xl); white-space: nowrap; }
+  .workspace[data-game] :is(.word-families, .shapes:not(.topple)) .sd-shell > .sd-header h1 { font-size: var(--fh-text-lead); }
+  /* The space at the end of the Movies pages leaves room for the round downloads button. */
+  html:not(.movie-expanded-page) body:not(.native-titlebar) .workspace[data-app-view="Movies & TV"] > main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); scroll-padding-bottom: 72px; }
+  :where(body:not(.native-titlebar)):has(.workspace[data-app-view="Movies & TV"]) .header-search:not(:has(> .movie-toolbar[hidden])) { padding-left: 44px; }
 
   /* The profile menu opens upward from the picture in the bottom row. */
   html body:not(.native-titlebar) #profile-menu.popup-panel[open] {
     inset: auto 8px calc(74px + env(safe-area-inset-bottom)) auto; max-height: calc(100dvh - 96px - env(safe-area-inset-bottom));
   }
 
-  /* Games put shell navigation above the board and leave the bottom to the keys. */
-  html body:not(.native-titlebar):has(.app-header):has(.workspace[data-game]) {
-    --game-nav-row: calc(52px + env(safe-area-inset-top));
-    grid-template: "header" var(--game-nav-row) "main" minmax(0, 1fr) / minmax(0, 1fr);
-    gap:0; padding:0;
-  }
-  html body:not(.native-titlebar):has(.workspace[data-game]) {
-    .app-header {
-      display:grid; grid-area:header; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center;
-      padding:env(safe-area-inset-top) var(--fh-space-2) 0; background:var(--fh-surface);
-    }
-    .app-header > .header-start { display:flex; grid-column:1; }
-    .app-header > .sidebar-account { display:flex; grid-column:3; gap:var(--fh-space-2); }
-    :is(#open-hub, .sidebar-account > .app-update, #profile-toggle) { position:static; }
-    .workspace { grid-area:main; }
-    #profile-menu.popup-panel[open] {
-      inset:calc(var(--game-nav-row) + var(--fh-space-1)) var(--fh-space-2) auto auto;
-      max-height:calc(100dvh - var(--game-nav-row) - var(--fh-space-3));
-    }
-  }
-  /* "Reconnecting" stands in the empty middle of the bottom row, in games in the middle of the top row, and above the player or
-     the row where the middle is taken (music, Groceries) (owner, 25 Dec 2026). */
+  /* Games: the arrow is the first thing in the title's row, and the bottom belongs to the keys. */
+  html body:not(.native-titlebar):has(.workspace[data-game]) { gap: 0; padding: env(safe-area-inset-top) 0 0; }
+  .workspace[data-game] :is(.dw-header, .sd-header) { padding-inline-start: var(--back-room); }
+  body:has(.workspace[data-game] [data-theme="light"]) #header-back { color: var(--fh-bg); }
+
+  /* "Reconnecting" stands in the empty part of the bottom row on the home screen, in the place of the title where there
+     is no such row, under the title in games, and above the player or the row where the middle is taken (music, Groceries). */
   html body:not(.native-titlebar) {
-    --strip-end: 60px;
-    &:has(.sidebar-account > .app-update) { --strip-end: 112px; }
-    &:has(.workspace:is([data-app-view="Hub"], [data-app-view="Games"], [data-app-view="Movies & TV"], [data-app-view="Files"], [data-app-view="Leaderboard"])) .server-strip {
-      grid-area: sidebar; place-self: center stretch; z-index: 31; padding: 0 var(--strip-end) env(safe-area-inset-bottom) 60px; background: none;
+    &:has(.workspace[data-app-view="Hub"]) .server-strip {
+      grid-area: sidebar; place-self: center stretch; z-index: 31; padding: 0 112px env(safe-area-inset-bottom) var(--fh-space-3); background: none;
     }
     &:has(.workspace[data-app-view="Groceries"]) .server-strip {
       grid-area: main; place-self: end stretch; padding: 6px var(--fh-space-3); background: color-mix(in srgb, var(--fh-bg) 92%, transparent);
     }
-    &:has(.workspace[data-game]) .server-strip { place-self: center stretch; padding: env(safe-area-inset-top) var(--strip-end) 0 60px; }
+    &:has(.workspace[data-bar="title"]) .server-strip {
+      grid-area: main; place-self: start stretch; min-height: 48px; margin: var(--fh-space-2) var(--fh-space-2) 0 44px; padding: 6px var(--fh-space-4); border-radius: var(--fh-radius-md); background: var(--fh-raised-2);
+    }
+    &:has(.workspace[data-game]) .server-strip { place-self: start; min-height: 42px; margin: 52px 0 0 var(--fh-space-2); padding-inline: var(--fh-space-2); }
   }
   /* Fitness keeps the whole screen; its own back control leaves it. */
   html body:has(.workspace[data-app-view="Fitness"]) :is(#open-hub, .sidebar-account) { display: none; }

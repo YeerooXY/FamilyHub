@@ -253,13 +253,13 @@ public partial class MainPage : ContentPage
     }
 
 	[Microsoft.JSInterop.JSInvokable("UpdateWindowChrome")]
-    public static Task<WindowChromeMetrics> UpdateWindowChrome(WindowChromeRect[] interactiveRects, double devicePixelRatio)
+    public static Task<WindowChromeMetrics> UpdateWindowChrome(WindowChromeRect[] interactiveRects, double devicePixelRatio, bool slim)
     {
 #if WINDOWS
         return MainThread.InvokeOnMainThreadAsync(() =>
             current is not null && current.TryGetTarget(out var page)
                 ? Services.WindowsWindowChrome.Update(page, page.blazorWebView.Handler?.PlatformView as Microsoft.UI.Xaml.FrameworkElement,
-                    interactiveRects, devicePixelRatio)
+                    interactiveRects, devicePixelRatio, slim)
                 : WindowChromeMetrics.Unsupported);
 #else
         return Task.FromResult(WindowChromeMetrics.Unsupported);
@@ -419,7 +419,7 @@ public partial class MainPage : ContentPage
         audio.IsVisible = false;
         audioNext.IsVisible = false;
         Loaded += (_, _) => Services.WindowsWindowChrome.Update(this,
-            blazorWebView.Handler?.PlatformView as Microsoft.UI.Xaml.FrameworkElement, [], 1);
+            blazorWebView.Handler?.PlatformView as Microsoft.UI.Xaml.FrameworkElement, [], 1, false);
 #endif
         checkpointTimer = Dispatcher.CreateTimer();
         checkpointTimer.IsRepeating = false;

@@ -1,6 +1,7 @@
 /* Browser composition/keyboard/player checks with synthetic media and controlled API responses.
    Backend acquisition/ownership is exercised separately by the Python suite. */
 const { readStatic, staticFulfill } = require('./web_static.cjs');
+const {openProfile} = require('./support/home.cjs');
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || require.resolve('playwright',{paths:[require('path').resolve(__dirname,'..'),require('path').resolve(__dirname,'../../agent-dock')]}));
 const fs = require('fs');
 const path = require('path');
@@ -163,7 +164,7 @@ async function check(name, engine, contextOptions) {
       if (Math.abs(Number(seek.value) - 6) > .1 || document.activeElement !== seek) throw Error('Seek did not resume with focus preserved');
     });
     const playerHandle = await page.locator('#preview-player').elementHandle();
-    await page.locator('#profile-toggle').click();
+    await openProfile(page);
     await page.locator('#nav-settings').click();
     await page.locator('#autoplay').check();
     await page.waitForFunction(() => queue.length > 0);
@@ -173,7 +174,7 @@ async function check(name, engine, contextOptions) {
     await page.locator('#queue li').first().getByText('Remove', { exact: true }).focus();
     await page.keyboard.press('Enter');
     assert(await page.evaluate(() => document.activeElement.tagName !== 'BODY'), 'queue removal lost focus');
-    await page.locator('#profile-toggle').click();
+    await openProfile(page);
     await page.locator('#nav-settings').click();
     await page.evaluate(() => {
       const savedTrack=currentTrack, savedQueue=queue, savedManual=new Set(manualQueue);
@@ -267,7 +268,7 @@ async function check(name, engine, contextOptions) {
     await page.mouse.move(0,0);await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(out, name + '.png'), fullPage: false });
     for (const view of ['search', 'settings']) {
-      if (view === 'settings') await page.locator('#profile-toggle').click();
+      if (view === 'settings') await openProfile(page);
       await page.locator('#nav-' + view).click();
       await page.mouse.move(0,0);await page.waitForTimeout(200);
       assert(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), view + ' horizontal overflow');

@@ -102,7 +102,7 @@ async function check(browser, profile, options) {
                 page.locator("#open-hub").boundingBox(), page.locator(".app-header .movie-search").boundingBox()
             ]);
             if (options.viewport.width <= 720) {
-                assert.ok(search.y < 24 && search.width >= options.viewport.width - 40,
+                assert.ok(search.y < 24 && search.width >= options.viewport.width - 60,
                     `${profile}: the top row holds movie search`);
                 assert.ok(switcher.y >= options.viewport.height - 66 && switcher.y + switcher.height <= options.viewport.height,
                     `${profile}: the Hub button sits in the bottom row`);

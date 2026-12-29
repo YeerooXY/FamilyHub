@@ -50,12 +50,13 @@ const appWindowAppearance = {
             if (!window.chrome?.webview) return;
             for (let attempt=0;attempt<12;attempt++) {
                 try {
-                    const chrome=await DotNet.invokeMethodAsync('FamilyHub.App','UpdateWindowChrome',[],devicePixelRatio);
+                    const chrome=await DotNet.invokeMethodAsync('FamilyHub.App','UpdateWindowChrome',[],devicePixelRatio,false);
                     if(chrome.supported) { applyWindowChrome(chrome); return; }
                 } catch { }
                 await new Promise(requestAnimationFrame);
             }
         };
+        let chromeSettle, chromeSlim = false;
         let chromeHeader, chromeObserver, chromeSignature, chromeScheduled = false, chromeRequest = 0;
         window.familyhub.syncChrome = () => {
             if (document.activeElement !== document.body && !document.activeElement.getClientRects().length)
@@ -74,12 +75,15 @@ const appWindowAppearance = {
                 const rects = [...document.querySelectorAll('.app-header button,.app-header input,.app-header a,.app-header form,.skip:focus')]
                     .map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height)
                     .map(({x,y,width,height}) => ({x:x-4,y:y-4,width:width+8,height:height+8}));
-                const signature = JSON.stringify([rects,devicePixelRatio,innerWidth,innerHeight]);
+                // Screens with only a back arrow use the low title bar.
+                const slim = ['title', 'low'].includes(document.querySelector('.workspace')?.dataset.bar);
+                const signature = JSON.stringify([rects,devicePixelRatio,innerWidth,innerHeight,slim]);
                 if (signature === chromeSignature) return;
                 chromeSignature = signature;
                 const request = ++chromeRequest;
                 try {
-                    const chrome = await DotNet.invokeMethodAsync('FamilyHub.App','UpdateWindowChrome',rects,devicePixelRatio);
+                    const chrome = await DotNet.invokeMethodAsync('FamilyHub.App','UpdateWindowChrome',rects,devicePixelRatio,slim);
+                    if (slim !== chromeSlim) { chromeSlim = slim; clearTimeout(chromeSettle); chromeSettle = setTimeout(window.familyhub.refreshChrome, 300); }
                     if (request !== chromeRequest) return;
                     applyWindowChrome(chrome);
                     // The insets can move controls without changing the header's size.
@@ -92,7 +96,6 @@ const appWindowAppearance = {
             chromeRequest++;
             window.familyhub.syncChrome();
         };
-        let chromeSettle;
         function refreshAfterWindowChange() {
             window.familyhub.refreshChrome();
             // Caption metrics can settle after the presenter and WebView size change.

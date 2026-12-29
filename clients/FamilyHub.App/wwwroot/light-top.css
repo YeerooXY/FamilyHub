@@ -1,0 +1,23 @@
+/* Light tops (owner, 29 Dec 2026): the profile picture, the settings and the update button are on the home screen only. Every app
+   has a back arrow; Movies keeps its search beside it, and Music its search and its home button. Phones: phone-nav.css. */
+body:has(.workspace[data-bar="home"]) :is(#open-hub, .view-history),
+body:has(.workspace:is([data-bar="title"], [data-bar="search"])) :is(#open-hub, #header-forward),
+body:has(.workspace:is([data-bar="title"], [data-bar="low"], [data-bar="search"], [data-bar="music"])):not(:has(.entry-screen)) :is(.sidebar-account > .app-update, #profile-toggle) { display:none; }
+
+/* A film, a series and a person have their own arrow at the same place: one arrow at a time. */
+body:has(.workspace[data-bar="search"] :is(.movie-film-detail, .movie-show-detail, .movie-person-page):not([hidden])) #header-back { visibility:hidden; }
+
+@media (min-width:721px) {
+  /* A low strip: the arrow, and on Windows the window's own buttons. It is the height of a standard title bar. */
+  html body:has(.workspace:is([data-bar="title"], [data-bar="low"])) {
+    --fullscreen-header-height:32px;
+    .app-header { height:var(--caption-height, 32px); min-height:0; padding-block:0; }
+    :is(#open-hub, #header-forward) { display:none; }
+    #header-back { position:relative; z-index:3; width:44px; height:32px; min-height:0; }
+    /* The arrow answers over 44 px, a little below the strip. */
+    #header-back::after { content:""; position:absolute; inset:0 0 -12px; }
+    #app-fullscreen-toggle { width:44px; height:32px; min-height:0; }
+    .app-header:not(.app-fullscreen) #app-fullscreen-toggle { display:none; }
+  }
+}
+@media (max-width:720px) { #header-forward { display:none; } }

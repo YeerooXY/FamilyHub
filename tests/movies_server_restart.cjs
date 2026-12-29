@@ -1,6 +1,7 @@
 // An open Movies screen keeps working after the server restarts and forgets its media ticket (22 Dec 2026): it asks for one new
 // ticket, repeats the library request and plays films from the new address.
 const assert = require("node:assert/strict");
+const {goHome} = require('./support/home.cjs');
 const path = require("node:path");
 const {chromium, webkit, devices} = require(require.resolve("playwright", {
     paths: [process.cwd(), path.resolve(__dirname, "../../agent-dock")]
@@ -23,7 +24,7 @@ async function check(engine, label, options) {
         await page.route("**/*", route => new URL(route.request().url()).origin === origin.origin ? route.continue() : route.abort());
         assert.ok((await page.request.post(at("/fixture/startup/movies-collections"))).ok());
         await page.goto(origin.href);
-        await page.locator("#open-hub").click();
+        await goHome(page);
         await page.locator(".hub-card.hub-movies").click();
         const wars = page.locator('[data-tmdb-id="11"]').first();
         await wars.waitFor();

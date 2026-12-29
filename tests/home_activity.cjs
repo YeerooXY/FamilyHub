@@ -2,6 +2,7 @@
 // Needs the music-popup fixture host running (POPUP_URL, default http://127.0.0.1:38869).
 // Set HOME_ACTIVITY_SLOW=1 to also wait out one 30 second refresh while the app is hidden.
 const assert = require('node:assert/strict');
+const {goHome} = require('./support/home.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
@@ -58,7 +59,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
                 await page.keyboard.press('Escape');
                 await page.locator('#lb-online-sheet[open]').waitFor({state: 'hidden'});
             }
-            await page.locator('#open-hub').click();
+            await goHome(page);
             if (label !== 'FamilyHub home') await page.locator(`.hub-card.hub-${ART[label]}`).click();
             if (phone && label === 'Leaderboard') await board.getByRole('button', {name: 'Online now', exact: true}).click();
         };
@@ -167,11 +168,12 @@ async function check(browser, profileName, profile, reduced, engineName) {
         // The Music navigation no longer has Leaderboard or Server.
         await openApp('Music');
         await page.locator('.home-view').waitFor();
+        await goHome(page);
         if (phone) {
             await page.getByRole('button', {name: 'Profile menu'}).press('Enter');
             await page.locator('#profile-menu[open]').waitFor();
         }
-        for (const label of ['Leaderboard', 'Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
+        for (const label of ['Server', 'Server work']) assert.equal(await page.getByRole('button', {name: label, exact: true}).count(), 0, name + ' ' + label);
         if (phone) {
             await page.locator('#profile-menu-close').press('Enter');
             await page.waitForFunction(() => document.getElementById('profile-toggle').getAttribute('aria-expanded') === 'false');
@@ -179,7 +181,7 @@ async function check(browser, profileName, profile, reduced, engineName) {
 
         const openSettings = async () => {
             const profile = page.locator('#profile-toggle');
-            await profile.waitFor();
+            await goHome(page);
             await page.waitForTimeout(250); // WebKit can take the first press before the handlers attach.
             await profile.press('Enter');
             await page.locator('#profile-menu[open] #open-settings').press('Enter');

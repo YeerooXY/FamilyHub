@@ -159,7 +159,7 @@ async function nativeScreens(browser, profile, options) {
 
         await fixtureState(page, "outage-session");
         await page.goto(origin);
-        await page.locator("#open-hub").waitFor();
+        await page.locator("#profile-toggle").waitFor();
         for (const [screen, selector] of [["library", "#open-library"], ["playlists", "button.desktop-nav[aria-label=Playlists]"], ["home", "#open-home"]]) {
             const control = page.locator(selector);
             if (await control.isVisible()) await control.click();

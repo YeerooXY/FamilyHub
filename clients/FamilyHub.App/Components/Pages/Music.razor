@@ -61,24 +61,24 @@ else if (EntryScreen)
 }
 else
 {
-<MusicHeader SwitcherApp="@SwitcherApp" CanBack="viewHistory.CanBack" CanForward="viewHistory.CanForward"
+<MusicHeader SwitcherApp="@SwitcherApp" CanBack="HasArrow || viewHistory.CanBack" CanForward="viewHistory.CanForward"
              Query="@query" Searching="searching" Busy="busy" StartupUpdate="startupUpdate" SupportsAppFullscreen="SupportsAppFullscreen"
              AppFullscreen="AppFullscreen" CurrentProfile="CurrentProfile" ProfileName="@Session.ProfileName" ProfileMenu="profileMenu"
              OpenHub="OpenHub"
-             StepHistory="forward => StepHistory(forward, true)" Navigate="NavigationInput.Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
+             StepHistory="StepFromHeader" Navigate="NavigationInput.Navigate" Search="Search" SearchInput="SearchInput" ClearSearch="ClearSearch"
              ShowAvailableUpdate="ShowAvailableUpdate" ToggleAppFullscreen="ToggleAppFullscreen" OpenProfileMenu="OpenProfileMenu"
              ProfileMenuClosed="() => profileMenu = false" SwitchProfile="SwitchProfile" OpenSettings="OpenSettings" OpenProfileFeedback="OpenProfileFeedback" />
 <MusicNavigation View="@view" Width="@(sidebarCollapsed ? 72 : sidebarWidth)" Navigate="NavigationInput.Navigate" OpenSearchTab="NavigationInput.OpenSearch"
                  Playlists="Session.Playlists" Collection="playlistCollection" CurrentPlaylist="@selectedId" Revision="Session.PlaylistsEditRevision" OpenPlaylist="OpenPlaylist" />
 <CascadingValue Value="ArtistOpener" IsFixed="true">
-<div class="workspace" data-app-view="@view" data-game="@(GameViews.Is(view) ? "true" : null)" data-editing="@(ActiveSlot == "PlaylistEditor" ? "true" : null)"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
+<div class="workspace" data-app-view="@view" data-game="@(GameViews.Is(view) ? "true" : null)" data-bar="@Bar" data-editing="@(ActiveSlot == "PlaylistEditor" ? "true" : null)"><main id="content" class="@(Session.ReconnectingToServer ? "server-reconnecting" : null)" tabindex="-1">
     @{ var restartBanner = Session.ServerStatusMessage;
        var searchBanner = restartBanner is null && view == "Search" && searchFailed && searchUnavailable;
        var connectionBanner = restartBanner is null && !searchBanner && error is null && ConnectionLost && view is not ("Movies & TV" or "Files" or "Leaderboard" or "Games" or "Fitness" or "Groceries") && !GameViews.Is(view) && !ServerSettingsOpen; }
     <div class="shell-status">
     <ServiceStatus Active="@connectionBanner"
                    Detail="@ConnectionDetail" RetryLabel="@L["Retry server connection"].Value" Retry="Reconnect" RestoreSession="false" Busy="reconnecting" AutoRetry="true"
-                   FocusTarget="@(view == "Home" ? "#open-home" : view == "Library" ? "#open-library" : "#open-hub")" />
+                   FocusTarget="@(view == "Home" ? "#open-home" : view == "Library" ? "#open-library" : view == "Hub" ? "#profile-toggle" : "#open-hub")" />
     <ServiceStatus Active="@searchBanner" Detail="@L["Reconnect to search for songs."].Value"
                    RetryLabel="@L["Retry search"].Value" Retry="RetrySongSearch" Busy="retryingSearch" AutoRetry="true" FocusTarget="#q" />
     <Notice Id="feedback" Level="@(error is not null ? "error" : radioProgress is not null ? (radioPaused ? "info" : "wait") : Session.MessageLevel)"

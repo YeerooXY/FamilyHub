@@ -1,5 +1,6 @@
 // Real browser/decks and synthetic HLS; controlled API states, no injected transition plan.
 const { readStatic, staticFulfill } = require('./web_static.cjs');
+const {openProfile} = require('./support/home.cjs');
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.resolve(__dirname, '..'), fixture = path.join(root, '.local/music-browser');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE ||
@@ -54,7 +55,7 @@ function job(t, priority=0) {
   await page.locator('#library-list button').first().click();
   await page.waitForFunction(()=>document.getElementById('total').textContent==='0:40');
   assert.equal(await page.locator('#library-list .is-current').count(),1);
-  await page.locator('#profile-toggle').click(); await page.locator('#nav-settings').click();
+  await openProfile(page); await page.locator('#nav-settings').click();
   await page.locator('#autoplay').check();
   await page.waitForFunction(()=>Boolean(plan?.fade)&&decks[deckIndex].currentTime>2.3&&decks[deckIndex].duration>=40);
   assert(await page.evaluate(()=>!decks[1-deckIndex].dataset.mediaUrl),'Standby opened before the transition');
@@ -75,7 +76,7 @@ function job(t, priority=0) {
   assert(await page.evaluate(()=>new Set(queue.map(sourceKey)).size===queue.length),'Duplicate queue sources');
   // A setting edited while an older plan request is in flight must win.
   let release;transitionDelay=new Promise(r=>release=r);
-  await page.locator('#profile-toggle').click(); await page.locator('#nav-settings').click();
+  await openProfile(page); await page.locator('#nav-settings').click();
   await page.locator('#fade').fill('6');
   await page.waitForTimeout(100);
   await page.locator('#fade').fill('2');release();transitionDelay=null;
