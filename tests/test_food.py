@@ -1,12 +1,16 @@
 """The food diary (29 Dec 2026): each person's own days, the family's foods, the letters and the lookup."""
 from datetime import date, timedelta
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 from music_web.ai_service import Harmful, NoAnswer
-from music_web.food_finder import FIGURES, FORM, food_from
+from music_web.food_basics import basics
+from music_web.food_finder import FIGURES, FORM, ICONS, food_from
+from music_web.food_recipes import counted
 from music_web.food_score import score
-from music_web.food_store import clean_food
+from music_web.food_store import FoodStore, clean_food, key_of
 from tests import test_wordle
 from tests.test_grocery_prices import PriceRouteTests, fake_fetch
 from tests.test_music_web import Base
@@ -57,7 +61,7 @@ class ScoreTests(unittest.TestCase):
 class FoodFormTests(unittest.TestCase):
     def test_a_food_needs_its_main_figures(self):
         self.assertIsNotNone(clean_food(food()))
-        for wrong in ({"name": " "}, {"place": "moon"}, {"amount": 0}, {"amount": True}, {"icon": "../x"}, {"grams": 0}, {"cost": -1}, {"rough": 1}, {"plants": 101},
+        for wrong in ({"name": " "}, {"place": "moon"}, {"unit": "barrel"}, {"hu": ""}, {"amount": 0}, {"amount": True}, {"icon": "../x"}, {"grams": 0}, {"cost": -1}, {"rough": 1}, {"plants": 101},
                       {"values": {"kcal": 1}}, {"values": {**food()["values"], "kcal": float("nan")}}, {"values": {**food()["values"], "fat": None}}, {"values": {**food()["values"], "gold": 1}}):
             self.assertIsNone(clean_food({**food(), **wrong}), wrong)
 
@@ -71,8 +75,52 @@ class FoodFormTests(unittest.TestCase):
         self.assertLessEqual(set(FIGURES), set(told()))
 
 
+class BasicsTests(unittest.TestCase):
+    def test_every_built_in_food_is_sound(self):
+        foods, pictures = basics(), Path(__file__).resolve().parents[1] / "clients/FamilyHub.App/wwwroot/food"
+        self.assertEqual({path.stem for path in pictures.glob("*.webp")}, set(ICONS))
+        self.assertEqual(len({key_of(food) for food in foods}), len(foods))
+        for food in foods:
+            values = food["values"]
+            counted = 4 * values["protein"] + 4 * values["carbs"] + 9 * values["fat"] + 2 * values["fibre"]
+            self.assertIn(food["icon"], ICONS)
+            if food["icon"] not in ("beer", "wine"):  # their alcohol counts too
+                self.assertLess(abs(counted - values["kcal"]), max(12, .09 * values["kcal"]), food["name"])
+            self.assertLessEqual(values["protein"] + values["carbs"] + values["fat"], food["grams"], food["name"])
+            self.assertTrue(values["sugar"] <= values["carbs"] and values["saturated"] <= values["fat"], food["name"])
+        letters = {food["name"]: food["score"] for food in foods}
+        self.assertEqual([letters[name] for name in ("Apple", "Water", "Cola", "Creatine")], ["A", "A", "E", None])
+
+    def test_a_deleted_built_in_food_stays_away(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = FoodStore(Path(folder) / "food.sqlite3")
+            store.begin(basics())
+            foods = store.foods()
+            self.assertEqual(len(foods), len(basics()))
+            store.drop_food(foods[0]["id"])
+            store.begin(basics())
+            self.assertEqual(len(store.foods()), len(foods) - 1)
+
+
+def recipe(title, portions, *ingredients):
+    return {"title": title, "portions": portions, "notes": "", "ingredients": [{"name": name, "amount": amount} for name, amount in ingredients]}
+
+
+class RecipeTests(unittest.TestCase):
+    def test_a_portion_is_worked_out_from_the_ingredients(self):
+        made = counted(recipe("Paprikás csirke", 4, ("csirkecomb", "1 kg"), ("vöröshagyma", "2"), ("tejföl", "2 dl"), ("liszt", "1 ek"), ("víz", "1 l"), ("só", "")))
+        self.assertEqual((made["unit"], made["amount"], made["place"], made["icon"], made["rough"]), ("portion", 1, "home", "plate", True))
+        self.assertAlmostEqual(made["values"]["kcal"], 650, delta=60)
+        self.assertGreater(counted(recipe("Lecsó", 4, ("zöldpaprika", "1 kg"), ("paradicsom", "500 g"), ("olaj", "2 ek")))["plants"], 90)
+        self.assertEqual(counted(recipe("Bableves", 2, ("burgonya", "300 g")))["icon"], "soup")
+
+    def test_an_unknown_part_needs_the_finder(self):
+        self.assertIsNone(counted(recipe("Titok", 2, ("kelbimbó", "500 g"), ("sajt", "200 g"))))
+        self.assertIsNone(counted(recipe("Só", 1, ("só", ""))))
+
+
 class FoodRouteTests(Base):
-    extra = {"FAMILY_PROFILES": True, "GROCERY_PRICE_FETCH": fake_fetch, "GROCERY_PRICE_PAUSE": 0, "FOOD_FINDER": fake_finder}
+    extra = {"FAMILY_PROFILES": True, "GROCERY_PRICE_FETCH": fake_fetch, "GROCERY_PRICE_PAUSE": 0, "FOOD_FINDER": fake_finder, "FOOD_BASICS": False}
     selected = test_wordle.DailyWordTests.selected
     put = PriceRouteTests.put
 
@@ -131,6 +179,26 @@ class FoodRouteTests(Base):
         self.assertEqual([row["food"]["name"] for row in self.day(client)], ["Sauce"])
         self.assertEqual(self.send(client, token, "PUT", f"/foods/{sauce}", food("Strips")).status_code, 409)
         self.assertEqual(self.send(client, token, "PUT", f"/foods/{sauce}", food("Garlic sauce")).status_code, 200)
+
+    def test_a_recipe_becomes_a_food_once(self):
+        client, token = self.selected("sample-a")
+        def book(title, *ingredients, id=None):
+            sent = {**recipe(title, 2, *ingredients), "source": "", "picture": ""}
+            return self.go(client, "PUT" if id else "POST", "/api/recipes" + (f"/{id}" if id else ""), json=sent, headers={"X-CSRFToken": token}).get_json()
+        id = book("Rizs", ("rizs", "200 g"))["id"]
+        first = self.send(client, token, "POST", f"/recipes/{id}", {}).get_json()["food"]
+        self.assertEqual((first["name"], first["recipe"]), ("Rizs", id))
+        self.assertEqual(self.send(client, token, "POST", f"/recipes/{id}", {}).get_json()["food"], first)
+        book("Rizs", ("rizs", "400 g"), id=id)
+        again = self.send(client, token, "POST", f"/recipes/{id}", {}).get_json()["food"]
+        self.assertEqual(again["id"], first["id"])
+        self.assertAlmostEqual(again["values"]["kcal"], first["values"]["kcal"] * 2, delta=1)
+        corrected = {key: value for key, value in again.items() if key not in ("id", "recipe", "stamp", "picture", "score")}
+        self.assertEqual(self.send(client, token, "PUT", f"/foods/{first['id']}", {**corrected, "values": {**corrected["values"], "kcal": 700}}).status_code, 200)
+        self.assertEqual(self.send(client, token, "POST", f"/recipes/{id}", {}).get_json()["food"]["values"]["kcal"], 700)  # a correction stays
+        odd = book("Titok strips", ("kelbimbó", "500 g"))["id"]
+        self.assertEqual(self.send(client, token, "POST", f"/recipes/{odd}", {}).get_json()["food"]["values"]["kcal"], 285)
+        self.assertEqual(self.send(client, token, "POST", f"/recipes/{'f' * 32}", {}).status_code, 404)
 
     def test_each_meal_knows_what_is_usual(self):
         client, token = self.selected("sample-a")

@@ -18,8 +18,10 @@ from .groceries_aisles import fold
 
 MEALS = ("breakfast", "lunch", "snack", "dinner", "extras")
 PLACES = ("home", "fastfood", "restaurant", "cinema", "bakery", "drinks", "sweets", "shop", "supplements")
+UNITS = ("piece", "portion", "bowl", "slice", "cup", "glass", "can", "bottle", "scoop", "spoon", "g", "ml", "dl", "l")
 MAIN = ("kcal", "protein", "carbs", "fat")
 VALUES = {"kcal": 6000, "protein": 500, "carbs": 900, "fat": 600, "sugar": 900, "saturated": 400, "fibre": 200, "salt": 100}
+KEPT = ("recipe", "stamp", "picture")  # which recipe a food was made from, and when that was last changed
 MAX_FOODS, MAX_DAY, MAX_ENTRIES = 3000, 60, 40000
 USUAL_DAYS, USUAL = 120, 12
 
@@ -38,9 +40,11 @@ def clean_food(data):
     if not isinstance(data, dict):
         return None
     food = {"name": words(data.get("name"), 80), "place": data.get("place"), "brand": words(data.get("brand", ""), 40, False),
-            "icon": words(data.get("icon", ""), 30, False), "unit": words(data.get("unit"), 20), "amount": data.get("amount")}
+            "icon": words(data.get("icon", ""), 30, False), "unit": data.get("unit"), "amount": data.get("amount")}
+    if data.get("hu") is not None:  # what a built-in food is called in Hungarian
+        food["hu"] = words(data["hu"], 80)
     values, grams, cost = data.get("values"), data.get("grams"), data.get("cost")
-    if None in food.values() or food["place"] not in PLACES or not re.fullmatch(r"[a-z-]*", food["icon"]) or not number(food["amount"], .01, 10000):
+    if None in food.values() or food["place"] not in PLACES or food["unit"] not in UNITS or not re.fullmatch(r"[a-z-]*", food["icon"]) or not number(food["amount"], .01, 10000):
         return None
     if not isinstance(values, dict) or set(values) - set(VALUES) or any(key not in values for key in MAIN):
         return None
@@ -57,7 +61,7 @@ def clean_food(data):
 
 
 def key_of(food):
-    return "|".join((food["place"], fold(food["brand"]), fold(food["name"]), fold(food["unit"])))
+    return "|".join((food["place"], fold(food["brand"]), fold(food["name"]), food["unit"]))
 
 
 def eaten(food, amount):
@@ -72,6 +76,7 @@ class FoodStore:
             db.execute("CREATE TABLE IF NOT EXISTS foods (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, data TEXT NOT NULL, updated INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS diary (owner TEXT NOT NULL, id TEXT NOT NULL, day TEXT NOT NULL, meal TEXT NOT NULL, food TEXT NOT NULL, amount REAL NOT NULL, "
                        "planned INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (owner, id))")
+            db.execute("CREATE TABLE IF NOT EXISTS begun (name TEXT PRIMARY KEY)")
             db.execute("CREATE INDEX IF NOT EXISTS diary_day ON diary (owner, day)")
 
     @contextmanager
@@ -84,6 +89,13 @@ class FoodStore:
             db.close()
 
     # ---- the family's foods ----
+
+    def begin(self, foods):
+        """Puts the built-in foods in, each once: one that somebody deleted or changed stays that way."""
+        with self.lock, self.connect() as db:
+            for food in foods:
+                if db.execute("INSERT OR IGNORE INTO begun VALUES (?)", (key_of(food),)).rowcount:
+                    db.execute("INSERT OR IGNORE INTO foods VALUES (?, ?, ?, ?)", (uuid.uuid4().hex, key_of(food), json.dumps(food), int(time.time() * 1000)))
 
     def foods(self):
         with self.lock, self.connect() as db:
@@ -104,9 +116,15 @@ class FoodStore:
                 saved.append({"id": id, **food})
         return saved
 
+    def of_recipe(self, id):
+        """The food made from a recipe, or None."""
+        return next((food for food in self.foods() if food.get("recipe") == id), None)
+
     def change_food(self, id, food):
         """False when it is gone, None when another food has this name at this place."""
         with self.lock, self.connect() as db:
+            row = db.execute("SELECT data FROM foods WHERE id = ?", (id,)).fetchone()
+            food = {**{key: value for key, value in json.loads(row[0]).items() if key in KEPT}, **food} if row else food
             if db.execute("SELECT 1 FROM foods WHERE key = ? AND id <> ?", (key_of(food), id)).fetchone():
                 return None
             return db.execute("UPDATE foods SET key = ?, data = ?, updated = ? WHERE id = ?", (key_of(food), json.dumps(food), int(time.time() * 1000), id)).rowcount > 0

@@ -6,7 +6,9 @@ import re
 from flask import g, jsonify, request
 
 from .ai_service import shared
+from .food_basics import basics
 from .food_finder import MOST, FoodFinder
+from .food_recipes import asked, counted
 from .food_store import MEALS, FoodStore, clean_food, number
 from .state import state_path
 
@@ -16,6 +18,7 @@ ITEMS = 20
 
 def register(app, cfg, require_family, body, api_error):
     store = FoodStore(state_path(cfg, ".food.sqlite3"))
+    store.begin(basics() if cfg.get("FOOD_BASICS", True) else ())
     finder = FoodFinder(cfg.get("FOOD_FINDER") or shared(app, cfg).ask)
     app.extensions["food_store"] = store
 
@@ -115,6 +118,28 @@ def register(app, cfg, require_family, body, api_error):
         if found is None:
             raise api_error("The food could not be looked up now.", 503)
         return fresh(jsonify(foods=found[0], unread=found[1]))
+
+    @app.post("/api/food/recipes/<raw_id>")
+    def food_recipe(raw_id):
+        """A portion of a recipe as a food; the same one until the recipe changes."""
+        require_family()
+        id = known(raw_id)
+        recipe = next((recipe for recipe in app.extensions["recipe_book"][0].recipes() if recipe["id"] == id), None)
+        if recipe is None:
+            raise api_error("This recipe was deleted.", 404)
+        food = store.of_recipe(id)
+        if food and food["stamp"] == recipe["updated"]:
+            return fresh(jsonify(food=food))
+        made = counted(recipe) or asked(recipe, finder, g.user)
+        if made is None:
+            raise api_error("The food could not be looked up now.", 503)
+        made |= {"recipe": id, "stamp": recipe["updated"], "picture": recipe.get("picture") or ""}
+        if food and store.change_food(food["id"], made):
+            return fresh(jsonify(food={"id": food["id"], **made}))
+        saved = store.save_foods([made])
+        if saved is None:
+            raise api_error("There is no room for more foods.", 409)
+        return fresh(jsonify(food=saved[0]))
 
     @app.post("/api/food/entries")
     def food_add():
