@@ -178,6 +178,15 @@ public partial class FoodView
         StateHasChanged();
     }
 
+    // A combined food goes in at once, with whatever else is picked. When that fails it stays in the basket for another try.
+    public Task AddSet(Food food, double[] amounts)
+    {
+        var pick = new Pick(food.With(amounts), 1, amounts);
+        if (Picked.FindIndex(other => other.Food.Id == food.Id) is >= 0 and var place) Picked[place] = pick;
+        else Picked.Add(pick);
+        return AddPicked();
+    }
+
     // Saves the new foods for the family, then writes everything into the meal. An entry that is sent twice counts once.
     public async Task AddPicked()
     {
@@ -196,7 +205,7 @@ public partial class FoodView
             }
             sendIds ??= Picked.Select(_ => Guid.NewGuid().ToString("N")).ToArray();
             if (sendIds.Length != Picked.Count) sendIds = Picked.Select(_ => Guid.NewGuid().ToString("N")).ToArray();
-            var items = Picked.Select((pick, index) => new { id = sendIds[index], food = pick.Food.Id, amount = pick.Amount }).ToArray();
+            var items = Picked.Select((pick, index) => new { id = sendIds[index], food = pick.Food.Id, amount = pick.Amount, parts = pick.Parts }).ToArray();
             var (day, meal, planned) = (Day, Meal, Day > Today);
             if (await Send<EntriesResponse>(HttpMethod.Post, "/entries", new { day = $"{day:yyyy-MM-dd}", meal, items, planned }, failure,
                     gone: "One of these foods was deleted. Remove it and try again.", full: "This day is full.") is not { } answer) return;
@@ -215,7 +224,7 @@ public partial class FoodView
     private static object Sent(Food food) => new
     {
         name = food.Name, place = food.Place, brand = food.Brand, icon = food.Icon, unit = food.Unit, amount = food.Amount, values = food.Values, grams = food.Grams, cost = food.Cost,
-        plants = food.Plants, about = food.About, rough = food.Rough, drink = food.Drink, sweetened = food.Sweetened, hu = food.Hu
+        plants = food.Plants, about = food.About, rough = food.Rough, drink = food.Drink, sweetened = food.Sweetened, hu = food.Hu, parts = food.Parts?.Select(part => part.Amount)
     };
 
     private void Keep(Food food) => Foods = [.. (Foods ?? []).Where(other => other.Id != food.Id), food];
@@ -231,11 +240,11 @@ public partial class FoodView
 
     // ---- entries and foods ----
 
-    public async Task<bool> ChangeEntry(Eaten entry, double amount, string meal, bool planned, bool fresh = false)
+    public async Task<bool> ChangeEntry(Eaten entry, double amount, string meal, bool planned, bool fresh = false, double[]? parts = null)
     {
-        if (await Send<GroceryModels.OkResponse>(HttpMethod.Put, $"/entries/{entry.Id}", new { amount, meal, planned, fresh }, "The change could not be saved. Try again.",
+        if (await Send<GroceryModels.OkResponse>(HttpMethod.Put, $"/entries/{entry.Id}", new { amount, meal, planned, fresh, parts }, "The change could not be saved. Try again.",
                 gone: "This was already removed on another device.") is null) return false;
-        var food = fresh ? Foods?.FirstOrDefault(food => food.Id == entry.Food.Id) ?? entry.Food : entry.Food;
+        var food = fresh ? Foods?.FirstOrDefault(food => food.Id == entry.Food.Id) ?? entry.Food : parts is null ? entry.Food : entry.Food.With(parts);
         days[Day] = (Entries ?? []).Select(other => other.Id == entry.Id ? entry with { Amount = amount, Meal = meal, Planned = planned, Food = food } : other).ToArray();
         StateHasChanged();
         return true;
@@ -247,6 +256,34 @@ public partial class FoodView
         days[Day] = (Entries ?? []).Where(other => other.Id != entry.Id).ToArray();
         StateHasChanged();
         return true;
+    }
+
+    // Makes one food of several. Returns what went wrong, for the sheet it was asked from.
+    public async Task<string?> Combine(string id, string name, string[] entries)
+    {
+        if (await Send<CombinedResponse>(HttpMethod.Post, "/combine", new { id, name, entries }, "The foods could not be combined. Try again.",
+                gone: "These foods were changed on another device.", full: "Another food already has this name.") is not { } answer) return Problem();
+        days[Day] = answer.Entries;
+        Keep(answer.Food);
+        StateHasChanged();
+        _ = LoadFoods();
+        return null;
+    }
+
+    public async Task<bool> Split(Eaten entry)
+    {
+        if (await Send<EntriesResponse>(HttpMethod.Post, $"/entries/{entry.Id}/split", new { }, "The foods could not be separated. Try again.", gone: "This was already removed on another device.") is not { } answer) return false;
+        days[Day] = answer.Entries;
+        StateHasChanged();
+        return true;
+    }
+
+    // The last failure, shown in a sheet instead of on the page below it.
+    private string Problem()
+    {
+        var problem = error ?? L["The foods could not be combined. Try again."].Value;
+        error = null;
+        return problem;
     }
 
     // Food pages: a new one goes straight into the meal's picks, a changed one replaces itself everywhere it is picked.

@@ -1,7 +1,7 @@
 @using static FamilyHub.App.Components.FoodModels
 @* A food to pick: every tap adds the usual amount once more, the corner button takes one off again. *@
 <li class="food-pick" data-picked="@(Count > 0 ? "" : null)">
-    <button id="food-pick-@Food.Id" type="button" class="food-tile" @onclick="() => Host.PickFood(Food)">
+    <button id="food-pick-@Food.Id" type="button" class="food-tile" @onclick="Press">
         <FoodPhoto Food="Food" /><span class="food-name">@Food.Label</span>
         <small>@Kcal(L, Food.Values.Kcal)@(Food.Cost is > 0 and var cost ? $", {GroceryPriceModels.Forints(cost)}" : "")</small>
         @if (Count > 0) { <span class="food-count">@(Measured(Food.Unit) ? AmountOf(L, Food.Unit, Count * Food.Amount) : Number(Count * Food.Amount))</span> }
@@ -14,6 +14,13 @@
     [Parameter, EditorRequired] public Food Food { get; set; } = default!;
 
     private double Count => Host.CountOf(Food);
+
+    // A combined food opens with its amounts first.
+    private async Task Press()
+    {
+        if (Food.Parts is null) Host.PickFood(Food);
+        else await Host.OpenSet(Food, $"food-pick-{Food.Id}");
+    }
 
     private async Task Fewer()
     {

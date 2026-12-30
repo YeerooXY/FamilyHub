@@ -1,0 +1,71 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.FoodModels
+@* Some of a meal's foods become one, to be added again with one press (30 Dec 2026). *@
+<dialog id="food-combine" class="popup-panel animated-dialog gro-sheet food-sheet" aria-labelledby="food-combine-title" data-return-focus="@($"food-combine-{meal}")">
+    @if (foods.Length > 0)
+    {
+        <div class="dialog-heading">
+            <h2 id="food-combine-title">@L["Combine into one"]</h2>
+            <button type="button" id="food-combine-close" aria-label="@L["Close {0}", L["Combine into one"].Value].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <form class="food-sheet-body" @onsubmit="Save" @onsubmit:preventDefault>
+            <div class="food-field"><label for="food-combine-name">@L["Name"]</label><input id="food-combine-name" @bind="name" @bind:event="oninput" maxlength="80" autocomplete="off" enterkeyhint="done" aria-invalid="@(problem is not null && name.Trim().Length == 0 ? "true" : null)" /></div>
+            <ul class="food-row" aria-label="@L["Foods"].Value">
+                @foreach (var entry in foods)
+                {
+                    <li @key="entry.Id"><button id="food-combine-@entry.Id" type="button" class="food-tile food-tick" aria-pressed="@(chosen.Contains(entry.Id) ? "true" : "false")" @onclick="() => Toggle(entry.Id)">
+                        <FoodPhoto Food="entry.Food" /><span class="food-name">@entry.Food.Label</span><small>@AmountOf(L, entry.Food.Unit, entry.Amount)</small>
+                        <span class="food-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
+                    </button></li>
+                }
+            </ul>
+            <p class="gro-problem" role="alert">@problem</p>
+            <div class="food-set-end"><button id="food-combine-save" type="submit" class="gro-primary gro-wide" aria-disabled="@(working ? "true" : null)">@if (working) { <span class="fh-spinner" aria-hidden="true"></span> }@(chosen.Count > 1 ? L["Combine {0} foods", chosen.Count] : L["Combine"])</button></div>
+        </form>
+    }
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private Eaten[] foods = [];
+    private HashSet<string> chosen = [];
+    private string meal = "", name = "", id = "";
+    private string? problem;
+    private bool working;
+
+    public async Task Open(string from, Eaten[] entries)
+    {
+        (meal, foods, name, problem, id) = (from, entries, "", null, Guid.NewGuid().ToString("N"));
+        chosen = [.. entries.Select(entry => entry.Id)];
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "food-combine", "food-combine-close", $"food-combine-{meal}");
+    }
+
+    private void Toggle(string entry)
+    {
+        if (!chosen.Remove(entry)) chosen.Add(entry);
+        problem = null;
+    }
+
+    private async Task Save()
+    {
+        if (working) return;
+        if (chosen.Count < 2) { problem = L["Choose at least two foods."].Value; return; }
+        if (foods.Where(entry => chosen.Contains(entry.Id)).Sum(entry => entry.Food.Parts?.Count(part => part.Amount > 0) ?? 1) > 12) { problem = L["Choose at most 12 foods."].Value; return; }
+        if (name.Trim().Length == 0)
+        {
+            problem = L["Give the food a name."].Value;
+            await Host.Focus("food-combine-name");
+            return;
+        }
+        (working, problem) = (true, null);
+        problem = await Host.Combine(id, name.Trim(), [.. foods.Where(entry => chosen.Contains(entry.Id)).Select(entry => entry.Id)]);
+        working = false;
+        if (problem is not null) return;
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "food-combine", $"food-entry-{id}");
+        Host.Announce(L["{0} is one food now", name.Trim()].Value);
+    }
+}

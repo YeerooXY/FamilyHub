@@ -1,0 +1,7 @@
+@using static FamilyHub.App.Components.FoodModels
+@* What a combined food comes to with the amounts chosen. *@
+<div class="food-set-sum"><div aria-live="polite"><b>@KcalOf(L, Food, 1)</b><span>@Macros(L, Food.Values)</span>@if (Food.Cost is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div><FoodLetter Letter="@Food.Score" /></div>
+
+@code {
+    [Parameter, EditorRequired] public Food Food { get; set; } = default!;
+}

@@ -1,6 +1,10 @@
 @using static FamilyHub.App.Components.FoodModels
-@* A food's picture on white; a dish from the family's recipes shows the recipe's own. *@
-@if (Food?.Picture is { Length: > 0 } digest)
+@* A food's picture on white; a dish from the family's recipes shows the recipe's own, a combined food those of its parts. *@
+@if (Food?.Parts is { Length: > 1 } parts)
+{
+    <span class="food-photo food-collage" aria-hidden="true">@foreach (var part in parts.Take(4)) { <FoodPhoto Food="part.Food" /> }</span>
+}
+else if (Food?.Picture is { Length: > 0 } digest)
 {
     <GroceryPicture Class="food-photo" Small="true" Digest="@digest" Title="@Food.Label" />
 }

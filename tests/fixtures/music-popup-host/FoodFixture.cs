@@ -71,6 +71,22 @@ public static class FoodFixture
     static JsonObject Entry(string day, string meal, string id, JsonObject food, double amount, bool planned) => new()
     { ["day"] = day, ["id"] = id, ["meal"] = meal, ["food"] = food.DeepClone(), ["amount"] = amount, ["planned"] = planned, ["at"] = ++next };
 
+    // A combined food as music_web/food_sets.py makes it, or the same one with other amounts.
+    static JsonObject Set(string name, IEnumerable<(JsonNode Food, double Amount)> parts, string? id = null)
+    {
+        var all = parts.ToArray();
+        var eaten = all.Where(part => part.Amount > 0).ToArray();
+        double Sum(string value) => Math.Round(eaten.Sum(part => (double)part.Food["values"]![value]! * part.Amount / (double)part.Food["amount"]!), 1);
+        var set = Food(name, name, "home", (string)eaten[0].Food["icon"]!, "portion", 1, Sum("kcal"), Sum("protein"), Sum("carbs"), Sum("fat"), "C");
+        set.Remove("hu");
+        if (id is not null) set["id"] = id;
+        set["parts"] = new JsonArray([.. all.Select(part => new JsonObject { ["food"] = part.Food.DeepClone(), ["amount"] = part.Amount })]);
+        return set;
+    }
+
+    static JsonObject With(JsonNode set, JsonNode amounts, string? name = null) =>
+        Set(name ?? (string)set["name"]!, set["parts"]!.AsArray().Zip(amounts.AsArray(), (part, amount) => (part!["food"]!, (double)amount!)), (string)set["id"]!);
+
     static JsonNode[] Of(string day) => Diary.Where(entry => (string)entry["day"]! == day).Select(entry => entry.DeepClone()).ToArray();
 
     public static object Written() { lock (Gate) return Diary.Skip(0).Select(entry => new { day = (string)entry["day"]!, meal = (string)entry["meal"]!, name = (string)entry["food"]!["name"]!, amount = (double)entry["amount"]!, planned = (bool)entry["planned"]! }).ToArray(); }
@@ -129,22 +145,46 @@ public static class FoodFixture
                         foods = text.Contains("KFC") ? new[] { New("Zinger", "fastfood", "burger", "piece", 1, 999, 1, 1, 1, "D", "KFC", 1), New("Strips", "fastfood", "strips", "piece", 3, 999, 1, 1, 1, "D", "KFC", 1), New("Garlic sauce", "fastfood", "sauce", "piece", 1, 110, .5, 3, 11, "D", "KFC", 290) }
                             : new[] { New("Butter popcorn, large", "cinema", "popcorn", "l", 4.8, 850, 15, 85, 50, "D", "Cinema City", 3290), New("Sprite Zero", "drinks", "lemon-soda", "l", 1, 10, 0, 0, 0, "B", "Sprite", 650), New("Grandma's soup", "home", "soup", "bowl", 1, 220, 6, 28, 8, "A", "", null, true) }
                     });
+                case "combine":
+                    var wanted = body!["entries"]!.AsArray().Select(one => (string)one!).ToArray();
+                    var chosen = Diary.Where(one => wanted.Contains((string)one["id"]!)).ToArray();
+                    if (Foods.Any(one => (string)one["name"]! == (string)body["name"]!)) return Json(new { error = "name" }, HttpStatusCode.Conflict);
+                    var set = Set((string)body["name"]!, chosen.Select(one => (one["food"]!, (double)one["amount"]!)));
+                    Foods.Add(set);
+                    var first = Diary.IndexOf(chosen[0]);
+                    var whole = Entry((string)chosen[0]["day"]!, (string)chosen[0]["meal"]!, (string)body["id"]!, set, 1, (bool)chosen[0]["planned"]!);
+                    Diary.Insert(first, whole);
+                    Diary.RemoveAll(one => chosen.Contains(one));
+                    return Json(new { food = set, entries = Of((string)whole["day"]!) }, HttpStatusCode.Created);
+                case "entries" when id == "split":
+                    var joined = Diary.First(one => (string)one["id"]! == path.Split('/')[2]);
+                    var at = Diary.IndexOf(joined);
+                    Diary.InsertRange(at, joined["food"]!["parts"]!.AsArray().Where(part => (double)part!["amount"]! > 0).Select(part => Entry((string)joined["day"]!, (string)joined["meal"]!, Id(), part!["food"]!.AsObject(), (double)part["amount"]!, (bool)joined["planned"]!)));
+                    Diary.Remove(joined);
+                    return Json(new { entries = Of((string)joined["day"]!) });
                 case "recipes":
                     return Json(new { food = Saved(new JsonObject { ["name"] = "Lecsó", ["place"] = "home", ["brand"] = "", ["icon"] = "plate", ["unit"] = "portion", ["amount"] = 1, ["values"] = new JsonObject { ["kcal"] = 260, ["protein"] = 6, ["carbs"] = 20, ["fat"] = 16 },
                         ["grams"] = 400, ["cost"] = null, ["plants"] = 90, ["about"] = true, ["rough"] = true, ["drink"] = false, ["sweetened"] = false, ["score"] = "A", ["recipe"] = id, ["picture"] = "" }) });
                 case "foods" when request.Method == HttpMethod.Get: return Json(new { foods = Foods, usual = Usual });
                 case "foods" when request.Method == HttpMethod.Post: return Json(new { foods = body!["foods"]!.AsArray().Select(sent => Saved(sent!.AsObject())).ToArray() }, HttpStatusCode.Created);
                 case "foods" when food is null: return Json(new { error = "gone" }, HttpStatusCode.NotFound);
+                case "foods" when request.Method == HttpMethod.Put && food["parts"] is not null:
+                    Foods[Foods.IndexOf(food)] = With(food, body!["parts"]!, (string)body["name"]!);
+                    return Json(new { food = Foods.First(one => (string)one["id"]! == id) });
                 case "foods" when request.Method == HttpMethod.Put: return Json(new { food = Saved(body!, id) });
                 case "foods": Foods.Remove(food); return Json(new { ok = true });
                 case "entries" when request.Method == HttpMethod.Post:
                     foreach (var item in body!["items"]!.AsArray().Where(item => Diary.All(entry => (string)entry["id"]! != (string)item!["id"]!)))
-                        Diary.Add(Entry((string)body["day"]!, (string)body["meal"]!, (string)item!["id"]!, Foods.First(food => (string)food["id"]! == (string)item["food"]!), (double)item["amount"]!, (bool)body["planned"]!));
+                    {
+                        var added = Foods.First(food => (string)food["id"]! == (string)item!["food"]!);
+                        Diary.Add(Entry((string)body["day"]!, (string)body["meal"]!, (string)item!["id"]!, item["parts"] is { } amounts ? With(added, amounts) : added, (double)item["amount"]!, (bool)body["planned"]!));
+                    }
                     return Json(new { entries = Of((string)body["day"]!) }, HttpStatusCode.Created);
                 case "entries" when entry is null: return Json(new { error = "gone" }, HttpStatusCode.NotFound);
                 case "entries" when request.Method == HttpMethod.Delete: Diary.Remove(entry); return Json(new { ok = true });
                 case "entries":
                     foreach (var key in new[] { "amount", "meal", "planned" }) entry[key] = body![key]!.DeepClone();
+                    if (body!["parts"] is { } changed) entry["food"] = With(entry["food"]!, changed);
                     if ((bool?)body!["fresh"] == true) entry["food"] = Foods.First(food => (string)food["id"]! == (string)entry["food"]!["id"]!).DeepClone();
                     return Json(new { ok = true });
             }

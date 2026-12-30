@@ -5,11 +5,12 @@ import re
 
 from flask import g, jsonify, request
 
+from . import food_sets
 from .ai_service import shared
 from .food_basics import basics
 from .food_finder import MOST, FoodFinder
 from .food_recipes import asked, counted
-from .food_store import MEALS, FoodStore, clean_food, number
+from .food_store import MEALS, FoodStore, clean_food, number, words
 from .state import state_path
 
 ID = re.compile(r"[a-f0-9]{32}")
@@ -47,6 +48,12 @@ def register(app, cfg, require_family, body, api_error):
 
     def amount_in(raw):
         if not number(raw, .01, 10000):
+            raise api_error("Invalid amount.")
+        return raw
+
+    def parts_in(raw):
+        """How much of each part of a combined food; 0 leaves one out."""
+        if raw is not None and (not isinstance(raw, list) or not 1 <= len(raw) <= food_sets.MOST or not all(number(amount, 0, 10000) for amount in raw) or not any(raw)):
             raise api_error("Invalid amount.")
         return raw
 
@@ -93,13 +100,14 @@ def register(app, cfg, require_family, body, api_error):
     @app.put("/api/food/foods/<raw_id>")
     def food_change(raw_id):
         require_family()
-        id, food = known(raw_id), sent_food(body(limit=8192))
-        changed = store.change_food(id, food)
+        data = body(limit=8192)
+        id, food, parts = known(raw_id), sent_food(data), parts_in(data.get("parts"))
+        changed = store.change_food(id, food, parts)
         if changed is None:
             raise api_error("Another food already has this name.", 409)
         if not changed:
             raise api_error("This food was deleted.", 404)
-        return fresh(jsonify(food={"id": id, **food}))
+        return fresh(jsonify(food=changed))
 
     @app.delete("/api/food/foods/<raw_id>")
     def food_delete(raw_id):
@@ -134,8 +142,8 @@ def register(app, cfg, require_family, body, api_error):
         if made is None:
             raise api_error("The food could not be looked up now.", 503)
         made |= {"recipe": id, "stamp": recipe["updated"], "picture": recipe.get("picture") or ""}
-        if food and store.change_food(food["id"], made):
-            return fresh(jsonify(food={"id": food["id"], **made}))
+        if food and (changed := store.change_food(food["id"], made)):
+            return fresh(jsonify(food=changed))
         saved = store.save_foods([made])
         if saved is None:
             raise api_error("There is no room for more foods.", 409)
@@ -149,7 +157,9 @@ def register(app, cfg, require_family, body, api_error):
         if not isinstance(items, list) or not 1 <= len(items) <= ITEMS or not all(isinstance(item, dict) for item in items):
             raise api_error("Invalid foods.")
         day = day_in(data.get("day")).isoformat()
-        problem = store.add(g.user, day, meal_in(data.get("meal")), [(known(item.get("id")), known(item.get("food")), amount_in(item.get("amount"))) for item in items], planned)
+        problem = store.add(g.user, day, meal_in(data.get("meal")), [(known(item.get("id")), known(item.get("food")), amount_in(item.get("amount")), parts_in(item.get("parts"))) for item in items], planned)
+        if problem == "parts":
+            raise api_error("This food has other parts now. Open it again.", 409)
         if problem:
             raise api_error("This food was deleted.", 404) if problem == "food" else api_error("This day is full.", 409)
         return fresh(jsonify(entries=store.day(g.user, day))), 201
@@ -158,12 +168,15 @@ def register(app, cfg, require_family, body, api_error):
     def food_edit(raw_id):
         require_family()
         id, data = known(raw_id), body(limit=2048)
-        checks = {"amount": amount_in, "meal": meal_in, "planned": flag, "fresh": flag}
+        checks = {"amount": amount_in, "meal": meal_in, "planned": flag, "fresh": flag, "parts": parts_in}
         if not data or set(data) - set(checks):
             raise api_error("Invalid change.")
         changes = {name: checks[name](value) for name, value in data.items()}
         fresh_food = changes.pop("fresh", False)
-        if not store.change(g.user, id, fresh_food, **changes):
+        changed = store.change(g.user, id, fresh_food, **changes)
+        if changed is None:
+            raise api_error("Invalid amount.")
+        if not changed:
             raise api_error("This was already removed.", 404)
         return fresh(jsonify(ok=True))
 
@@ -173,5 +186,29 @@ def register(app, cfg, require_family, body, api_error):
         if not store.drop(g.user, known(raw_id)):
             raise api_error("This was already removed.", 404)
         return fresh(jsonify(ok=True))
+
+    @app.post("/api/food/combine")
+    def food_combine():
+        """Several foods of a meal become one that can be added again with one press."""
+        require_family()
+        data = body(limit=4096)
+        name, entries = words(data.get("name"), 80), data.get("entries")
+        if name is None:
+            raise api_error("Give the food a name.")
+        if not isinstance(entries, list) or not 2 <= len({known(entry) for entry in entries}) <= food_sets.MOST:
+            raise api_error("Choose 2 to 12 foods.")
+        done = store.combine(g.user, known(data.get("id")), name, list(dict.fromkeys(map(known, entries))))
+        if isinstance(done, str):
+            raise {"gone": api_error("These foods changed on another device.", 404), "parts": api_error("Choose 2 to 12 foods."),
+                   "name": api_error("Another food already has this name.", 409), "full": api_error("There is no room for more foods.", 507)}[done]
+        return fresh(jsonify(food=done[1], entries=store.day(g.user, done[0]))), 201
+
+    @app.post("/api/food/entries/<raw_id>/split")
+    def food_split(raw_id):
+        require_family()
+        day = store.split(g.user, known(raw_id))
+        if day is None:
+            raise api_error("This was already removed.", 404)
+        return fresh(jsonify(entries=store.day(g.user, day)))
 
     return store

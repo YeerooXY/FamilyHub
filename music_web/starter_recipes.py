@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 
 from .groceries_aisles import fold
+from .grocery_groups import _key
 
 HERE = Path(__file__).parent
 PICTURES = HERE / "starter_pictures"
@@ -36,9 +37,15 @@ def read(source):
 
 STARTERS = read((HERE / "starter_recipes.txt").read_text("utf-8"))
 OTHER = {}
+PAIRS = {}  # {a name in either language, folded, also in the singular: (English, Hungarian)}
 for _recipe in STARTERS:
     for _one, _two in zip(_recipe["ingredients"], _recipe["hu"]["ingredients"]):
         OTHER[fold(_one["name"])], OTHER[fold(_two["name"])] = fold(_two["name"]), fold(_one["name"])
+        for _name in (fold(_one["name"]), fold(_two["name"])):
+            PAIRS[_name] = (_one["name"], _two["name"])
+for _name, _pair in list(PAIRS.items()):
+    if len(_key(_name).split()) == len(_name.split()):  # "red onions" must not answer for "onion"
+        PAIRS.setdefault(_key(_name), _pair)
 
 
 def in_language(recipe, hungarian):

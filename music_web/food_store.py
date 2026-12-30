@@ -13,6 +13,7 @@ import threading
 import time
 import uuid
 
+from . import food_sets
 from .food_score import WORTH, score
 from .groceries_aisles import fold
 
@@ -107,12 +108,16 @@ class FoodStore:
         now, saved = int(time.time() * 1000), []
         with self.lock, self.connect() as db:
             for food in foods:
-                row = db.execute("SELECT id FROM foods WHERE key = ?", (key_of(food),)).fetchone()
+                row = db.execute("SELECT id, data FROM foods WHERE key = ?", (key_of(food),)).fetchone()
+                if row and json.loads(row[1]).get("parts"):  # a combined food of this name keeps its parts
+                    saved.append({"id": row[0], **json.loads(row[1])})
+                    continue
                 if not row and db.execute("SELECT COUNT(*) FROM foods").fetchone()[0] >= MAX_FOODS:
                     db.rollback()
                     return None
                 id = row[0] if row else uuid.uuid4().hex
                 db.execute("INSERT OR REPLACE INTO foods VALUES (?, ?, ?, ?)", (id, key_of(food), json.dumps(food), now))
+                food_sets.renew(db, id, food, now)
                 saved.append({"id": id, **food})
         return saved
 
@@ -120,14 +125,24 @@ class FoodStore:
         """The food made from a recipe, or None."""
         return next((food for food in self.foods() if food.get("recipe") == id), None)
 
-    def change_food(self, id, food):
-        """False when it is gone, None when another food has this name at this place."""
+    def change_food(self, id, food, amounts=None):
+        """The food as it is saved now, False when it is gone, None when another food has this name at this place.
+
+        A combined food takes the name and the place; its figures come from its parts, with other amounts when they are given."""
+        now = int(time.time() * 1000)
         with self.lock, self.connect() as db:
             row = db.execute("SELECT data FROM foods WHERE id = ?", (id,)).fetchone()
             food = {**{key: value for key, value in json.loads(row[0]).items() if key in KEPT}, **food} if row else food
+            whole = json.loads(row[0]) if row else {}
+            if whole.get("parts"):
+                named = {key: food[key] for key in ("name", "hu", "place", "brand") if key in food}
+                food = food_sets.changed({**{key: value for key, value in whole.items() if key != "hu"}, **named}, amounts or [part["amount"] for part in whole["parts"]]) or whole
             if db.execute("SELECT 1 FROM foods WHERE key = ? AND id <> ?", (key_of(food), id)).fetchone():
                 return None
-            return db.execute("UPDATE foods SET key = ?, data = ?, updated = ? WHERE id = ?", (key_of(food), json.dumps(food), int(time.time() * 1000), id)).rowcount > 0
+            if not db.execute("UPDATE foods SET key = ?, data = ?, updated = ? WHERE id = ?", (key_of(food), json.dumps(food), now, id)).rowcount:
+                return False
+            food_sets.renew(db, id, food, now)
+            return {"id": id, **food}
 
     def drop_food(self, id):
         with self.lock, self.connect() as db:
@@ -141,10 +156,12 @@ class FoodStore:
         return [{"id": id, "meal": meal, "food": {"id": food, **json.loads(data)}, "amount": amount, "planned": bool(planned), "at": at} for id, meal, food, amount, planned, data, at in rows]
 
     def add(self, owner, day, meal, items, planned):
-        """Writes [(entry id, food id, amount)] into a meal. An id sent twice counts once. Returns 'food' or 'full' when it cannot."""
+        """Writes [(entry id, food id, amount, amounts of its parts or None)] into a meal. An id sent twice counts once.
+
+        Returns 'food', 'parts' or 'full' when it cannot."""
         now = int(time.time() * 1000)
         with self.lock, self.connect() as db:
-            for place, (id, food, amount) in enumerate(items):
+            for place, (id, food, amount, parts) in enumerate(items):
                 if db.execute("SELECT 1 FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone():
                     continue
                 row = db.execute("SELECT data FROM foods WHERE id = ?", (food,)).fetchone()
@@ -152,16 +169,62 @@ class FoodStore:
                 if not row or (full[0] or 0) >= MAX_DAY or full[1] >= MAX_ENTRIES:
                     db.rollback()
                     return "full" if row else "food"
-                db.execute("INSERT INTO diary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (owner, id, day, meal, food, amount, planned, row[0], now + place))
+                data = json.dumps(food_sets.changed(json.loads(row[0]), parts)) if parts else row[0]
+                if data == "null":
+                    db.rollback()
+                    return "parts"
+                db.execute("INSERT INTO diary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (owner, id, day, meal, food, amount, planned, data, now + place))
         return None
 
-    def change(self, owner, id, fresh=False, **changes):
+    def combine(self, owner, id, name, entries):
+        """Makes one food of some of a meal's entries and puts it in their place. Returns (day, food), or 'gone', 'parts', 'name' or 'full'."""
+        now, marks = int(time.time() * 1000), ", ".join("?" * len(entries))
+        with self.lock, self.connect() as db:
+            if done := db.execute("SELECT day, food, data FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone():
+                return done[0], {"id": done[1], **json.loads(done[2])}  # sent twice
+            rows = db.execute(f"SELECT day, meal, planned, food, data, amount, at FROM diary WHERE owner = ? AND id IN ({marks}) ORDER BY at, rowid", (owner, *entries)).fetchall()
+            if len(rows) != len(entries) or len({row[:3] for row in rows}) != 1:
+                return "gone"
+            parts = food_sets.flat([({"id": row[3], **json.loads(row[4])}, row[5]) for row in rows])
+            if not 2 <= len(parts) <= food_sets.MOST:
+                return "parts"
+            food, whole = food_sets.made(name, parts), uuid.uuid4().hex
+            if db.execute("SELECT 1 FROM foods WHERE key = ?", (key_of(food),)).fetchone():
+                return "name"
+            if db.execute("SELECT COUNT(*) FROM foods").fetchone()[0] >= MAX_FOODS:
+                return "full"
+            db.execute("INSERT INTO foods VALUES (?, ?, ?, ?)", (whole, key_of(food), json.dumps(food), now))
+            db.execute(f"DELETE FROM diary WHERE owner = ? AND id IN ({marks})", (owner, *entries))
+            db.execute("INSERT INTO diary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (owner, id, *rows[0][:2], whole, 1, rows[0][2], json.dumps(food), rows[0][6]))
+            return rows[0][0], {"id": whole, **food}
+
+    def split(self, owner, id):
+        """Puts a combined entry's foods back into the meal one by one. Returns the day, or None when there is nothing to split."""
+        with self.lock, self.connect() as db:
+            row = db.execute("SELECT day, meal, planned, data, amount, at FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone()
+            parts = food_sets.flat([(json.loads(row[3]), row[4])]) if row and json.loads(row[3]).get("parts") else []
+            if not parts:
+                return None
+            db.execute("DELETE FROM diary WHERE owner = ? AND id = ?", (owner, id))
+            for part in parts:
+                food = {key: value for key, value in part["food"].items() if key != "id"}
+                db.execute("INSERT INTO diary VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (owner, uuid.uuid4().hex, *row[:2], part["food"].get("id", ""), part["amount"], row[2], json.dumps(food), row[5]))
+            return row[0]
+
+    def change(self, owner, id, fresh=False, parts=None, **changes):
         """Changes amount, meal or planned of an entry; the names come from the caller's code, never from a request.
 
-        fresh takes the food's figures as they are now: the person has just corrected them for this entry."""
+        fresh takes the food's figures as they are now: the person has just corrected them for this entry.
+        parts are the amounts in a combined food; None says that they do not fit it."""
         with self.lock, self.connect() as db:
             if fresh and (row := db.execute("SELECT foods.data FROM diary JOIN foods ON foods.id = food WHERE owner = ? AND diary.id = ?", (owner, id)).fetchone()):
                 changes["data"] = row[0]
+            if parts:
+                row = db.execute("SELECT data FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone()
+                food = food_sets.changed(json.loads(row[0]), parts) if row else None
+                if food is None:
+                    return None if row else False
+                changes["data"] = json.dumps(food)
             if not changes:
                 return db.execute("SELECT 1 FROM diary WHERE owner = ? AND id = ?", (owner, id)).fetchone() is not None
             fields = ", ".join(f"{name} = ?" for name in changes)

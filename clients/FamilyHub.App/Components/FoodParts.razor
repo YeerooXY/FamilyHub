@@ -1,0 +1,31 @@
+@using static FamilyHub.App.Components.FoodModels
+@* The foods inside a combined one (owner's choice C, 30 Dec 2026): - and + beside each, down to nothing when it was left out. *@
+<ul class="food-parts">
+    @for (var index = 0; index < Parts.Count; index++)
+    {
+        var place = index;
+        var (food, amount) = (Parts[place].Food, Amounts[place]);
+        <li @key="place" data-out="@(amount == 0 ? "" : null)">
+            <FoodPhoto Food="food" />
+            <div><b>@food.Label</b><span>@KcalOf(L, food, amount)</span></div>
+            <div class="food-part-steps" role="group" aria-label="@L["How much {0}", food.Label].Value">
+                <button id="@($"{Id}-{place}-less")" type="button" aria-label="@L["Less {0}", food.Label].Value" aria-disabled="@(amount == 0 ? "true" : null)" @onclick="() => Step(place, -1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+                <span aria-live="polite">@AmountOf(L, food.Unit, amount)</span>
+                <button id="@($"{Id}-{place}-more")" type="button" aria-label="@L["More {0}", food.Label].Value" @onclick="() => Step(place, 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Part> Parts { get; set; } = [];
+    [Parameter, EditorRequired] public double[] Amounts { get; set; } = [];
+    [Parameter, EditorRequired] public EventCallback<double[]> Changed { get; set; }
+
+    private Task Step(int place, int direction)
+    {
+        var next = FoodDiary.NextPart(Parts[place].Food.Unit, Amounts[place], direction);
+        return next == Amounts[place] ? Task.CompletedTask : Changed.InvokeAsync([.. Amounts.Select((amount, index) => index == place ? next : amount)]);
+    }
+}

@@ -5747,4 +5747,21 @@
   <data name="At home" xml:space="preserve"><value>Itthon van</value></data>
   <data name="{0} of them for lunch on {1}" xml:space="preserve"><value>ebből {0} ebédre ({1})</value></data>
   <data name="at least {0}" xml:space="preserve"><value>legalább {0}</value></data>
+  <data name="Combine" xml:space="preserve"><value>Összevonás</value></data>
+  <data name="Combine into one" xml:space="preserve"><value>Legyen egy étel</value></data>
+  <data name="Combine foods of this meal: {0}" xml:space="preserve"><value>Ételek összevonása: {0}</value></data>
+  <data name="Combine {0} foods" xml:space="preserve"><value>{0} étel összevonása</value></data>
+  <data name="Choose at least two foods." xml:space="preserve"><value>Válassz legalább két ételt.</value></data>
+  <data name="Give the food a name." xml:space="preserve"><value>Adj nevet az ételnek.</value></data>
+  <data name="{0} is one food now" xml:space="preserve"><value>{0}: mostantól egy étel</value></data>
+  <data name="Leave at least one food in it." xml:space="preserve"><value>Legalább egy étel maradjon benne.</value></data>
+  <data name="Name and usual amounts" xml:space="preserve"><value>Név és szokásos mennyiség</value></data>
+  <data name="Usual amounts" xml:space="preserve"><value>Szokásos mennyiség</value></data>
+  <data name="Separate the foods" xml:space="preserve"><value>Szétválasztás</value></data>
+  <data name="{0} is separate foods again" xml:space="preserve"><value>{0}: újra külön ételek</value></data>
+  <data name="The foods could not be combined. Try again." xml:space="preserve"><value>Az ételeket nem sikerült összevonni. Próbáld újra.</value></data>
+  <data name="These foods were changed on another device." xml:space="preserve"><value>Ezek az ételek egy másik eszközön megváltoztak.</value></data>
+  <data name="The foods could not be separated. Try again." xml:space="preserve"><value>Az ételeket nem sikerült szétválasztani. Próbáld újra.</value></data>
+  <data name="Foods" xml:space="preserve"><value>Ételek</value></data>
+  <data name="Choose at most 12 foods." xml:space="preserve"><value>Legfeljebb 12 ételt válassz.</value></data>
 </root>

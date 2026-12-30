@@ -128,6 +128,44 @@
 .food-facts span:not(.food-photo, .food-letter) { color:var(--fh-muted); font-size:var(--fh-text-sm); }
 .food-sheet svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
 
+/* A combined food: its parts on one tile, and - and + beside each of them. */
+.food-collage { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); align-content:center; padding:4%; }
+.food-photo.food-collage > .food-photo.food-photo { border-radius:0; box-shadow:none; opacity:1; scale:1; }
+.food-combine { position:relative; min-height:var(--fh-target); margin:calc(-1 * var(--fh-space-2)) 0; padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-md); background:none; color:var(--fh-accent); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
+.food-page .food-combine:hover { background:color-mix(in srgb, var(--fh-accent) 12%, transparent); }
+.food-parts { display:grid; gap:var(--fh-space-3); margin:0; padding:0; list-style:none; }
+.food-parts li { display:grid; grid-template-columns:48px minmax(0, 1fr) auto; align-items:center; gap:var(--fh-space-3); }
+.food-parts li > div:not(.food-part-steps) { display:grid; min-width:0; transition:opacity var(--fh-fast) var(--fh-ease); }
+.food-parts li > .food-photo { transition:opacity var(--fh-fast) var(--fh-ease); }
+.food-parts b { font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.25; overflow-wrap:break-word; hyphens:auto; }
+.food-parts li > div > span { color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
+.food-parts li[data-out] > :not(.food-part-steps) { opacity:.45; }
+.food-part-steps { display:grid; grid-template-columns:var(--fh-target) 84px var(--fh-target); align-items:center; text-align:center; }
+.food-parts .food-part-steps > span { color:var(--fh-ink); line-height:1.2; }
+@media (max-width: 380px) {
+    .food-part-steps { grid-template-columns:var(--fh-target) 72px var(--fh-target); }
+    .food-parts .food-part-steps > span { font-size:var(--fh-text-xs); }
+}
+.food-part-steps button { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised-2); color:var(--fh-ink); }
+.food-part-steps button[aria-disabled="true"] { opacity:.4; }
+.food-part-steps svg { width:var(--fh-icon-md); height:var(--fh-icon-md); }
+.food-check > .food-parts { grid-column:1 / -1; }
+.food-set-sum { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); }
+.food-set-sum > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--fh-space-3); color:var(--fh-muted); font-size:var(--fh-text-sm); font-variant-numeric:tabular-nums; }
+.food-set-sum b { color:var(--fh-ink); font-size:var(--fh-text-lg); }
+.food-sheet .food-set-tools + .gro-sheet-actions #food-remove { margin-left:calc(-1 * var(--fh-space-3)); }
+.food-set-end, .food-set-tools + .gro-sheet-actions { position:sticky; bottom:calc(-1 * var(--popup-gutter, 0px)); z-index:1; padding:var(--fh-space-2) 0 var(--popup-gutter, 0px); margin-bottom:calc(-1 * var(--popup-gutter, 0px)); background:var(--popup-surface, var(--fh-surface)); }
+.food-set-tools { display:flex; flex-wrap:wrap; margin-left:calc(-1 * var(--fh-space-3)); }
+.food-sheet-body > .gro-problem:empty { display:none; }
+.food-sheet .food-field input { box-sizing:border-box; width:100%; min-height:var(--fh-control-lg); margin:0; padding:0 var(--fh-space-3); border:1px solid transparent; border-radius:var(--fh-radius-md); background:var(--fh-raised-2); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-lead); }
+.gro-sheet form.food-sheet-body:not(#search-form) { max-width:none; width:100%; margin:0; }
+.food-tick small { color:var(--fh-muted); font-size:var(--fh-text-xs); }
+.gro-sheet .food-tick:is(:hover, :focus-visible) { background:none; }
+.food-mark { position:absolute; top:var(--fh-space-1); right:var(--fh-space-1); display:grid; place-items:center; width:24px; height:24px; border-radius:var(--fh-radius-sm); background:var(--fh-accent); color:var(--fh-on-accent); }
+.food-mark svg { width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
+.food-tick[aria-pressed="false"] .food-mark { display:none; }
+.food-tick[aria-pressed="false"] :is(.food-photo, .food-name, small) { opacity:.45; }
+
 /* A food's name and values. */
 .gro-page form.food-editor.gro-editor:not(#search-form) { grid-template:none; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:var(--fh-space-3); max-width:560px; }
 .food-field { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-2); }
@@ -186,6 +224,6 @@
 }
 @media (prefers-reduced-motion:reduce) {
     .food-check, .food-fewer { animation:none; }
-    .food-ring circle, .food-bar i::before, .food-nutrients i::before, .food-tile .food-photo { transition:none; }
+    .food-parts li > div, .food-parts li > .food-photo, .food-ring circle, .food-bar i::before, .food-nutrients i::before, .food-tile .food-photo { transition:none; }
     .food-tile:is(:focus-visible, :active) .food-photo, .food-calendar button[aria-pressed="true"] { scale:1; }
 }

@@ -4,15 +4,16 @@ What someone ticks as being at home is remembered by name for everyone: a few da
 rest. A dinner remembers how many portions of it are already on the list, so adding the week twice adds nothing twice."""
 from datetime import date, timedelta
 import json
+import math
 import re
 import time
 import uuid
 
 from .groceries_aisles import add_amounts, fold, format_amount, guess_aisle, parse_amount, scale_amount
-from .grocery_groups import guess_group, tap_water
+from .grocery_groups import _key, guess_group, tap_water
 from .grocery_prices import wanted
 from .recipe_lines import clip, read_line
-from .starter_recipes import OTHER, in_language
+from .starter_recipes import OTHER, PAIRS, UNITS, in_language
 
 MAX_RECIPES, MAX_INGREDIENTS, MAX_DISHES = 500, 60, 4
 NOTES, LINE, BODY = 8000, 300, 48 * 1024
@@ -22,6 +23,7 @@ AT_HOME, AT_HOME_FRESH = 60 * DAY, 3 * DAY
 DAYS = 7
 MEALS = ("breakfast", "lunch", "dinner", "snack")
 KEPT = ("source", "picture", "meals", "minutes", "starter")
+COLOURS = {"red", "piros", "yellow", "sarga"}
 STAPLES = {"salt", "so", "black pepper", "bors"}  # at home until someone says otherwise, like water
 
 
@@ -91,16 +93,34 @@ def joined(name, first, second):
     if " + " in amount:
         kind, grams = wanted(amount, guess_group(name))
         if kind == "weight":
-            return format_amount(round(grams, -1) or grams, "g")
+            liquid = any(parsed and parsed[1] == "ml" for parsed in map(parse_amount, amount.split(" + ")))  # 1.7 kg of milk and 3.6 l are litres
+            return format_amount(round(grams, -1) or grams, "ml" if liquid else "g")
     return amount
 
 
 def bought(name, amount):
-    """The amount as a shop sells it: 31 tablespoons of oil are 470 ml."""
+    """The amount as a shop sells it: 31 tablespoons of oil are 470 ml, and 64 slices of bread 2 kg."""
     parsed = parse_amount(amount)
+    if parsed and parsed[1] in ("slice", "slices", "szelet") and parsed[0] >= 12:
+        kind, grams = wanted(amount, guess_group(name))
+        return format_amount(math.ceil(grams / 100) * 100, "g") if kind == "weight" else amount
     if parsed and parsed[1] in ("tbsp", "ek") and parsed[0] >= 7 and any(word.endswith(("oil", "olaj")) for word in fold(name).split()):
         return format_amount(round(parsed[0] * 15, -1), "ml")
     return amount
+
+
+def spoken(entry, hungarian):
+    """An ingredient in the reader's language when it is a known one, so "milk" and "tej" of two recipes are one thing to buy."""
+    name, amount = entry["name"], entry["amount"]
+    pair = PAIRS.get(fold(name))
+    if not pair and not COLOURS & set(fold(name).split()):  # a red onion is another thing than an onion
+        pair = PAIRS.get(_key(re.sub(r"^(a |an |egy )?(pinch of|bit of|csipet|kevés|medium|közepes) ", "", name.lower())))
+    number, _, unit = amount.partition(" ")
+    for english, magyar in UNITS.items():
+        if unit == (english if hungarian else magyar):
+            amount = f"{number} {magyar if hungarian else english}"
+            break
+    return (pair[hungarian] if pair else name), amount
 
 
 class RecipeBook:
@@ -204,15 +224,22 @@ class RecipeBook:
 
     def _ingredients(self, db, first, only_new, hungarian=False, everything=False):
         """What the week needs from the shops, the same thing added up: [{name, amount}]. only_new leaves out what is on the list."""
+        return [{"name": row["name"], "amount": row["amount"]} for row in self._summed(db, first, only_new, hungarian, everything) if not row["home"]]
+
+    def _summed(self, db, first, only_new, hungarian, everything):
+        """Every ingredient of the week once: [{name, amount, days, home}]. Versions before 3.22 get the names as they are written."""
         at_home, rows = self._home(db), {}
         for dinner, recipe in self._planned(db, first, hungarian, everything):
             portions = dinner["portions"] - (dinner["added"] if only_new else 0)
             if portions <= 0:
                 continue
             for entry in recipe["ingredients"]:
-                if not at_home(entry["name"]):
-                    row = rows.setdefault(fold(entry["name"]), {"name": entry["name"], "amount": ""})
-                    row["amount"] = joined(entry["name"], row["amount"], scale_amount(entry["amount"], portions / recipe["portions"]))
+                name, amount = spoken(entry, hungarian) if everything else (entry["name"], entry["amount"])
+                row = rows.setdefault(fold(name), {"name": name, "amount": "", "days": [], "home": False})
+                row["home"] |= at_home(name) or at_home(entry["name"])
+                row["amount"] = joined(name, row["amount"], scale_amount(amount, portions / recipe["portions"]))
+                if dinner["day"] not in row["days"]:
+                    row["days"].append(dinner["day"])
         return [{**row, "amount": bought(row["name"], row["amount"])} for row in rows.values()]
 
     def week(self, first):

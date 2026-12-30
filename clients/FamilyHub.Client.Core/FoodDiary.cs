@@ -75,6 +75,14 @@ public static class FoodDiary
         return Math.Round(Math.Clamp(next, Least(unit), 10000), 2);
     }
 
+    /// <summary>The next amount of a food inside a combined one: half and whole pieces, and nothing at all when it was left out.</summary>
+    public static double NextPart(string unit, double amount, int direction)
+    {
+        if (unit is not ("g" or "ml" or "dl" or "l"))
+            return direction > 0 ? amount < 1 ? Math.Floor(amount * 2 + 0.001) / 2 + 0.5 : Math.Floor(amount + 0.001) + 1 : amount <= 1 ? Math.Max(0, Math.Ceiling(amount * 2 - 0.001) / 2 - 0.5) : Math.Ceiling(amount - 0.001) - 1;
+        return direction > 0 ? amount < Least(unit) ? Least(unit) : Next(unit, amount, 1) : amount <= Least(unit) ? 0 : Next(unit, amount, -1);
+    }
+
     public static double Least(string unit) => unit switch { "g" or "ml" => 5, "l" => 0.1, "dl" => 0.5, _ => 0.25 };
 
     /// <summary>The first cell of a month's calendar: a Monday.</summary>

@@ -15,10 +15,11 @@
             <FoodPhoto Food="pick.Food" />
             <div class="food-check-text"><b>@pick.Food.Label</b><span>@Macros(L, pick.Food.Of(pick.Amount))</span></div>
             <FoodLetter Letter="@pick.Food.Score" />
-            <FoodAmount Id="@($"food-check-{place}")" Food="pick.Food" Amount="pick.Amount" Changed="value => Host.Repick(place, pick with { Amount = value })" />
+            @if (pick.Food.Parts is { } parts) { <FoodParts Id="@($"food-check-{place}")" Parts="parts" Amounts="pick.Parts ?? [.. parts.Select(part => part.Amount)]" Changed="value => Host.Repick(place, pick with { Food = pick.Food.With(value), Parts = value })" /> }
+            else { <FoodAmount Id="@($"food-check-{place}")" Food="pick.Food" Amount="pick.Amount" Changed="value => Host.Repick(place, pick with { Amount = value })" /> }
             <div class="food-check-end"><b>@KcalOf(L, pick.Food, pick.Amount)</b>@if (pick.Food.CostOf(pick.Amount) is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div>
             <div class="food-check-actions">
-                <button id="food-correct-@place" type="button" class="gro-quiet" aria-label="@L["Correct {0}", pick.Food.Label].Value" @onclick='() => Host.OpenEditor(pick.Food, $"food-correct-{place}")'>@L["Correct"]</button>
+                @if (pick.Food.Parts is null) { <button id="food-correct-@place" type="button" class="gro-quiet" aria-label="@L["Correct {0}", pick.Food.Label].Value" @onclick='() => Host.OpenEditor(pick.Food, $"food-correct-{place}")'>@L["Correct"]</button> }
                 <button id="food-drop-@place" type="button" class="gro-quiet gro-danger" aria-label="@L["Remove {0}", pick.Food.Label].Value" @onclick="() => Drop(place)">@L["Remove"]</button>
             </div>
         </li>

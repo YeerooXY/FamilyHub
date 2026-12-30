@@ -9,8 +9,8 @@ import random
 import re
 
 from .food_recipes import counted
-from .groceries_aisles import fold, guess_aisle, scale_amount
-from .recipe_book import DAYS, MEALS, bought, joined, text
+from .groceries_aisles import fold, guess_aisle
+from .recipe_book import DAYS, MEALS, text
 
 GOALS = ("price", "variety", "protein")
 USUAL = {"meals": ["breakfast", "lunch", "dinner"], "people": 4, "goal": "variety", "again": True, "leave_out": []}
@@ -23,6 +23,12 @@ KINDS = {kind: words.split() for kind, words in {
     "mushrooms": "mushroom gomba csiperke", "eggs": "egg tojas",
     "milk": "milk tej cheese sajt trappista feta mozzarella parmesan butter vaj cream turo cottage yoghurt yogurt joghurt kefir",
     "nuts": "nut nuts peanut foldimogyoro mogyoro walnut dio dios almond mandula hazelnut cashew kesu"}.items()}
+
+
+# How the titles and the sweet ingredients of what nobody cooks for dinner begin, in both languages.
+MORNING = "porridge zabkasa muesli muzli granola smoothie turmix omelet omlett rantotta scrambled toast piritos".split()
+BAKED = "waffle gofri pancake palacsinta muffin cake torta cookie keksz brownie croissant".split()
+SWEET = ("vanil", "cocoa", "kakao", "chocolate", "csokolade", "csoki", "protein powder", "feherjepor", "jam", "lekvar", "powdered sugar", "porcukor")
 
 
 def clean_settings(data):
@@ -49,6 +55,21 @@ def left_out(recipe, words):
             if any(name == start or len(start) > 2 and name.startswith(start) for name in names):
                 return True
     return False
+
+
+def meals_of(dish):
+    """The meals a dish suits. A recipe of the family's own says none: waffles and cakes are for breakfast or a snack, the rest is cooked food."""
+    if dish.get("meals"):
+        return dish["meals"]
+    title = fold(dish["title"])
+    foods = [fold(entry["name"]) for entry in dish["ingredients"]]
+
+    def begins(text, starts):
+        return any(f" {text}".find(f" {start}") >= 0 for start in starts)
+    if begins(title, MORNING):
+        return ("breakfast", "snack")
+    savoury = any(guess_aisle(food) == "meat" or begins(food, ("onion", "voroshagyma", "hagyma", "garlic", "fokhagyma")) for food in foods)
+    return ("breakfast", "snack") if not savoury and (begins(title, BAKED) or any(begins(food, SWEET) for food in foods)) else ("lunch", "dinner")
 
 
 def ranks(values):
@@ -115,7 +136,7 @@ class MealPlan:
         return {"from": first, "days": DAYS, "meals": meals, "to_add": left, "settings": self.settings()}
 
     def fits(self, dish, meal, settings):
-        return meal in (dish.get("meals") or ("lunch", "dinner")) and bool(dish["ingredients"]) and not left_out(dish, settings["leave_out"])
+        return meal in meals_of(dish) and bool(dish["ingredients"]) and not left_out(dish, settings["leave_out"])
 
     def weigh(self, dishes, goal):
         """{id: how little it suits the goal, 0 to 2}. A dear dish is a little less likely whatever the goal is."""
@@ -192,14 +213,6 @@ class MealPlan:
 
     def needs(self, first, hungarian):
         """Everything the week needs, the same thing added up: [{id, name, amount, days, home, aisle}]."""
-        rows = {}
         with self.lock, self.connect() as db:
-            at_home, aisles = self.book._home(db), dict(db.execute("SELECT name, aisle FROM aisle_memory"))
-            for meal, recipe in self.book._planned(db, first, hungarian, True):
-                for entry in recipe["ingredients"]:
-                    key = fold(entry["name"])
-                    row = rows.setdefault(key, {"name": entry["name"], "amount": "", "days": [], "home": at_home(entry["name"]), "aisle": aisles.get(key) or guess_aisle(entry["name"])})
-                    row["amount"] = joined(entry["name"], row["amount"], scale_amount(entry["amount"], meal["portions"] / recipe["portions"]))
-                    if meal["day"] not in row["days"]:
-                        row["days"].append(meal["day"])
-        return [{"id": str(place), **row, "amount": bought(row["name"], row["amount"])} for place, row in enumerate(rows.values())]
+            rows, aisles = self.book._summed(db, first, False, hungarian, True), dict(db.execute("SELECT name, aisle FROM aisle_memory"))
+        return [{"id": str(place), **row, "aisle": aisles.get(fold(row["name"])) or guess_aisle(row["name"])} for place, row in enumerate(rows)]

@@ -12,12 +12,30 @@ public static class FoodModels
 
     // Values, Grams and Cost are those of Amount in the food's own unit: 1 piece, 4.8 l, 1 bowl. Id is null until the food is saved.
     public sealed record Food(string? Id, string Name, string Place, string Brand, string Icon, string Unit, double Amount, FoodValues Values, double? Grams, double? Cost, double Plants,
-        bool About, bool Rough, bool Drink, bool Sweetened, string? Score = null, string? Hu = null, string? Recipe = null, string? Picture = null)
+        bool About, bool Rough, bool Drink, bool Sweetened, string? Score = null, string? Hu = null, string? Recipe = null, string? Picture = null, Part[]? Parts = null)
     {
         public string Label => Hu is not null && Culture.TwoLetterISOLanguageName == "hu" ? Hu : Name;
         public FoodValues Of(double amount) => Values * (amount / Amount);
         public double? CostOf(double amount) => Cost * (amount / Amount);
+
+        // A combined food with other amounts of its parts. The server (music_web/food_sets.py) works it out the same way when it is saved.
+        public Food With(IReadOnlyList<double> amounts)
+        {
+            Part[] parts = [.. (Parts ?? []).Select((part, index) => part with { Amount = amounts[index] })];
+            var eaten = parts.Where(part => part.Amount > 0).ToArray();
+            double? Sum(Func<Part, double?> read) => eaten.Aggregate((double?)0, (sum, part) => sum + read(part));
+            var values = eaten.Aggregate(FoodValues.None, (sum, part) => sum + part.Food.Of(part.Amount));
+            return this with
+            {
+                Parts = parts, Amount = 1, Cost = Sum(part => part.Food.CostOf(part.Amount)), Grams = Sum(part => part.Food.Grams * part.Amount / part.Food.Amount), About = eaten.Any(part => part.Food.About),
+                Score = FoodDiary.Letter(eaten.Select(part => (part.Food.Score, part.Food.Of(part.Amount).Kcal))),
+                Values = values with { Sugar = Sum(part => part.Food.Of(part.Amount).Sugar), Saturated = Sum(part => part.Food.Of(part.Amount).Saturated), Fibre = Sum(part => part.Food.Of(part.Amount).Fibre), Salt = Sum(part => part.Food.Of(part.Amount).Salt) }
+            };
+        }
     }
+
+    // A food inside a combined one, and how much of it.
+    public sealed record Part(Food Food, double Amount);
 
     // A food in a meal. At keeps the order in which they were added.
     public sealed record Eaten(string Id, string Meal, Food Food, double Amount, bool Planned, long At)
@@ -25,13 +43,14 @@ public static class FoodModels
         public FoodValues Values => Food.Of(Amount);
     }
 
-    // A food on its way into a meal.
-    public sealed record Pick(Food Food, double Amount);
+    // A food on its way into a meal. Parts are the amounts chosen in a combined one.
+    public sealed record Pick(Food Food, double Amount, double[]? Parts = null);
 
     public sealed record DayResponse(string Day, Eaten[] Entries);
     public sealed record EntriesResponse(Eaten[] Entries);
     public sealed record FoodsResponse(Food[] Foods, Dictionary<string, string[]>? Usual = null);
     public sealed record FoodResponse(Food Food);
+    public sealed record CombinedResponse(Food Food, Eaten[] Entries);
     public sealed record FoundResponse(Food[] Foods, int Unread);
     public sealed record MonthDay(double Kcal, double Protein, double Carbs, double Fat, double? Quality);
     public sealed record MonthResponse(Dictionary<DateOnly, MonthDay> Days);

@@ -37,6 +37,7 @@ else
                 var eaten = counted.Where(entry => entry.Meal == id).ToArray();
                 <section @key="id" class="food-meal" data-empty="@(foods.Length == 0 ? "" : null)" aria-labelledby="food-meal-@id">
                     <header><h3 id="food-meal-@id">@L[label]</h3>
+                        @if (Alike(foods) is { Length: > 1 } several) { <button id="food-combine-@id" type="button" class="food-combine" aria-label="@L["Combine foods of this meal: {0}", L[label].Value].Value" @onclick="() => combine!.Open(id, several)">@L["Combine"]</button> }
                         @if (eaten.Length > 0) { <span class="food-kcal">@Kcal(L, eaten.Sum(entry => entry.Values.Kcal))</span> }
                         <FoodLetter Letter="@FoodDiary.Letter(eaten.Select(entry => (entry.Food.Score, entry.Values.Kcal)))" /></header>
                     <ul class="food-row">
@@ -63,18 +64,34 @@ else
             <button type="button" id="food-sheet-close" aria-label="@L["Close {0}", open.Food.Label].Value" data-popup-close><MusicIcon Name="close" /></button>
         </div>
         <div class="food-sheet-body">
-            <div class="food-facts"><FoodPhoto Food="open.Food" />
-                <div><b>@KcalOf(L, open.Food, amount)</b><span>@Macros(L, open.Food.Of(amount))</span>
-                    @if (open.Food.CostOf(amount) is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div>
-                <FoodLetter Letter="@open.Food.Score" /></div>
-            <FoodAmount @key="open.Id" Id="food-edit" Food="open.Food" Amount="amount" Changed="value => amount = value" />
+            @if (open.Food.Parts is { } inside)
+            {
+                <FoodSetSum Food="open.Food.With(parts)" />
+                <FoodParts Id="food-edit" Parts="inside" Amounts="parts" Changed="value => parts = value" />
+                <p class="gro-problem" role="alert">@(parts.All(part => part == 0) ? L["Leave at least one food in it."].Value : "")</p>
+            }
+            else
+            {
+                <div class="food-facts"><FoodPhoto Food="open.Food" />
+                    <div><b>@KcalOf(L, open.Food, amount)</b><span>@Macros(L, open.Food.Of(amount))</span>
+                        @if (open.Food.CostOf(amount) is > 0 and var cost) { <span>@GroceryPriceModels.Forints(cost)</span> }</div>
+                    <FoodLetter Letter="@open.Food.Score" /></div>
+                <FoodAmount @key="open.Id" Id="food-edit" Food="open.Food" Amount="amount" Changed="value => amount = value" />
+            }
             <div class="food-choices food-moves" role="group" aria-label="@L["Meal"].Value">
                 @foreach (var (id, label, _) in Meals)
                 {
                     <button id="food-move-@id" type="button" aria-pressed="@(meal == id ? "true" : "false")" @onclick="() => meal = id">@L[label]</button>
                 }
             </div>
-            <button id="food-correct" type="button" class="gro-quiet" @onclick="Correct">@L["Correct the values"]</button>
+            @if (open.Food.Parts is null) { <button id="food-correct" type="button" class="gro-quiet" @onclick="Correct">@L["Correct the values"]</button> }
+            else
+            {
+                <div class="food-set-tools">
+                    @if (Usual(open) is { } usual) { <button id="food-usual" type="button" class="gro-quiet" @onclick="() => EditUsual(usual)">@L["Name and usual amounts"]</button> }
+                    <button id="food-split" type="button" class="gro-quiet" @onclick="Split">@L["Separate the foods"]</button>
+                </div>
+            }
             <div class="gro-sheet-actions">
                 <button type="button" id="food-remove" class="gro-quiet gro-danger" @onclick="Remove">@L["Remove"]</button>
                 <button type="button" id="food-save" class="gro-primary" @onclick="Save">@L[open.Planned && Host.Day <= FoodView.Today ? "I ate this" : "Save"]</button>
@@ -82,20 +99,44 @@ else
         </div>
     }
 </dialog>
+<FoodCombine @ref="combine" Host="Host" />
 
 @code {
     [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
 
     private Eaten? editing;
     private double amount;
+    private double[] parts = [];
+    private FoodCombine? combine;
     private string meal = "lunch";
 
     private bool Last => Host.Day >= FoodView.Today.AddDays(14);
 
     private Task Later() => Last ? Host.Tell(L["You can plan two weeks ahead."].Value) : Host.GoTo(Host.Day.AddDays(1));
 
+    // What can become one: the foods of a meal that were eaten, or else those that are planned.
+    private static Eaten[] Alike(Eaten[] foods) => foods.Where(entry => !entry.Planned).ToArray() is { Length: > 1 } eaten ? eaten : foods.Where(entry => entry.Planned).ToArray();
+
+    private Food? Usual(Eaten entry) => Host.Foods?.FirstOrDefault(food => food.Id == entry.Food.Id && food.Parts is not null);
+
+    private async Task EditUsual(Food food)
+    {
+        if (editing is not { } entry) return;
+        await Close($"food-entry-{entry.Id}");
+        await Host.OpenEditor(food, $"food-entry-{entry.Id}");
+    }
+
+    private async Task Split()
+    {
+        if (editing is not { } entry) return;
+        await Close($"food-plus-{entry.Meal}");
+        if (await Host.Split(entry)) Host.Announce(L["{0} is separate foods again", entry.Food.Label].Value);
+    }
+
     private async Task Edit(Eaten entry)
     {
+        // An older app may have written two of a combined food: its parts then count twice.
+        parts = [.. (entry.Food.Parts ?? []).Select(part => Math.Round(part.Amount * entry.Amount, 2))];
         (editing, amount, meal) = (entry, entry.Amount, entry.Meal);
         StateHasChanged();
         await Task.Yield();
@@ -108,6 +149,14 @@ else
     {
         if (editing is not { } entry) return;
         var planned = entry.Planned && Host.Day > FoodView.Today;
+        if (entry.Food.Parts is { } inside)
+        {
+            if (parts.All(part => part == 0)) return;
+            if (entry.Amount != 1 || meal != entry.Meal || planned != entry.Planned || !parts.SequenceEqual(inside.Select(part => part.Amount))) await Host.ChangeEntry(entry, 1, meal, planned, parts: parts);
+            await Task.Yield();
+            await Close($"food-entry-{entry.Id}");
+            return;
+        }
         if ((amount != entry.Amount || meal != entry.Meal || planned != entry.Planned) && !await Host.ChangeEntry(entry, amount, meal, planned)) { await Close($"food-entry-{entry.Id}"); return; }
         await Task.Yield();
         await Close($"food-entry-{entry.Id}");

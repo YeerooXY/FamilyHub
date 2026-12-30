@@ -1,0 +1,44 @@
+@inject IJSRuntime JS
+@using static FamilyHub.App.Components.FoodModels
+@* A combined food on its way into a meal: its usual amounts, to change where today was different. *@
+<dialog id="food-set" class="popup-panel animated-dialog gro-sheet food-sheet" aria-labelledby="food-set-title" data-return-focus="@opener">
+    @if (shown is { } food)
+    {
+        var whole = food.With(amounts);
+        <div class="dialog-heading">
+            <h2 id="food-set-title">@food.Label</h2>
+            <button type="button" id="food-set-close" aria-label="@L["Close {0}", food.Label].Value" data-popup-close><MusicIcon Name="close" /></button>
+        </div>
+        <div class="food-sheet-body">
+            <FoodSetSum Food="whole" />
+            <FoodParts Id="food-set-part" Parts="food.Parts!" Amounts="amounts" Changed="value => amounts = value" />
+            <p class="gro-problem" role="alert">@(amounts.All(amount => amount == 0) ? L["Leave at least one food in it."].Value : "")</p>
+            <div class="food-set-end"><button id="food-set-add" type="button" class="gro-primary gro-wide" @onclick="Add">@L[AddTo(Host.Meal)]</button></div>
+        </div>
+    }
+</dialog>
+
+@code {
+    [Parameter, EditorRequired] public FoodView Host { get; set; } = default!;
+
+    private Food? shown;
+    private double[] amounts = [];
+    private string opener = "";
+
+    public async Task Open(Food food, string from)
+    {
+        (shown, opener) = (food, from);
+        amounts = Host.Picked.Find(pick => pick.Food.Id == food.Id)?.Parts ?? [.. food.Parts!.Select(part => part.Amount)];
+        StateHasChanged();
+        await Task.Yield();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "food-set", "food-set-close", opener);
+    }
+
+    private async Task Add()
+    {
+        if (shown is not { } food) return;
+        if (amounts.All(amount => amount == 0)) return;
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "food-set", opener);
+        await Host.AddSet(food, amounts);
+    }
+}

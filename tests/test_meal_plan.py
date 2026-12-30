@@ -11,8 +11,8 @@ from music_web.food_recipes import counted
 from music_web.groceries import GroceryStore
 from music_web.groceries_aisles import guess_aisle
 from music_web.grocery_prices import match, wanted
-from music_web.meal_plan import KINDS, USUAL, MealPlan, clean_settings, left_out
-from music_web.recipe_book import RecipeBook, bought
+from music_web.meal_plan import KINDS, USUAL, MealPlan, clean_settings, left_out, meals_of
+from music_web.recipe_book import RecipeBook, bought, joined, spoken
 from music_web.starter_recipes import STARTERS, in_language
 from tests import test_wordle
 from tests.test_grocery_prices import fake_fetch
@@ -164,6 +164,26 @@ class PlanTests(unittest.TestCase):
             for one, two in zip(recipe["ingredients"], recipe["hu"]["ingredients"]):
                 self.assertEqual(guess_aisle(one["name"]), guess_aisle(two["name"]), (one["name"], two["name"]))
                 self.assertNotEqual(guess_aisle(one["name"]), "other", one["name"])
+
+    def test_two_languages_are_one_thing_to_buy(self):
+        self.assertEqual([spoken({"name": name, "amount": amount}, True) for name, amount in (("medium egg", "1"), ("red onion", "2"), ("Sunflower oil", "6 tbsp"), ("pinch of salt", ""), ("baking powder", "6 tsp"))],
+                         [("tojás", "1"), ("red onion", "2"), ("napraforgóolaj", "6 ek"), ("só", ""), ("baking powder", "6 tk")])
+        self.assertEqual((joined("tej", "3.6 l", "420 g"), bought("kenyér", "64 szelet"), bought("bread", "8 slices")), ("4.02 l", "2 kg", "8 slices"))
+        porridge = next(recipe["id"] for recipe in self.book.recipes() if recipe["title"] == "Banana porridge")
+        waffles = self.book.save(None, {"title": "Gofriii", "portions": 4, "ingredients": [{"name": "milk", "amount": "400 g"}, {"name": "flour", "amount": "300 g"}], "notes": ""}, "a")
+        self.book.plan_dinner(FIRST, porridge, 4, "a", "breakfast")
+        self.book.plan_dinner(later(1), waffles, 4, "a", "breakfast")
+        for hungarian, milk in ((True, "tej"), (False, "milk")):
+            rows = {row["name"]: row for row in self.plan.needs(FIRST, hungarian)}
+            self.assertEqual((rows[milk]["amount"], rows[milk]["days"]), ("1.2 l", [FIRST, later(1)]))
+            self.assertEqual(len(rows), 5)
+
+    def test_what_an_own_recipe_is_for(self):
+        dish = lambda title, *foods: {"title": title, "ingredients": [{"name": food, "amount": ""} for food in foods]}
+        for sweet in (dish("Gofriii", "flour", "vanilla protein powder"), dish("Almás süti", "alma", "porcukor"), dish("Ham omelette", "eggs", "ham")):
+            self.assertEqual(meals_of(sweet), ("breakfast", "snack"), sweet)
+        for cooked in (dish("Hortobágyi palacsinta", "csirkemell", "hagyma"), dish("Rakott tészta", "tészta", "sonka"), dish("Jambalaya", "rice")):
+            self.assertEqual(meals_of(cooked), ("lunch", "dinner"), cooked)
 
     def test_older_apps_see_only_the_dinners(self):
         self.fill()

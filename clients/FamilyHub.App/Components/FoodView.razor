@@ -39,6 +39,7 @@
                 case "editor": <FoodEditor Host="this" Food="Shown.Food!" /> break;
             }
         </div>
+    <FoodSet @ref="set" Host="this" />
 </section>
 
 @code {
@@ -55,6 +56,8 @@
     private string tab = "day";
     private string? error, announcement;
     private bool offline, retrying;
+
+    private FoodSet? set;
 
     private Page Shown => sections[tab][^1];
     private string Place => $"{tab}-{sections[tab].Count}-{Shown.Kind}-{Shown.Id}";
@@ -199,6 +202,8 @@
     }
 
     public void Refresh() => StateHasChanged();
+
+    public Task OpenSet(Food food, string opener) => set?.Open(food, opener) ?? Task.CompletedTask;
 
     // Runs one change. Without a failure text the caller shows what went wrong.
     public async Task<T?> Send<T>(HttpMethod method, string path, object? data, string? failure, string? gone = null, string? full = null, int seconds = 10) where T : class

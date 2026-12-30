@@ -942,3 +942,11 @@ Emulated only. This screen has one theme, dark.
 | [Week, filling, a meal, cooking, all recipes, what you need](meal-plan-2026-12-29/README.md) | 29 Dec 2026 | 29 Dec 2026 | never | 29 Dec 2026 | never | 29 Dec 2026 | 29 Dec 2026 |
 
 Emulated only. This screen has one theme, dark.
+
+## 30 December 2026 Combined foods
+
+| Screen and states | Layout | Visual | Motion | Focus and keyboard | Accessibility | Wording | States |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Combining, amounts of a combined food, its usual amounts](food-sets-2026-12-30/README.md) | 30 Dec 2026 | 30 Dec 2026 | never | 30 Dec 2026 | never | 30 Dec 2026 | 30 Dec 2026 |
+
+Emulated only. This screen has one theme, dark.

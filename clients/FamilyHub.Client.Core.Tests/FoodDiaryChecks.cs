@@ -47,6 +47,11 @@ internal static class FoodDiaryChecks
                 amount = more;
             }
         }
+        // Inside a combined food a part can be left out, and comes back the same way.
+        double[] Walk(string unit, double from, int direction, int presses) { var steps = new List<double>(); for (var press = 0; press < presses; press++) steps.Add(from = FoodDiary.NextPart(unit, from, direction)); return [.. steps]; }
+        Check(Walk("slice", 3, -1, 6).SequenceEqual([2, 1, .5, 0, 0, 0]) && Walk("slice", 0, 1, 4).SequenceEqual([.5, 1, 2, 3]), "slices to nothing and back");
+        Check(Walk("g", 15, -1, 4).SequenceEqual([10, 5, 0, 0]) && Walk("g", 0, 1, 3).SequenceEqual([5, 10, 15]), "grams to nothing and back");
+        Check(FoodDiary.NextPart("piece", 1.5, -1) == 1 && FoodDiary.NextPart("piece", 1.5, 1) == 2 && FoodDiary.NextPart("bowl", .75, -1) == .5 && FoodDiary.NextPart("bowl", .75, 1) == 1 && FoodDiary.NextPart("l", .1, -1) == 0, "odd amounts land on halves and wholes");
         var sum = new FoodValues(100, 5, 10, 4) + new FoodValues(50, 1, 2, 3, 1, 1, 1, .5) * 2;
         Check(sum == new FoodValues(200, 7, 14, 10, 2, 2, 2, 1), "values add up, unknown ones as nothing");
         Check(FoodDiary.Grid(new(2026, 12, 9)) == new DateOnly(2026, 11, 30) && FoodDiary.Grid(new(2027, 2, 1)) == new DateOnly(2027, 2, 1), "a calendar starts on a Monday");
