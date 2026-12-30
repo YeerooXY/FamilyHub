@@ -70,9 +70,9 @@ async function dailyPlay(name, engine, options) {
         assert(await menuButton.evaluate(node => node === document.activeElement));
         await page.keyboard.press('Space');
         await menu.waitFor();
-        assert.deepEqual((await menu.locator('.dw-menu-item').allTextContents()).map(text => text.trim()), ['New puzzle', 'Past words', 'Your words', 'How to play', 'Dark theme']);
+        assert.deepEqual((await menu.locator('.dw-menu-item').allTextContents()).map(text => text.trim()), ['Start with the family word', 'New puzzle', 'Past words', 'Your words', 'How to play', 'Dark theme']);
         assert(await menu.evaluate(node => [...node.querySelectorAll('.dw-menu-item')].every(item => item.offsetHeight >= 44 && item.scrollWidth <= item.clientWidth)), name + ' the menu fits');
-        for (const id of ['dw-new-open', 'dw-past-open', 'dw-words-open', 'dw-help-open']) {
+        for (const id of ['dw-opener', 'dw-new-open', 'dw-past-open', 'dw-words-open', 'dw-help-open']) {
             await page.keyboard.press('Tab');
             assert.equal(await page.evaluate(() => document.activeElement.id), id);
         }
@@ -98,14 +98,16 @@ async function dailyPlay(name, engine, options) {
         assert.equal(await panel.locator('.dw-stats-page').count(), 0, name + ' statistics moved to Leaderboard');
         assert(await panel.evaluate(node => node.getBoundingClientRect().bottom <= innerHeight + 1));
 
-        const familyWord = panel.getByRole('button', {name: 'Start with the family word'});
+        // Nothing under the board can be pressed by a slip on the keys (owner, 30 Dec 2026).
+        const familyWord = menu.getByRole('button', {name: 'Start with the family word'});
+        assert.equal(await panel.locator('.dw-freeplay button:visible').count(), 0, name + ' the row over the keys is empty');
         if (options.isMobile) {
             // Phones start with the family's word of the day (SLATE in the fixture): it types itself and submits.
+            await menuButton.tap();
             await familyWord.tap();
             await familyWord.waitFor({state: 'detached'});
             await page.waitForFunction(() => document.activeElement && document.activeElement !== document.body);
         } else {
-            assert.equal(await familyWord.isVisible(), true, name + ' family word button before the first guess');
             await menuButton.focus();
             await page.keyboard.type('slate');
             await page.keyboard.press('Enter');

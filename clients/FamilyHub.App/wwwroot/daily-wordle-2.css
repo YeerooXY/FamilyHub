@@ -254,8 +254,8 @@ body[data-effects="off"] .daily-wordle .dw-explanation { animation: none; }
 @container (max-height: 565px) {
     .daily-wordle button.dw-row-grade { flex-direction: row; justify-content: start; gap: var(--fh-space-1); width: max-content; min-height: 0; }
 }
-/* A suggested word needs a third line, 54 px a row, or room beside the number. Without either, a tap on the badge names the word. */
-@container ((max-width: 720px) and (max-height: 712px)) or ((min-height: 566px) and (max-height: 630px)) { .daily-wordle .dw-try { display: none; } }
+/* A suggested word needs a third line, 56 px a row (from a 402 px wide phone), or room beside the number. Without either, a tap on the badge names the word. */
+@container (max-width: 400px) or ((max-width: 720px) and (max-height: 712px)) or ((min-height: 566px) and (max-height: 630px)) { .daily-wordle .dw-try { display: none; } }
 .daily-wordle .dw-row-grade .dw-left, .daily-wordle .dw-inspect-count b {
     min-width: 28px; padding: 1px var(--fh-space-1); border-radius: var(--fh-radius-pill); background: var(--dw-soft); color: var(--dw-ink);
     font-size: var(--fh-text-xs); font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums;
@@ -406,11 +406,9 @@ body[data-effects="off"] .daily-wordle :is(button.dw-key:is(.dw-turn-0, .dw-turn
 @media (prefers-reduced-motion: reduce) { .daily-wordle .dw-typing-tile.dw-typed, .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; } }
 body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-typed, body[data-effects="off"] .daily-wordle .dw-typing-tile.dw-caret::after { animation: none; }
 
-/* The family's word of the day (13 Dec 2026): a start button in the free-play slot, and a small mark in the results. */
+/* The family's word of the day (13 Dec 2026): a choice in the menu until the first guess, and a small mark in the results. */
 .daily-wordle .dw-freeplay button[hidden] { display: none; }
-.daily-wordle .dw-freeplay button.dw-opener { display: inline-flex; align-items: center; justify-content: center; gap: var(--fh-space-2); }
-.daily-wordle .dw-opener-icon, .daily-wordle .dw-results-opener {
+.daily-wordle .dw-results-opener {
     display: inline-block; flex: none; width: 18px; height: 18px; background: url("./wordle-family-opener.svg") center / contain no-repeat;
 }
 .daily-wordle .dw-results-opener { margin-inline-start: var(--fh-space-2); vertical-align: -3px; }
-.daily-wordle .dw-freeplay button.dw-opener[aria-disabled="true"] { opacity: .6; }

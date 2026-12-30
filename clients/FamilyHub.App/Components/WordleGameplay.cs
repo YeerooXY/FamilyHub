@@ -313,6 +313,7 @@ public partial class DailyWordle
         draft = "";
         try
         {
+            await Task.Delay(250, lifetime.Token); // the menu it was chosen from closes first
             foreach (var letter in word.ToUpperInvariant())
             {
                 draft += letter;
@@ -323,7 +324,7 @@ public partial class DailyWordle
         }
         catch (OperationCanceledException) { return; }
         finally { openerTyping = false; }
-        // The button leaves with the first guess; typing carries on from the board.
+        // The choice leaves the menu with the first guess; typing carries on from the board.
         focusBoard = true;
         await Submit();
     }

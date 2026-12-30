@@ -21,6 +21,7 @@ const profiles = [
     ['android', chromium, devices['Pixel 7']],
     ['android-small', chromium, {...devices['Pixel 7'], viewport: {width: 360, height: 740}}],
     ['iphone', webkit, devices['iPhone 13']],
+    ['iphone-tall', webkit, {...devices['iPhone 13'], viewport: {width: 390, height: 780}}],
     ['iphone-small', webkit, {...devices['iPhone 13'], viewport: {width: 320, height: 640}}],
     ['iphone-side', webkit, devices['iPhone 13 landscape']],
 ];
@@ -176,6 +177,7 @@ async function check(name, engine, options) {
 
         // A poor first word that the app picked itself is the family's word and no mistake of the player's.
         panel = await open(page, 'wordle-badges-crate');
+        await press(panel.locator('#dw-menu-open'));
         await press(panel.getByRole('button', {name: t('Start with the family word')}));
         await panel.locator('.dw-row').first().locator('.dw-reveal').first().waitFor();
         await guess('crate', 1);
