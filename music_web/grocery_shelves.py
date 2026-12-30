@@ -210,6 +210,22 @@ def view(product):
             **{key: product[key] for key in ("with", "until", "seen", "family", "at") if product.get(key)}}
 
 
+def same(product):
+    """What makes two products one for whoever looks at a list: the words of the name and the size. Yoghurts of several
+    flavours often share one name and have a barcode each."""
+    return " ".join(sorted(re.findall(r"[a-z0-9]+", product["search"]))), round(product["pack"] or 0, 3)
+
+
+def once(products, keep=()):
+    """Every name, size and price once: the product in keep, else one with a picture."""
+    chosen = {}
+    for product in products:
+        key = *same(product), product["price"], product["was"], product["chain"] if "chain" in product else ""
+        if key not in chosen or (product["id"] in keep, bool(product["picture"])) > (chosen[key]["id"] in keep, bool(chosen[key]["picture"])):
+            chosen[key] = product
+    return list(chosen.values())
+
+
 def by_kind(products):
     kinds = {}
     for product in products:

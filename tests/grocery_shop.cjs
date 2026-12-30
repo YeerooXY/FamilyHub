@@ -233,6 +233,24 @@ async function check(name, engine, options) {
         await shot('list');
         assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), 'BODY', name + ' the list takes the focus');
 
+        // The chosen shop lists no prices any more: the server answers with another one of its chain, and it stays chosen (30 Dec 2026).
+        await set('place/here');
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await at('gro-welcome-near').click();
+        await at('gro-store-spar-1').click();
+        await page.waitForFunction(() => document.getElementById('gro-store-spar-1')?.getAttribute('aria-pressed') === 'true');
+        await set('groceries/stand-in');
+        await page.reload();
+        await page.getByRole('button', {name: /^Groceries\b/}).click();
+        await at('gro-store-spar-2').waitFor();
+        assert.equal(await at('gro-store-spar-2').getAttribute('aria-pressed'), 'true', name + ' stays at Spar');
+        assert.equal(await page.locator('.gro-store').count(), 3);
+        await at('gro-shelf-fruit').waitFor();
+        await fits('stand-in');
+        await shot('stand-in');
+
         // A shop read for the first time fills up while someone looks at it.
         await set('groceries/reading');
         await page.evaluate(() => localStorage.clear());

@@ -13,6 +13,7 @@ import time
 from .groceries_aisles import fold
 from .grocery_catalogue_page import HOST, read_page
 from .grocery_nutrition import barcode
+from .grocery_own import measured
 from .grocery_prices import RETRY, last_night, until_night
 from .grocery_shelves import KINDS, SHELVES
 from .grocery_sites import fetch_page, group_of, row
@@ -83,7 +84,7 @@ def as_row(found):
     if not place:
         return None
     unit, pack = found["unit"], found["pack"]
-    unit, pack = {"g": ("kg", pack / 1000), "ml": ("l", pack / 1000), "cl": ("l", pack / 100), "dl": ("l", pack / 10)}.get(unit, (unit, pack))
+    unit, pack = {"g": ("kg", pack / 1000), "ml": ("l", pack / 1000), "cl": ("l", pack / 100), "dl": ("l", pack / 10), "liter": ("l", pack)}.get(unit, (unit, pack))
     if unit not in ("kg", "l"):
         unit = "db"
     price, was = found["price"], found["was"]
@@ -102,6 +103,11 @@ class CatalogueReader:
         self.lock, self.thread = threading.Lock(), None
         with store.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS pages (url TEXT PRIMARY KEY, at INTEGER NOT NULL DEFAULT 0, food INTEGER NOT NULL DEFAULT 1)")
+        if "catalogue litres" not in store.fetched():  # until 30 Dec 2026 a litre was kept as a piece
+            with store.lock, store.connect() as db:
+                rows = db.execute("SELECT rowid, name, pack FROM over WHERE origin = 'catalogue' AND unit = 'db'").fetchall()
+                db.executemany("UPDATE over SET unit = 'l' WHERE rowid = ?", [(id,) for id, name, pack in rows if pack % 1 or measured(name) == (pack, "l")])
+            store.note("catalogue litres", time.time())
 
     def list_pages(self):
         """Once a week: the addresses of all products. One the shop no longer has is not asked for again."""

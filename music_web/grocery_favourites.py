@@ -7,7 +7,7 @@ import time
 from .groceries_aisles import fold
 from .grocery_groups import GROUPS
 from .grocery_own import OTHER
-from .grocery_shelves import SHELF_OF, WORDS
+from .grocery_shelves import SHELF_OF, WORDS, once, same
 
 MAX_LIKED, MAX_SOLD, SIMILAR, SHOWN = 200, 2000, 3, 20
 KINDS = 3  # a word on more kinds of food than this is a brand, such as a shop's own
@@ -82,8 +82,13 @@ class Favourites:
         bought is a list of (kind, product) as the shopping list means them. Every product once, where it is cheapest."""
         pool = [product for shop in shops for product in paid.all(shop)]
         pool += [product for product in self.prices.catalogue() if not product["seen"]]  # an offer read days ago may be over
-        cheapest = {}
+        cheapest, least = {}, {}
         for product in pool:
+            for key in (product["id"], same(product)):
+                least[key] = min(product["price"], least.get(key, product["price"]))
+        for product in once(pool, self.liked()):
+            if product["price"] > min(least[product["id"]], least[same(product)]):
+                continue  # another shop asks less for it without an offer
             if product["was"] and product["price"] < product["was"] and (product["id"] not in cheapest or product["price"] < cheapest[product["id"]]["price"]):
                 cheapest[product["id"]] = product
         if not cheapest:

@@ -24,13 +24,17 @@ NEAR = 15_000  # metres; a chain whose nearest branch is further away is left ou
 class PriceChoices:
     """The family's branches and remembered products, in the shopping list's own database."""
 
-    def __init__(self, groceries):
-        self.groceries = groceries
+    def __init__(self, groceries, prices):
+        self.groceries, self.prices = groceries, prices
         with groceries.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS price_shops (position INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE)")
             db.execute("CREATE TABLE IF NOT EXISTS price_choices (name TEXT PRIMARY KEY, data TEXT NOT NULL)")
 
     def shops(self):
+        """The family's branches, with a stand-in for one that lists no prices."""
+        return self.prices.instead(self.kept())
+
+    def kept(self):
         with self.groceries.lock, self.groceries.connect() as db:
             return [row[0] for row in db.execute("SELECT id FROM price_shops ORDER BY position")]
 
@@ -55,8 +59,8 @@ class PriceChoices:
 
 def register(app, cfg, groceries, resources, require_family, body, api_error, fresh, item_id):
     prices = PriceStore(state_path(cfg, ".grocery-prices.sqlite3"))
-    choices = PriceChoices(groceries)
-    refresher = Refresher(prices, lambda: [*choices.shops(), *prices.visited()], cfg.get("GROCERY_PRICE_FETCH", fetch_json), cfg.get("GROCERY_PRICE_PAUSE", 0.15))
+    choices = PriceChoices(groceries, prices)
+    refresher = Refresher(prices, lambda: [*choices.shops(), *prices.instead(prices.visited()), *choices.kept(), *prices.visited()], cfg.get("GROCERY_PRICE_FETCH", fetch_json), cfg.get("GROCERY_PRICE_PAUSE", 0.15))
     app.extensions["grocery_prices"] = (prices, refresher)
     own = OwnPrices(groceries, prices, cfg.get("GROCERY_NAME_FETCH", fetch_name))
     # A server whose tracker is replaced, a test, reads no shop's site unless it brings a stand-in for that as well.
@@ -89,12 +93,12 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
     def shop_view(shop, fetched):
         """updated is this branch's own date. empty: it listed nothing today and has no older prices either."""
         ready = shop["id"] in fetched
-        return {**shop, "ready": ready, "updated": fetched.get(shop["id"]), "empty": not ready and shop["id"] in refresher.later}
+        return {**shop, "ready": ready, "updated": fetched.get(shop["id"]), "empty": not ready and shop["id"] in prices.bare()}
 
     def asked():
         """The branches of this request: those near the person who asks, kept on their device, or the family's own."""
         ids = list(dict.fromkeys(request.args.get("shops", "")[:400].split(",")))[:MAX_SHOPS]
-        ids = [shop["id"] for shop in prices.branches(ids=ids)]
+        ids = prices.instead([shop["id"] for shop in prices.branches(ids=ids)])
         if not ids:
             return choices.shops()
         if set(ids) - set(choices.shops()) and prices.visit(ids):
@@ -173,6 +177,8 @@ def register(app, cfg, groceries, resources, require_family, body, api_error, fr
         nearest, all_near = {}, [{**places[id], "distance": distance} for distance, id in around[:400] if id in places]
         for shop in all_near:
             nearest.setdefault(shop["chain"], shop)
+        by_id = {shop["id"]: shop for shop in all_near}
+        nearest = {chain: by_id.get(prices.instead([shop["id"]])[0], shop) for chain, shop in nearest.items()}
         near = [shop for place, shop in enumerate(nearest.values()) if place < 3 or shop["distance"] <= NEAR][:MAX_SHOPS]
         ids = [shop["id"] for shop in near]
         if ids and not choices.shops():

@@ -77,6 +77,16 @@ public partial class GroceriesView
         await Script("keepPlace", Me, JsonSerializer.Serialize(place));
     }
 
+    // A shop that lists no prices gives its place to the nearest one of its chain that does (30 Dec 2026).
+    private async Task UseStandIns()
+    {
+        if (here.Shops is not { Length: > 0 } near || prices is not { Shops: var priced }) return;
+        Shop Now(Shop shop) => priced.Any(entry => entry.Id == shop.Id) ? shop : priced.FirstOrDefault(entry => entry.Chain == shop.Chain) ?? shop;
+        var shops = near.Select(Now).ToArray();
+        if (shops.SequenceEqual(near)) return;
+        await KeepPlace(here with { Shops = shops, Shop = near.FirstOrDefault(shop => shop.Id == here.Shop) is { } chosen ? Now(chosen).Id : here.Shop });
+    }
+
     // Null when the shops were found, else what to tell the person.
     public async Task<string?> UseLocation(bool ask = true)
     {

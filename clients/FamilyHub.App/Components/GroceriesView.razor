@@ -177,6 +177,7 @@
             var answer = await api.RequestJsonAsync<PricesResponse>(HttpMethod.Get, "/api/groceries/prices" + ShopsQuery, cancellationToken: timeout.Token, background: true);
             if (run != priceRun) return;
             prices = answer;
+            await InvokeAsync(UseStandIns);
             if (tab == "shop") _ = InvokeAsync(LoadFront);
         }
         catch (Exception problem) when (!lifetime.IsCancellationRequested)

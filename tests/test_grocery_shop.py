@@ -8,7 +8,7 @@ from music_web import public_fetch
 from music_web.grocery_groups import GROUPS
 from music_web.grocery_nutrition import TYPICAL, barcode, read_food
 from music_web.grocery_prices import PICTURES, PriceStore, read_product
-from music_web.grocery_shelves import BASICS, KINDS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, list_name, offers, search, view
+from music_web.grocery_shelves import BASICS, KINDS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, list_name, offers, once, search, view
 from tests import test_wordle
 from tests.test_grocery_prices import CHAINS, LIST, raw
 from tests.test_music_web import Base
@@ -96,11 +96,22 @@ class ShelfTests(unittest.TestCase):
             self.assertLess(abs(energy - values["kcal"]), max(15, .07 * values["kcal"]), KINDS[group])
 
 
+    def test_a_product_under_two_numbers_is_shown_once(self):
+        rows = [product("a", 6, "Joghurt 150 g", "kg", ".15", 144), with_picture_row(product("b", 6, "JOGHURT, 150 g", "kg", ".15", 144)),
+                product("c", 6, "Joghurt 150 g", "kg", ".15", 155), product("d", 6, "Joghurt 400 g", "kg", ".4", 144), product("e", 6, "Joghurt rose 150 g", "kg", ".15", 144)]
+        self.assertEqual([entry["id"] for entry in once(rows)], ["b", "c", "d", "e"], "another price, size or name is another product")
+        self.assertEqual([entry["id"] for entry in once(rows, {"a"})], ["a", "c", "d", "e"], "the one the family chose stays")
+
+
+def with_picture_row(entry):
+    return entry | {"picture": PICTURES + "x.jpg"}
+
+
 class ShopRouteTests(Base):
     selected = test_wordle.DailyWordTests.selected
 
     def setUp(self):
-        self.asked, self.food, self.pictures = [], [], []
+        self.asked, self.food, self.pictures, self.bare = [], [], [], set()
         self.extra = {"FAMILY_PROFILES": True, "GROCERY_PRICE_FETCH": self.tracker, "GROCERY_PRICE_PAUSE": 0,
                       "GROCERY_FOOD_FETCH": self.open_food, "GROCERY_PICTURE_FETCH": self.picture}
         super().setUp()
@@ -116,7 +127,7 @@ class ShopRouteTests(Base):
         if path == "categories":
             return {"categories": [{"id": "900", "categoryNodes": [{"id": str(id)} for id in SOLD]}]}
         self.asked.append((query["shopIds"], int(path.split("/")[1])))
-        found = SOLD[self.asked[-1][1]]
+        found = [] if query["shopIds"] in self.bare else SOLD[self.asked[-1][1]]
         return {"products": found if query["offset"] == 0 else [], "count": len(found)}
 
     def open_food(self, code):
@@ -146,6 +157,31 @@ class ShopRouteTests(Base):
 
     def names(self):
         return [(item["name"], item["amount"], item["aisle"]) for item in self.get("")["items"]]
+
+    def test_the_nearest_branch_with_prices_stands_in_for_one_that_lists_nothing(self):
+        """30 Dec 2026: the tracker listed nothing for the family's own Spar, while the next one had a thousand products."""
+        self.bare = {LIDL}
+        found = self.near()
+        self.assertEqual(found["near"][0]["id"], LIDL, "nobody knows yet")
+        self.refresher.run_once()
+        self.assertEqual(self.prices.bare(), {LIDL})
+        self.assertEqual({shop for shop, _ in self.asked}, {LIDL, SPAR, TESCO, LIDL2}, "the next one is read in the same run")
+        answer = self.get(f"/prices?shops={LIDL},{SPAR}")
+        self.assertEqual([(shop["id"], shop["ready"]) for shop in answer["shops"]], [(LIDL2, True), (SPAR, True)])
+        self.assertEqual([shop["id"] for shop in self.get("/shops")["chosen"]][0], LIDL2, "the family's own list too")
+        front = self.get(f"/shop/{LIDL}")
+        self.assertEqual((front["shop"]["id"], front["shop"]["empty"], bool(front["shelves"])), (LIDL2, False, True))
+        nearest = self.near()["near"][0]
+        self.assertEqual((nearest["id"], nearest["distance"] > 20000), (LIDL2, True), "with its own way there")
+        self.bare = set()
+        self.refresher.later.clear()
+        self.refresher.run_once()
+        self.assertEqual(self.near()["near"][0]["id"], LIDL, "it is back as soon as it lists prices")
+        self.bare = {LIDL, LIDL2}
+        for shop in self.bare:
+            self.prices.save_products(shop, [])
+        self.assertEqual(self.prices.instead([LIDL, SPAR]), [LIDL, SPAR], "with no other branch it stays and says that it is empty")
+        self.assertTrue(self.get(f"/shop/{LIDL}")["shop"]["empty"])
 
     def test_the_nearest_branch_of_each_chain(self):
         found = self.near()

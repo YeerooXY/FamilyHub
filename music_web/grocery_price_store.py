@@ -20,6 +20,8 @@ OVER = "chain, origin, start, stop, seen, instead"
 VISIT, VISITS = 3 * DAY, 12
 ONE_PRICE = {"Aldi", "Lidl", "Penny"}
 CARDS = {"Lidl": "Lidl Plus", "Penny": "PENNY Kártya", "Tesco": "Clubcard"}
+# The tracker lists nothing at all for some branches. The nearest one with prices, of so many within so many metres, stands in for them.
+BARE, STAND_INS, REACH = 14 * DAY, 8, 30_000
 GONE = 90 * DAY  # a product that left a shop's site keeps its last price for so long
 PLAIN = "fresh-"  # the id of a kind of fruit or vegetable as such, "fresh-1001", which no shop's list has
 
@@ -43,6 +45,7 @@ class PriceStore:
             db.execute("CREATE TABLE IF NOT EXISTS coordinates (id TEXT PRIMARY KEY, lat REAL, lon REAL)")
             db.execute("CREATE TABLE IF NOT EXISTS visits (shop TEXT PRIMARY KEY, at REAL NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS borrowed (shop TEXT PRIMARY KEY)")
+            db.execute("CREATE TABLE IF NOT EXISTS bare (shop TEXT PRIMARY KEY, at REAL NOT NULL)")
             if "picture" not in {row[1] for row in db.execute("PRAGMA table_info(products)")}:  # 27 Dec 2026: read again for them, with the prices kept
                 db.execute("ALTER TABLE products ADD COLUMN picture TEXT NOT NULL DEFAULT ''")
                 db.execute("ALTER TABLE products ADD COLUMN was REAL")
@@ -93,6 +96,23 @@ class PriceStore:
         with self.lock, self.connect() as db:
             places = db.execute("SELECT id, lat, lon FROM coordinates WHERE lat IS NOT NULL AND lon IS NOT NULL").fetchall()
         return sorted((round(111_320 * math.hypot(y - lat, (x - lon) * math.cos(math.radians(lat)))), id) for id, y, x in places)
+
+    def bare(self):
+        """The branches that listed nothing when they were last asked."""
+        with self.lock, self.connect() as db:
+            return {row[0] for row in db.execute("SELECT shop FROM bare WHERE at > ?", (time.time() - BARE,))}
+
+    def instead(self, ids):
+        """The same branches, with the nearest one of its chain in place of each that lists nothing."""
+        bare = self.bare()
+        return list(dict.fromkeys(self._stand_in(id, bare) if id in bare else id for id in ids))
+
+    def _stand_in(self, id, bare):
+        with self.lock, self.connect() as db:
+            place = db.execute("SELECT lat, lon FROM coordinates WHERE id = ? AND lat IS NOT NULL AND lon IS NOT NULL", (id,)).fetchone()
+            chain = {row[0] for row in db.execute("SELECT id FROM branches WHERE chain = (SELECT chain FROM branches WHERE id = ?)", (id,))}
+        near = [other for distance, other in self.nearby(*place) if other in chain and distance <= REACH] if place else []
+        return next((other for other in near[:STAND_INS + 1] if other not in bare), id)
 
     def centre(self, text):
         """The middle of the branches in a town, postcode or street: (lat, lon), or None when there is none."""
@@ -159,8 +179,11 @@ class PriceStore:
             db.execute("DELETE FROM products WHERE shop = ?", (shop,))
             db.execute("DELETE FROM fetched WHERE name = ?", (shop,))
             db.execute("DELETE FROM borrowed WHERE shop = ?", (shop,))
+            db.execute("DELETE FROM bare WHERE shop = ?", (shop,))
             self._insert(db, shop, rows)
-            if rows:
+            if not rows:
+                db.execute("INSERT INTO bare VALUES (?, ?)", (shop, time.time()))
+            else:
                 db.execute("INSERT INTO fetched VALUES (?, ?)", (shop, int(time.time())))
 
     @staticmethod

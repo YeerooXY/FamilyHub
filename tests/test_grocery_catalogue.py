@@ -35,6 +35,11 @@ class PageTests(unittest.TestCase):
         loose = as_row(read_page(page("2", "Próba pulykasonka", MEAT, 450, .1, code="2000000000008", loose=True, each=4500)))
         self.assertEqual((loose[0], loose[4:9]), ("auchan-2", (1, "kg", 1, 4500, 4500)), "a shop's own weighing code is no barcode, and the price is a kilo's")
 
+    def test_a_litre_is_no_piece(self):
+        """Until 30 Dec 2026 a bottle of 0,75 l for 3 600 Ft cost "4 800 Ft/pc"."""
+        found = as_row(read_page(page("5", "Próba prosecco 0,75 l", "italok/pezsgo.c-5", 3600, .75, unit="Liter")))
+        self.assertEqual(found[4:9], (.75, "l", 0, 3600, 4800))
+
     def test_what_is_no_food_stays_out(self):
         self.assertIsNone(as_row(read_page(page("3", "Próba serpenyő", "otthon-haztartas-vegyi-es-papiraru/konyha-felszereles.c-3", 5000, 1, "DB"))))
         self.assertIsNone(read_page("<html><script>[]</script></html>"))
@@ -51,6 +56,17 @@ class CatalogueRouteTests(Routes):
         with self.store.connect() as db:
             db.execute("INSERT OR IGNORE INTO branches VALUES ('auchan-1', 'Auchan', 'Város', 'Fő utca 1.', 'auchan varos')")
         self.reader = CatalogueReader(self.store, lambda: [LIDL], self.fetch, pause=0)
+
+    def test_litres_kept_as_pieces_are_put_right_once(self):
+        rows = [("", "", None, id, 1112, name, name.lower(), pack, "db", 0, 3600, 3600 / pack, "", None, None)
+                for id, name, pack in (("w", "Próba bor 0,75 l", .75), ("c", "Próba sör 6 x 0,5 l", 3.0), ("u", "Próba likőr 0,7 l + 0,08 l", .78), ("p", "Próba paprika 3 db", 3.0), ("s", "Próba szelet 23,5 g", 1.0))]
+        self.store.save_over("Auchan", "catalogue", rows)
+        CatalogueReader(self.store, lambda: [LIDL], self.fetch)
+        self.assertEqual({entry["id"]: entry["unit"] for entry in self.store.catalogue()}, {id: "db" for id in "wcups"}, "it was done when the server first started")
+        with self.store.connect() as db:
+            db.execute("DELETE FROM fetched WHERE name = 'catalogue litres'")
+        CatalogueReader(self.store, lambda: [LIDL], self.fetch)
+        self.assertEqual({entry["id"]: entry["unit"] for entry in self.store.catalogue()}, {"w": "l", "c": "l", "u": "l", "p": "db", "s": "db"})
 
     def fetch(self, url):
         self.read.append(url)

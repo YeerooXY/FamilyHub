@@ -18,7 +18,7 @@ from .grocery_own import plain_found, unpriced
 from .grocery_own_routes import shop_offers
 from .grocery_prices import PICTURES, match
 from .grocery_sites import PHOTOS
-from .grocery_shelves import BASICS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, label, list_name, offers, search, usual_first, view
+from .grocery_shelves import BASICS, SHELF_OF, SHELVES, amount_for, by_kind, count_of, front, label, list_name, offers, once, same, search, usual_first, view
 from .recipe_pictures import PictureError, RecipePictures
 from .state import state_path
 
@@ -75,15 +75,19 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
     app.extensions.update(grocery_pictures=pictures, grocery_nutrition=nutrition)
 
     def find_shop(id):
-        found = prices.branches(ids=[id[:40]])
+        found = prices.branches(ids=prices.instead([id[:40]]))
         if not found:
             raise api_error("This shop is no longer in the price list. Choose another one.", 404)
-        if id not in choices.shops() and prices.visit([id]):
+        if found[0]["id"] not in choices.shops() and prices.visit([found[0]["id"]]):
             read()
         return shop_view(found[0], prices.fetched())
 
     def answer(shop, **more):
         return fresh(jsonify(shop=shop, fetching=not shop["ready"] and not shop["empty"] and not refresher.failed, failed=refresher.failed, **more))
+
+    def stock(paid, shop):
+        """What a shop sells, each product once: of two under one name and price, the one the family chose or likes."""
+        return once(paid.all(shop["id"]), {*favourites.liked(), *[choice.get("product") for choice in choices.all().values()]})
 
     def usual(kinds, products):
         """What the family buys most, as this shop sells it, or None before anything was bought."""
@@ -101,9 +105,9 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
         require_family()
         shop = find_shop(shop_id)
         paid = mine()
-        products = paid.all(shop["id"])
+        products = stock(paid, shop)
         marked = favourites.marked(paid, shop, products)
-        kinds, shelves = by_kind([*products, *marked]), []
+        kinds, shelves, shown = by_kind([*products, *marked]), [], set()
 
         def shelf(id, found, total):
             if found:
@@ -113,6 +117,7 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
             often = [match(name, "", remembered.get(fold(name))) for name in groceries.bought(20)]
             reduced = favourites.on_offer(paid, app.extensions["grocery_shops_asked"](), shop["chain"], often)
             shelf("liked-offers", reduced, len(reduced))
+            shown = {product["id"] for product in reduced}
             liked = favourites.shelf(paid, shop, products)
             shelf("liked", liked, len(liked))
         bought = usual(kinds, [*products, *marked])
@@ -123,7 +128,7 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
         else:
             shelf("usual", bought[:20], len(bought))
         reduced = offers(products, 1000)
-        shelf("offers", reduced[:12], len(reduced))
+        shelf("offers", [product for product in reduced if product["id"] not in shown][:12], len(reduced))
         for id, (_, groups) in SHELVES.items():
             shelf(id, front(kinds, groups), sum(len(kinds.get(group, [])) for group in groups))
         aisles = [{"id": id, "picture": next((product["id"] for product in front(kinds, groups, 4) if product["picture"]), None)}
@@ -138,7 +143,7 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
             raise api_error("Unknown aisle.", 404)
         shop, kind = find_shop(shop_id), request.args.get("kind", type=int)
         paid = mine()
-        products = paid.all(shop["id"])
+        products = stock(paid, shop)
         if aisle == "offers":
             return answer(shop, id=aisle, kinds=[], products=[view(product) for product in offers(products, LONG)])
         products += favourites.marked(paid, shop, products)
@@ -156,7 +161,7 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
         shop = find_shop(shop_id)
         text = request.args.get("q", "")[:60]
         paid = mine()
-        products = paid.all(shop["id"])
+        products = stock(paid, shop)
         products += favourites.marked(paid, shop, products)
         found = search(products, text, LONG)
         known = {product["id"] for product in found}  # then what this shop has no price for: fruit, vegetables and scanned products
@@ -167,8 +172,8 @@ def register(app, cfg, groceries, prices, mine, own, read, refresher, choices, f
 
     def elsewhere(shop, here, found):
         """Products of another shop's catalogue that this one does not list, with where their price is from."""
-        known = {product["id"] for product in here}
-        return [] if shop["chain"] == CHAIN else [{**product, "at": product["chain"]} for product in found if product["id"] not in known]
+        known = {product["id"] for product in here} | {same(product) for product in here}
+        return [] if shop["chain"] == CHAIN else [{**product, "at": product["chain"]} for product in once(found) if product["id"] not in known and same(product) not in known]
 
     def find_product(id):
         product = mine().anywhere([id[:40]]).get(id) or own.find(id[:40])

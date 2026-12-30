@@ -44,6 +44,7 @@ public static partial class GroceriesFixture
     static readonly HttpClient Live = new() { Timeout = TimeSpan.FromSeconds(60) };
     static string[] asked = [];
     static int partly;
+    static bool standIn; // the nearest Spar lists nothing, so the server answers with another one
 
     public static int Counts; // how many changes of an amount reached the server
 
@@ -62,6 +63,7 @@ public static partial class GroceriesFixture
         Meant.Clear(); asked = []; Counts = 0;
         ResetOwn();
         partly = state == "reading" ? 2 : 0;
+        standIn = state == "stand-in";
         if (state is "shops" or "reading") Shops.AddRange(["lidl-1", "spar-1", "penny-1"]);
     }
 
@@ -91,7 +93,7 @@ public static partial class GroceriesFixture
     static HttpResponseMessage? ShopReply(HttpRequestMessage request, string path, JsonObject? body)
     {
         var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri!.Query);
-        asked = query["shops"]?.Split(',') ?? [];
+        asked = query["shops"]?.Split(',').Select(id => standIn && id == "spar-1" ? "spar-2" : id).ToArray() ?? [];
         if (path == "/api/groceries/nearby")
         {
             if ((string?)body!["place"] == "Nowhere") return Json(new { error = "No shop was found there. Try a town or a postcode." }, HttpStatusCode.NotFound);

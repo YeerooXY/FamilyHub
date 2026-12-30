@@ -49,6 +49,16 @@ class FavouriteTests(Routes):
         self.send("PUT", f"products/{CODE}/liked", {"on": False})
         self.assertNotIn("liked", self.front())
 
+    def test_no_offer_that_costs_less_elsewhere_and_none_twice(self):
+        for number, (name, price) in enumerate((("Próba serrano 100 g", 1200), ("PRÓBA SERRANO, 100 g", 1200), ("Drága serrano 100 g", 1300)), 4):
+            self.urls[f"{HOST}shop/serrano-{number}-100-g.p-{number}"] = page(str(number), name, MEAT, price, .1, code=None, usual=1800)
+        self.reader.run_once()
+        self.send("PUT", f"products/{CODE}/liked", {"on": True})
+        with patch("music_web.grocery_favourites.RARE", 1):
+            self.assertEqual([entry["name"] for entry in self.front()["liked-offers"]], ["Próba serrano", "Drága serrano"], "one name and price, one tile")
+            self.store.add_products(ALDI, [("aldi-9", 1102, "Drága serrano 100 g", "draga serrano 100 g", .1, "kg", 0, 1100, 11000, "", None, None)])
+            self.assertEqual([entry["name"] for entry in self.front()["liked-offers"]], ["Próba serrano"], "Aldi asks less without an offer")
+
     def test_a_brand_makes_nothing_alike(self):
         for number, (name, path) in enumerate((("Zorka citromos nudli 100 g", "tartos-elelmiszer/alapveto-elelmiszerek/x.c-1"), ("Zorka lecsó 100 g", "tartos-elelmiszer/alapveto-elelmiszerek/konzervek/x.c-2"),
                                                ("Zorka cukorka 100 g", SWEETS), ("Zorka felvágott 100 g", MEAT), ("Zorka tejkrém 100 g", "friss-elelmiszer/tejtermek-tojas-sajt/x.c-3"))):
