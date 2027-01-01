@@ -15,7 +15,8 @@ public partial class SudokuView : IAsyncDisposable
     [Inject] private TimeProvider Clock { get; set; } = default!;
 
     private sealed record Saved(string Seed, string Level, bool Daily, string Values, int[] Notes, long ActiveMs, bool Solved,
-        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "", List<Checkpoint>? Checkpoints = null, long? Before = null);
+        int Moves = 0, int Mistakes = 0, int Undos = 0, int NoteToggles = 0, string UnitOrder = "", List<Checkpoint>? Checkpoints = null, long? Before = null,
+        Dictionary<int, int[]>? Covered = null);
     private sealed record Move(int Cell, char Value, int Notes);
 
     private static readonly TimeZoneInfo Budapest = FindBudapest();
@@ -31,6 +32,7 @@ public partial class SudokuView : IAsyncDisposable
     private char[] values = new char[Sudoku.Cells];
     private int[] notes = new int[Sudoku.Cells];
     private readonly Stack<List<Move>> undo = new();
+    private SudokuCovered covered = new();
     private int selected = 40;
     private char lit = '0'; // the number touched last
     private long activeMs;
@@ -163,6 +165,7 @@ public partial class SudokuView : IAsyncDisposable
         play = SudokuPlay.Restore(saved.Moves, saved.Mistakes, saved.Undos, saved.NoteToggles, saved.UnitOrder);
         solved = saved.Solved && Sudoku.IsSolved(new string(values), puzzle.Solution);
         checkpoints = Kept(saved.Checkpoints);
+        covered = new(saved.Covered);
         before = saved.Before;
         undo.Clear();
         conflicts = Sudoku.Conflicts(values);
@@ -206,6 +209,7 @@ public partial class SudokuView : IAsyncDisposable
         solved = false;
         before = null;
         checkpoints = [];
+        covered = new();
         undo.Clear();
         conflicts = new bool[Sudoku.Cells];
         selected = FirstEmpty();
@@ -221,7 +225,7 @@ public partial class SudokuView : IAsyncDisposable
         if (together is not null) { KeepTogether(); return; }
         Remember();
         Preferences.Default.Set(Key(puzzle.Seed), JsonSerializer.Serialize(new Saved(puzzle.Seed, puzzle.Level.ToString(), daily,
-            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints, before)));
+            new string(values), notes, ActiveMs, solved, play.Moves, play.Mistakes, play.Undos, play.NoteToggles, play.UnitOrder, checkpoints, before, covered.Kept)));
         RememberUnfinished();
     }
 
@@ -304,16 +308,17 @@ public partial class SudokuView : IAsyncDisposable
             return;
         }
         // Placing a digit clears that digit from the notes of every cell it now rules out.
-        var moves = new List<Move> { new(selected, digit, mark) };
-        moves.AddRange(Sudoku.Peers(selected).Where(peer => (notes[peer] & bit) != 0).Select(peer => new Move(peer, values[peer], notes[peer] & ~bit)));
-        Apply(moves);
+        Apply(Moves(covered.Write(values, notes, selected, digit, mark)));
     }
 
     private void Erase()
     {
         if (Locked(selected) || values[selected] == '0' && notes[selected] == 0) return;
-        Apply([new(selected, '0', 0)]);
+        // A number gives back the notes it covered; a second press takes those away (owner, 1 Jan 2027).
+        Apply(Moves(covered.Erase(values, notes, selected)), "erase");
     }
+
+    private static List<Move> Moves(List<(int Cell, char Value, int Notes)> changes) => [.. changes.Select(change => new Move(change.Cell, change.Value, change.Notes))];
 
     private bool CanUndo => together?.CanUndo ?? undo.Count > 0;
     private bool HasEntries => notes.Any(marks => marks != 0) || !values.AsSpan().SequenceEqual(puzzle.Givens);
@@ -373,13 +378,13 @@ public partial class SudokuView : IAsyncDisposable
     private void Sound(string name, int after = 0) => JS.PlayGameSound(name, after);
 
     // What a number did, right after the pencil: it repeats, it filled a row, column or box (better for two at once,
-    // best for all three), or its nine are all placed. Only right numbers are cheered (owner, 28 Dec 2026).
+    // best for all three), or its nine are all placed. A number that is possible sounds the same as the right one: silence
+    // would tell that a guess is wrong (owner, 1 Jan 2027).
     private void AfterNumber(int cell)
     {
         if (conflicts[cell]) { Sound("wrong", 150); return; }
-        if (values[cell] != puzzle.Solution[cell]) return;
-        if (Sudoku.FilledAround(values, puzzle.Solution, cell) is > 0 and var filled) Sound("line" + filled, 140);
-        else if (Enumerable.Range(0, Sudoku.Cells).All(at => puzzle.Solution[at] != values[cell] || values[at] == values[cell])) Sound("nine", 220);
+        if (Sudoku.FilledAround(values, cell) is > 0 and var filled) Sound("line" + filled, 140);
+        else if (Remaining(values[cell]) == 0 && !Enumerable.Range(0, Sudoku.Cells).Any(at => values[at] == values[cell] && conflicts[at])) Sound("nine", 220);
     }
 
     private int Remaining(char digit) => 9 - values.Count(value => value == digit);
@@ -457,6 +462,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         if (disposed) return;
         disposed = true;
+        if (full) _ = FillScreen(false);
         Session.UiActiveChanged -= NativeVisibilityChanged;
         StopShared();
         lifetime.Cancel();

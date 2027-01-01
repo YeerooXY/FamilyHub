@@ -457,6 +457,7 @@
   <data name="Everyone on this server can see and play it." xml:space="preserve"><value>A szerver minden felhasználója láthatja és lejátszhatja.</value></data>
   <data name="Excellent" xml:space="preserve"><value>Kiváló</value></data>
   <data name="Exit full screen" xml:space="preserve"><value>Kilépés a teljes képernyőről</value></data>
+  <data name="Exit full screen (F)" xml:space="preserve"><value>Kilépés a teljes képernyőről (F)</value></data>
   <data name="Exit full screen (F11)" xml:space="preserve"><value>Kilépés a teljes képernyőről (F11)</value></data>
   <data name="External" xml:space="preserve"><value>Külső</value></data>
   <data name="Failed" xml:space="preserve"><value>Sikertelen</value></data>
@@ -554,7 +555,10 @@
   <data name="From " xml:space="preserve"><value>Forrás: </value></data>
   <data name="Ft" xml:space="preserve"><value>Ft</value></data>
   <data name="Full screen" xml:space="preserve"><value>Teljes képernyő</value></data>
+  <data name="Full screen (F)" xml:space="preserve"><value>Teljes képernyő (F)</value></data>
   <data name="Full screen (F11)" xml:space="preserve"><value>Teljes képernyő (F11)</value></data>
+  <data name="Full screen off" xml:space="preserve"><value>Teljes képernyő kikapcsolva</value></data>
+  <data name="Full screen on" xml:space="preserve"><value>Teljes képernyő bekapcsolva</value></data>
   <data name="General" xml:space="preserve"><value>Általános</value></data>
   <data name="Genre" xml:space="preserve"><value>Műfaj</value></data>
   <data name="Genres" xml:space="preserve"><value>Műfajok</value></data>
@@ -2813,7 +2817,7 @@
   <data name="Close how to play" xml:space="preserve"><value>Játékszabály bezárása</value></data>
   <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Töltsd ki minden sort, oszlopot és 3×3-as négyzetet az 1–9 számokkal úgy, hogy mindegyik pontosan egyszer szerepeljen.</value></data>
   <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Válassz egy mezőt, majd egy számot. Jegyzet módban kis jelölteket írsz helyette. Ha egy szám ismétlődik a sorában, oszlopában vagy négyzetében, pirosra vált.</value></data>
-  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, U writes numbers you are not sure of, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, az U a bizonytalan számokat írja, a C mentőpontot tesz le, a B visszalép hozzá, a Ctrl+Z visszavon.</value></data>
+  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, U writes numbers you are not sure of, C sets a checkpoint, B goes back to it, F fills the screen on a PC and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, az U a bizonytalan számokat írja, a C mentőpontot tesz le, a B visszalép hozzá, az F számítógépen kitölti a képernyőt, a Ctrl+Z visszavon.</value></data>
   <data name="Row {0}, column {1}" xml:space="preserve"><value>{0}. sor, {1}. oszlop</value></data>
   <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, megadott</value></data>
   <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, ismétlődik</value></data>

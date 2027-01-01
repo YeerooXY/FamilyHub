@@ -48,6 +48,7 @@ public partial class SudokuView
         unsureMode = false;
         play = new();
         checkpoints = [];
+        covered = new();
         undo.Clear();
         LayTogether();
         selected = FirstEmpty();

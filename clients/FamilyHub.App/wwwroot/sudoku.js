@@ -20,6 +20,12 @@ export function bind(surface, receiver) {
     surface.addEventListener('keydown', event => {
         if (event.defaultPrevented || event.isComposing || event.altKey || event.target.closest('dialog,input,textarea,select')) return;
         const key = event.key;
+        const full = surface.dataset.full, modified = event.ctrlKey || event.metaKey;
+        if (key === 'Escape' && full || key.toLowerCase() === 'f' && !modified && (full || surface.querySelector('#sd-full')?.getClientRects().length)) {
+            event.preventDefault();
+            if (!event.repeat) receiver.invokeMethodAsync('Full').catch(() => {});
+            return;
+        }
         const undo = (event.ctrlKey || event.metaKey) && key.toLowerCase() === 'z';
         if (event.ctrlKey || event.metaKey) { if (!undo) return; }
         const handled = undo || /^[1-9]$/.test(key) || /^Arrow(Up|Down|Left|Right)$/.test(key) ||
@@ -33,6 +39,13 @@ export function bind(surface, receiver) {
     const visibility = () => receiver.invokeMethodAsync('Visible', !document.hidden).catch(() => {});
     document.addEventListener('visibilitychange', visibility, {signal});
 }
+
+// Back leaves the full screen first.
+window.sudokuBack = () => {
+    const button = document.querySelector('.sudoku[data-full] #sd-full');
+    button?.click();
+    return Boolean(button);
+};
 
 // The light or dark setting, shared by Wordle, Sudoku and Word Families.
 export function bindTheme(surface, signal) {

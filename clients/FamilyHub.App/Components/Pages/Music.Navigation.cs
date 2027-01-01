@@ -112,6 +112,7 @@ public partial class Music
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return;
         if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
         if (view == "Wordle" && await PlaybackInterop.InvokeOrAsync(JS, "wordleBack", false)) return;
+        if (view == "Sudoku" && await PlaybackInterop.InvokeOrAsync(JS, "sudokuBack", false)) return;
         var game = GameViews.Is(view);
         await Navigate(game ? "Games" : "Hub");
         viewHistory.Clear();
@@ -182,6 +183,7 @@ public partial class Music
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
         if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return true;
         if (view == "Wordle" && await PlaybackInterop.InvokeOrAsync(JS, "wordleBack", false)) return true;
+        if (view == "Sudoku" && await PlaybackInterop.InvokeOrAsync(JS, "sudokuBack", false)) return true;
         if (ActiveSlot == "PlaylistEditor") { await LeaveEditor(() => Task.CompletedTask); StateHasChanged(); return true; }
         if (EntryScreen)
         {

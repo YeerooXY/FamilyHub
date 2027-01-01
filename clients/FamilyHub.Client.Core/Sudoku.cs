@@ -34,18 +34,20 @@ public static class Sudoku
         return conflicts;
     }
 
-    // How many of the row, column and box of a cell are full and right: 0 to 3. A mistake anywhere in one of them leaves it out.
-    public static int FilledAround(ReadOnlySpan<char> grid, string solution, int cell)
+    // How many of the row, column and box of a cell hold all nine numbers: 0 to 3. The solution plays no part, so nobody
+    // learns from it that a possible number is the wrong one.
+    public static int FilledAround(ReadOnlySpan<char> grid, int cell)
     {
-        bool row = true, column = true, box = true;
+        int row = 0, column = 0, box = 0;
         for (var at = 0; at < Cells; at++)
         {
-            if (grid[at] == solution[at]) continue;
-            if (at / 9 == cell / 9) row = false;
-            if (at % 9 == cell % 9) column = false;
-            if (at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3) box = false;
+            var bit = 1 << (grid[at] - '0');
+            if (at / 9 == cell / 9) row |= bit;
+            if (at % 9 == cell % 9) column |= bit;
+            if (at / 27 == cell / 27 && at % 9 / 3 == cell % 9 / 3) box |= bit;
         }
-        return (row ? 1 : 0) + (column ? 1 : 0) + (box ? 1 : 0);
+        const int all = 0b11_1111_1110;
+        return ((row & all) == all ? 1 : 0) + ((column & all) == all ? 1 : 0) + ((box & all) == all ? 1 : 0);
     }
 
     public static bool IsSolved(string grid, string solution) => grid == solution;

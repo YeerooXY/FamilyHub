@@ -41,14 +41,40 @@ internal static class SudokuChecks
         Check(!Sudoku.Conflicts(grid).Contains(true), "A solved grid has no conflicts");
         var broken = "5" + "5" + grid[2..];
         var one = grid.ToCharArray(); one[8] = one[72] = one[10] = '0';
-        Check(Sudoku.FilledAround(grid, grid, 40) == 3 && Sudoku.FilledAround(one, grid, 0) == 0, "A full board fills all three around a cell, and a gap in each fills none");
+        Check(Sudoku.FilledAround(grid, 40) == 3 && Sudoku.FilledAround(one, 0) == 0, "A full board fills all three around a cell, and a gap in each fills none");
         one[8] = grid[8];
-        Check(Sudoku.FilledAround(one, grid, 0) == 1, "A full row counts once");
+        Check(Sudoku.FilledAround(one, 0) == 1, "A full row counts once");
         one[72] = grid[72];
-        Check(Sudoku.FilledAround(one, grid, 0) == 2, "A full row and column count as two");
-        Check(Sudoku.FilledAround(broken, grid, 1) == 0 && Sudoku.FilledAround(broken, grid, 8) == 2, "A mistake leaves out its row, column and box, and no others");
+        Check(Sudoku.FilledAround(one, 0) == 2, "A full row and column count as two");
+        Check(Sudoku.FilledAround(broken, 1) == 0 && Sudoku.FilledAround(broken, 8) == 2, "A repeated number leaves out its row, column and box, and no others");
+        var possible = new string('0', 81).ToCharArray(); grid.AsSpan(0, 9).CopyTo(possible); (possible[0], possible[8]) = (possible[8], possible[0]);
+        Check(Sudoku.FilledAround(possible, 0) == 1, "A full row without repeats counts, also when it is not the solution");
         Check(Sudoku.Conflicts(broken)[0] && Sudoku.Conflicts(broken)[1], "Two fives in one row both conflict");
         Check(Sudoku.ArePeers(0, 80) == false && Sudoku.ArePeers(0, 20) && Sudoku.Peers(40).Count() == 20, "Each cell has 20 peers");
+
+        // A number gives its covered notes back when it is erased, in its own square and around it.
+        var board = new string('0', 81).ToCharArray(); var marked = new int[81]; var covered = new SudokuCovered();
+        void Do(List<(int Cell, char Value, int Notes)> changes) { foreach (var (at, value, left) in changes) (board[at], marked[at]) = (value, left); }
+        int Bits(params int[] numbers) => numbers.Sum(number => 1 << number);
+        (marked[0], marked[1], marked[9], marked[80]) = (Bits(1, 5, 7), Bits(5, 6), Bits(5), Bits(5));
+        var first = covered.Write(board, marked, 0, '5', Sudoku.Unsure);
+        Check(first[0] == (0, '5', Sudoku.Unsure) && first.Count == 3, "Writing a number changes its square first, then the notes around it");
+        Do(first);
+        Check(marked[1] == Bits(6) && marked[9] == 0 && marked[80] == Bits(5), "A written number leaves the notes around it, and no others");
+        Do(covered.Erase(board, marked, 0));
+        Check(board[0] == '0' && marked[0] == Bits(1, 5, 7) && marked[1] == Bits(5, 6) && marked[9] == Bits(5), "Erasing a number brings back every note it covered");
+        Do(covered.Write(board, marked, 0, '5', 0)); Do(covered.Write(board, marked, 0, '6', 0));
+        Check(marked[1] == Bits(5) && marked[9] == Bits(5), "Another number in the same square gives back the notes of the first and takes its own");
+        covered = new(System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, int[]>>(System.Text.Json.JsonSerializer.Serialize(covered.Kept)));
+        Do(covered.Erase(board, marked, 0));
+        Check(marked[0] == Bits(1, 5, 7) && marked[1] == Bits(5, 6), "The first notes come back after two numbers and a saved game");
+        Do(covered.Write(board, marked, 0, '5', 0)); Do(covered.Write(board, marked, 2, '7', 0)); Do(covered.Write(board, marked, 10, '5', 0)); Do(covered.Erase(board, marked, 0));
+        Check(marked[0] == Bits(1) && marked[1] == Bits(6) && marked[9] == 0, "Notes that became impossible in the meantime stay away");
+        Do(covered.Erase(board, marked, 0));
+        Check(marked[0] == 0 && board[0] == '0', "Erasing once more takes the notes away");
+
+        marked[20] = Bits(3, 7); Do(covered.Write(board, marked, 20, '4', 0)); Do(covered.Erase(board, marked, 20));
+        Check(marked[20] == Bits(3, 7), "A note that was impossible when it was written comes back as it was");
 
         // Play tracking: the order rows, columns and boxes are finished in, and the saved result.
         var solution = Sudoku.Generate("play-check", SudokuLevel.Easy).Solution;

@@ -29,6 +29,25 @@ function solve(grid) {
     return cells;
 }
 
+// Numbers that fit the board without a repeat and are still not the solution: a whole row, column or box, and all nine of one number.
+function guesses(givens, solution) {
+    const at = [...Array(81).keys()], units = at.slice(0, 9).flatMap(n => [at.filter(i => Math.floor(i / 9) === n), at.filter(i => i % 9 === n), at.filter(i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3) === n)]);
+    const peers = (a, b) => a !== b && units.some(unit => unit.includes(a) && unit.includes(b));
+    const fill = (steps, board = [...givens], put = []) => {
+        if (!steps.length) return put.some(([cell, digit]) => +digit !== solution[cell]) ? put : null;
+        for (const [cell, digit] of steps[0](board)) {
+            if (board[cell] !== '0' || at.some(other => board[other] === digit && peers(cell, other))) continue;
+            const next = [...board]; next[cell] = digit;
+            const found = fill(steps.slice(1), next, [...put, [cell, digit]]);
+            if (found) return found;
+        }
+        return null;
+    };
+    const first = (list, make) => { for (const item of list) { const found = make(item); if (found) return found; } };
+    return {line: first(units, unit => fill(unit.filter(cell => givens[cell] === '0').map(cell => () => [...'123456789'].map(digit => [cell, digit])))),
+        nine: first([...'123456789'], digit => fill(at.slice(0, 9).filter(row => !givens.slice(row * 9, row * 9 + 9).includes(digit)).map(row => () => at.slice(row * 9, row * 9 + 9).map(cell => [cell, digit]))))};
+}
+
 async function check(name, engine, options) {
     const browser = await engine.launch();
     try {
@@ -95,6 +114,24 @@ async function check(name, engine, options) {
             assert.match(state.focus, /sd-cell|sudoku-title/, `${name} ${label}: focus went to ${state.focus || 'the page'}`);
             return state;
         };
+
+        // A possible number sounds like the right one, so silence never tells that a guess is wrong (owner, 1 Jan 2027).
+        const start = await digits(), guess = guesses(start, solve(start));
+        assert.ok(guess.line && guess.nine, `${name}: no wrong guess fits this board`);
+        for (const [kind, sound] of [['line', /^line[123]$/], ['nine', /^(nine|line[123])$/]]) {
+            await page.evaluate(() => { window.heard = []; const real = window.realSounds ??= window.gameSounds; window.gameSounds = {...real, play: (...all) => { window.heard.push(all[0]); return real.play(...all); }}; });
+            for (const [cell, digit] of guess[kind]) {
+                await page.evaluate(() => { window.heard.length = 0; });
+                await page.locator(`.sd-cell[data-cell="${cell}"]`).click();
+                await page.locator('.sd-key').nth(digit - 1).click();
+                await page.waitForFunction(() => window.heard.includes('write'));
+            }
+            await page.waitForTimeout(150);
+            const heard = await page.evaluate(() => window.heard);
+            assert.ok(heard.some(item => sound.test(item)) && !heard.includes('wrong'), `${name}: a possible ${kind} stayed silent, heard ${heard}`);
+            for (const _ of guess[kind]) await page.getByRole('button', {name: t('Undo'), exact: true}).click();
+            await page.waitForFunction(before => [...document.querySelectorAll('.sd-cell')].map(cell => cell.querySelector('.sd-digit')?.textContent ?? '0').join('') === before, start);
+        }
 
         const first = await read('first', await play(5200, false, 'playing'));
         assert.deepEqual([first.title, first.compare, first.best], [t('Your first time at this level'), [], undefined]);

@@ -1049,3 +1049,11 @@ Up to three equal cards over the film's picture, stacked on phones: quality, wha
 Sudoku: notes of the highlighted number light up, the number stays lit on empty squares while notes are written, Not sure writes in purple, and a shared board has the colours of a game alone. Rendered on PC 1280, Mac 1280, iPhone, Android 412 and 360 and a phone on its side, in English and Hungarian, in both themes; keys U, N, C, B and undo. Topple: presses that wait are dropped by a fall, on PC, Mac, Android and iPhone (reduced motion). Bricks Away: speed, gravity and ball weight measured from video frames of the original; 18 levels and their challenges solved again, alone, in the editor and with two players in step; looks on iPhone and Android. Emulated only.
 
 Tests: `sudoku_games.cjs`, `sudoku_together.cjs`, `topple.cjs`, `games_bricks.cjs`.
+
+## 1 January 2027 Sudoku: full screen on a PC, fair sounds
+
+The button beside New puzzle, or F, fills the window with the board: 1280 x 720 from 378 to 688 px, 2000 x 1100 from 520 to 1068 px, 900 x 560, an upright 1000 x 1300 window and Mac 1280 x 800, in English, and in Hungarian at 1280 and on Mac. Checked: empty, all nine notes, solved, focus on the button, Escape with a window open, Back, quick clicks, reduced motion, no scroll, nothing cut. Phones have no button. The sounds for a full row, column or box and for a number's ninth copy depend on the board alone, so a possible wrong number sounds like the right one. Backspace on a number brings back the notes it covered, a second press removes them: PC, Mac, Android and iPhone.
+
+Not checked: the Windows app's own window going to full screen and back; the tests run in browsers.
+
+Tests: `sudoku_full.cjs`, `sudoku_finish.cjs`, `SudokuChecks.cs`.

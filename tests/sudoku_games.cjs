@@ -152,6 +152,20 @@ async function check(name, engine, options) {
         await shot('4-sudoku-playing');
         await checkClear(page, name, {labels, height});
         await notes.click();
+        // Backspace on a number brings back the notes under it and around it; once more takes them away (owner, 1 Jan 2027).
+        const marks = () => page.locator('.sd-cell').evaluateAll(cells => cells.map(item => item.querySelector('.sd-digit')?.textContent ?? [...item.querySelectorAll('.sd-notes i')].map(note => note.textContent || '.').join('')).join('|'));
+        const noted = await marks();
+        await cell(empty[1]).click();
+        await pad(solution[empty[1]]).click();
+        await until(empty[1], 'aria-label', new RegExp(': ' + solution[empty[1]] + '$'));
+        await cell(empty[1]).focus();
+        await page.keyboard.press('Backspace');
+        await until(empty[1], 'aria-label', /notes 1 2 3 4 5 6 7 8 9$/);
+        assert.equal(await marks(), noted, name + ': Backspace did not bring every note back');
+        await page.keyboard.press('Backspace');
+        await until(empty[1], 'aria-label', /empty$/);
+        for (let i = 0; i < 3; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
+        await page.waitForFunction(at => document.querySelector(`.sd-cell[data-cell="${at}"] .sd-notes`)?.textContent === '123456789', empty[1]);
         for (let i = 0; i < 12; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
         await until(empty[1], 'aria-label', /empty$/);

@@ -1,0 +1,33 @@
+/* The whole screen of a PC (owner, 1 Jan 2027): the board takes the height, everything else stands beside it in the middle. */
+.sudoku #sd-full { display:none; }
+@media (min-width:900px) and (min-height:560px) and (hover:hover) { .sudoku #sd-full { display:grid; } }
+.sudoku[data-full] #sd-full { display:grid; }
+html body:has(.workspace[data-app-view="Sudoku"] .sudoku[data-full]) { padding:0; grid-template:"main" minmax(0,1fr) / minmax(0,1fr); }
+html body:has(.workspace[data-app-view="Sudoku"] .sudoku[data-full]) :is(.app-header, .skip) { display:none; }
+@container (min-width:900px) and (min-height:560px) and (min-aspect-ratio:1/1) {
+    .sudoku[data-full] { --sd-board:min(100cqh - var(--fh-space-6), 100cqw - 440px); --sd-step:calc(var(--sd-board) / 9);
+        --sd-digit:calc(var(--sd-step) * .56); --sd-note:calc(var(--sd-step) * .24); --sd-press:clamp(var(--fh-text-2xl), calc(var(--sd-step) * .42), var(--fh-text-4xl)); padding:var(--fh-space-4); }
+    .sudoku[data-full] .sd-shell { width:fit-content; max-width:100%; height:calc(100cqh - var(--fh-space-6)); grid-template:1fr auto auto auto auto 1fr / auto clamp(340px, calc(var(--sd-board) * .5), 560px); column-gap:clamp(var(--fh-space-6), 3cqw, var(--fh-space-8)); animation:sd-fill 200ms ease-out; }
+    .sudoku[data-full] .sd-play { grid-area:1 / 1 / -1 / 2; }
+    .sudoku[data-full] .sd-grid { width:var(--sd-board); min-width:0; }
+    .sudoku[data-full] .sd-cell { font-size:var(--sd-digit); }
+    .sudoku[data-full] .sd-notes { padding:calc(var(--sd-step) * .05); font-size:var(--sd-note); }
+    .sudoku[data-full] .sd-header { grid-area:2 / 2; }
+    .sudoku[data-full] .sd-context { grid-area:3 / 2; }
+    .sudoku[data-full] :is(.sd-status, .sd-result) { grid-area:4 / 2; }
+    .sudoku[data-full] :is(.sd-pad, .sd-finish) { grid-area:5 / 2; gap:var(--fh-space-4); }
+    .sudoku[data-full] .sd-tools { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--fh-space-1); }
+    .sudoku[data-full] .sd-tools .sd-tool { justify-content:center; min-height:52px; font-size:var(--fh-text-md); }
+    .sudoku[data-full] .sd-digits { grid-template-columns:repeat(3, minmax(0,1fr)); gap:var(--fh-space-2); }
+    .sudoku[data-full] button.sd-key { height:clamp(64px, calc(var(--sd-step) * .9), 104px); font-size:var(--sd-press); }
+}
+/* A screen standing upright: the board takes the width and the buttons stay below it. */
+@container (min-width:900px) and (max-aspect-ratio:999/1000) {
+    .sudoku[data-full] { --sd-rest:330px; --sd-step:calc(min(100cqw - var(--fh-space-6), 100cqh - var(--sd-rest)) / 9); --sd-digit:calc(var(--sd-step) * .56); --sd-note:calc(var(--sd-step) * .24); }
+    .sudoku[data-full] .sd-shell { width:min(100%, calc(100cqh - var(--sd-rest))); animation:sd-fill 200ms ease-out; }
+    .sudoku[data-full] .sd-cell { font-size:var(--sd-digit); }
+    .sudoku[data-full] .sd-notes { padding:calc(var(--sd-step) * .05); font-size:var(--sd-note); }
+}
+@keyframes sd-fill { from { opacity:0; scale:.97; } }
+@media (prefers-reduced-motion:reduce) { .sudoku[data-full] .sd-shell { animation:none; } }
+body[data-effects="off"] .sudoku[data-full] .sd-shell { animation:none; }
