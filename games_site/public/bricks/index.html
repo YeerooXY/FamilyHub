@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bricks Away</title>
+<meta name="description" content="Fling balls at blocks and push them off the stage, alone or with a friend.">
+<meta name="theme-color" content="#0c1824">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../page.css">
+<link rel="stylesheet" href="bricks.css">
+</head>
+<body class="bricks">
+<main class="game" id="play">
+    <header class="bar">
+        <div class="goal"><b id="level"></b><span id="challenge"><i class="star" id="star" aria-hidden="true"></i><span id="challenge-text"></span></span></div>
+        <div class="meter" id="meter"></div>
+        <div class="tools"><button type="button" class="tool" id="own" hidden></button><button type="button" class="tool" id="restart" aria-keyshortcuts="R" data-t="restart"></button><button type="button" class="tool" id="menu" aria-keyshortcuts="Escape" data-t="levels"></button></div>
+    </header>
+    <div class="field-of-play">
+        <div class="stage"><canvas id="stage" tabindex="0" role="application" data-label="stage"></canvas><button type="button" class="main" id="burst" aria-keyshortcuts="E" data-t="burst" hidden></button></div>
+        <div class="rack" id="rack" role="radiogroup" data-label="balls"></div>
+    </div>
+    <div id="says"><p class="strip" id="trouble" role="status" hidden><i class="spin"></i><span data-t="lost"></span></p><p class="strip" id="note" role="status"></p><p class="unseen" id="status" role="status"></p></div>
+</main>
+
+<main class="game" id="editor" hidden>
+    <header class="bar">
+        <div class="goal"><b id="edit-name"></b><span id="edit-goal"></span></div>
+        <div class="tools"><button type="button" class="tool" data-do="undo" data-t="edit.undo" aria-keyshortcuts="Control+Z"></button><button type="button" class="tool" data-do="redo" data-t="edit.redo" aria-keyshortcuts="Control+Y"></button><button type="button" class="tool" data-do="zoom" data-t="edit.zoom"></button><button type="button" class="tool" data-do="goal" data-t="edit.settings"></button><button type="button" class="tool" data-do="share" data-t="edit.share"></button><button type="button" class="tool" data-do="back" data-t="back"></button><button type="button" class="main" data-do="try" data-t="edit.try"></button></div>
+    </header>
+    <div class="field-of-play">
+        <div class="stage"><div id="edit-pane"><canvas id="edit-stage" tabindex="0" role="application" data-label="edit.stage"></canvas></div></div>
+        <div class="rack" id="palette" role="radiogroup" data-label="edit.palette"></div>
+    </div>
+    <div id="edit-panel" role="toolbar" data-label="edit.panel">
+        <div class="stepper"><span data-t="edit.w"></span><button type="button" class="tool" data-do="narrower" data-label="edit.narrower">&minus;</button><b id="edit-w"></b><button type="button" class="tool" data-do="wider" data-label="edit.wider">+</button></div>
+        <div class="stepper"><span data-t="edit.h"></span><button type="button" class="tool" data-do="lower" data-label="edit.lower">&minus;</button><b id="edit-h"></b><button type="button" class="tool" data-do="taller" data-label="edit.taller">+</button></div>
+        <button type="button" class="tool" data-do="rotate" data-t="edit.rotate" aria-keyshortcuts="T"></button><button type="button" class="tool" data-do="copy" data-t="edit.copy" aria-keyshortcuts="C"></button><button type="button" class="tool" id="edit-special" data-do="special"></button><button type="button" class="tool" data-do="remove" data-t="edit.remove" aria-keyshortcuts="Delete"></button>
+    </div>
+</main>
+
+<dialog id="home" aria-labelledby="home-title">
+    <div class="sheet">
+        <div class="top"><h1 id="home-title" tabindex="-1" data-t="title"></h1><div class="pair"><button type="button" class="tool plain" id="sound"></button><button type="button" class="tool plain" id="music"></button><button type="button" class="tool plain" id="language" data-t="language"></button></div></div>
+        <p id="about" data-t="about"></p>
+        <p class="wrong" id="wrong" role="alert" hidden></p>
+        <form id="friend" class="line"><label class="field"><span data-t="name"></span><input id="name" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" required></label><button class="main" id="together"></button></form>
+        <section id="room" hidden>
+            <p id="who" role="status"></p>
+            <div class="line"><label class="field"><span data-t="link"></span><input id="link" readonly></label><button type="button" class="tool" id="copy" data-t="copy"></button></div>
+            <fieldset id="modes"><legend class="unseen" data-t="mode"></legend><label class="choice"><input type="radio" name="mode" value="team"><span data-t="team"></span></label><label class="choice"><input type="radio" name="mode" value="duel"><span data-t="duel"></span></label><p id="mode-says"></p></fieldset>
+        </section>
+        <div class="levels" id="levels" role="group" data-label="levels"></div>
+        <div class="top"><h2 data-t="edit.mine"></h2><button type="button" class="tool" id="new-level" data-t="edit.new"></button></div>
+        <div class="levels" id="mine" role="group" data-label="edit.mine"></div>
+        <p class="rule" data-t="how"></p>
+        <div class="ends"><button type="button" class="tool" id="leave" data-t="leave" hidden></button><button type="button" class="tool" id="back" data-t="back" hidden></button><a class="tool" id="other" href="../" data-t="other"></a></div>
+    </div>
+</dialog>
+
+<dialog id="done" aria-labelledby="done-title">
+    <div class="sheet narrow">
+        <i class="star big" id="done-star" aria-hidden="true"></i>
+        <h2 id="done-title" tabindex="-1"></h2>
+        <p id="done-challenge"></p>
+        <div class="count" id="done-points"></div>
+        <dl class="facts"><div><dt data-t="shots"></dt><dd id="done-shots"></dd></div><div><dt data-t="time"></dt><dd id="done-time"></dd></div></dl>
+        <div id="prize" hidden><span id="prize-ball" aria-hidden="true"></span><p><b data-t="unlocked"></b><span id="prize-text"></span></p></div>
+        <div class="ends"><button type="button" class="main" id="next" data-t="next"></button><button type="button" class="tool" id="again" data-t="again"></button><button type="button" class="tool" id="own-done" hidden></button><button type="button" class="tool" id="to-levels" data-t="levels"></button></div>
+    </div>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+    <form class="sheet narrow" id="settings-form">
+        <h2 id="settings-title" tabindex="-1" data-t="edit.settings"></h2>
+        <label class="field"><span data-t="edit.name"></span><input id="level-name" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
+        <div class="setting"><span data-t="edit.goal"></span><div class="stepper"><button type="button" class="tool" id="goal-less" data-label="edit.goalLess">&minus;</button><b id="level-goal" role="status"></b><button type="button" class="tool" id="goal-more" data-label="edit.goalMore">+</button></div><span id="level-possible"></span></div>
+        <div class="setting"><label class="field"><span data-t="challenge"></span><select id="level-star"><option value="" data-t="edit.star.none"></option><option value="shots" data-t="edit.star.shots"></option><option value="clean" data-t="edit.star.clean"></option><option value="all" data-t="edit.star.all"></option><option value="quiet" data-t="edit.star.quiet"></option><option value="points" data-t="edit.star.points"></option><option value="only" data-t="edit.star.only"></option><option value="seconds" data-t="edit.star.seconds"></option></select></label>
+            <div class="stepper" id="star-number"><button type="button" class="tool" id="star-less" data-label="edit.less">&minus;</button><b id="star-value" role="status"></b><button type="button" class="tool" id="star-more" data-label="edit.more">+</button></div><label class="field" id="star-ball-field"><span data-t="edit.ball"></span><select id="star-ball"><option value="small" data-t="ball.small"></option><option value="medium" data-t="ball.medium"></option><option value="large" data-t="ball.large"></option></select></label></div>
+        <div class="ends"><button class="main" data-t="edit.close"></button><button type="button" class="tool" id="delete-level"></button></div>
+    </form>
+</dialog>
+
+<dialog id="share" aria-labelledby="share-title">
+    <div class="sheet narrow">
+        <h2 id="share-title" data-t="edit.share"></h2>
+        <p data-t="edit.shareSays"></p>
+        <div class="line"><label class="field"><span data-t="edit.link"></span><input id="level-link" readonly></label><button type="button" class="main" id="copy-level" data-t="copy"></button></div>
+        <div class="ends"><button type="button" class="tool" id="share-close" data-t="edit.close"></button></div>
+    </div>
+</dialog>
+<script src="../paper.js"></script>
+<script src="physics.js"></script>
+<script src="rules.js"></script>
+<script src="levels.js"></script>
+<script src="custom.js"></script>
+<script src="room.js"></script>
+<script src="../link.js"></script>
+<script src="texts.js"></script>
+<script src="sounds.js"></script>
+<script src="draw.js"></script>
+<script src="editor.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

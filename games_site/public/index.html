@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three heroes</title>
+<meta name="description" content="A puzzle game for one to five players. Everybody plays one hero, and every map needs the whole team.">
+<meta name="theme-color" content="#0c1824">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<main class="game">
+    <header class="bar">
+        <h1 class="unseen" data-t="title">Three heroes</h1>
+        <div class="heroes" role="group" aria-label="Heroes" data-label="heroes" id="heroes"></div>
+        <dl class="score">
+            <div><dt data-t="time">Time</dt><dd id="time">0:00</dd></div>
+            <div><dt data-t="gems">Gems</dt><dd id="gems">0</dd></div>
+            <div><dt data-t="falls">Falls</dt><dd id="falls">0</dd></div>
+        </dl>
+        <div class="tools" role="group" aria-label="Menu" data-label="menu">
+            <button type="button" class="tool" id="undo" data-t="undo" hidden>Undo reset</button>
+            <button type="button" class="tool" id="whole" aria-pressed="false" aria-keyshortcuts="M" aria-label="Whole map" data-label="whole"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/></svg><span data-t="whole">Whole map</span></button>
+            <button type="button" class="tool" id="reset" aria-keyshortcuts="Backspace"></button>
+            <button type="button" class="tool" id="pause" aria-keyshortcuts="P" aria-haspopup="dialog"><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg><span id="pause-text"></span></button>
+        </div>
+    </header>
+    <div class="stage"><canvas id="room" tabindex="0" role="application" data-label="picture"></canvas></div>
+    <div class="pads" id="pads" aria-hidden="true">
+        <div class="pad"><span data-bits="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span data-bits="2"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></div>
+        <div class="pad"><span data-bits="8" class="small"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></span><span data-bits="4" class="big"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></span></div>
+    </div>
+    <div id="says">
+        <p class="strip" id="trouble" role="status" hidden><i class="spin"></i><span data-t="lost"></span></p>
+        <p class="strip" id="note" role="status"></p>
+        <p class="unseen" role="status" id="status"></p>
+    </div>
+</main>
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+    <div class="team" aria-hidden="true"></div>
+    <div class="sheet">
+        <h2 id="welcome-title" tabindex="-1">Three heroes</h2>
+        <p data-t="about"></p>
+        <p class="wrong" id="wrong" role="alert" hidden></p>
+        <form id="enter" class="line">
+            <label class="field"><span data-t="name">Your name</span><input id="name" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go" required></label>
+            <button class="main" id="together"></button>
+        </form>
+        <form id="by-code" class="line">
+            <label class="field"><span data-t="code">Room code</span><input id="code" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"></label>
+            <button class="tool" data-t="join">Join</button>
+        </form>
+        <div class="ends"><button type="button" class="tool" id="alone" data-t="alone">Play alone</button><a class="tool plain" href="bricks/" data-t="bricks">Bricks Away</a><button type="button" class="tool plain" data-sound></button><button type="button" class="tool plain" data-language data-t="language">Magyar</button></div>
+    </div>
+</dialog>
+
+<dialog id="lobby" aria-labelledby="lobby-title">
+    <div class="sheet">
+        <div class="top"><h2 id="lobby-title" tabindex="-1"></h2><button type="button" class="tool" data-invite data-t="invite">Invite</button></div>
+        <label class="field link" id="link-line"><span data-t="link">Link to this room</span><input id="link" readonly></label>
+        <div class="cards" id="cards" role="group" aria-label="Heroes" data-label="heroes"></div>
+        <p id="watching" hidden></p>
+        <div id="options" class="options">
+            <fieldset id="sizes"><legend data-t="heroes">Heroes</legend></fieldset>
+            <fieldset id="days"><legend data-t="map">Map</legend></fieldset>
+        </div>
+        <p id="chosen" hidden></p>
+        <dl class="keys" id="keys"></dl>
+        <p data-t="gates" class="rule"></p>
+        <div class="ends"><button type="button" class="main" id="go" data-t="start">Start</button><button type="button" class="tool" data-leave data-t="leave">Leave</button></div>
+    </div>
+</dialog>
+
+<dialog id="menu" aria-labelledby="menu-title">
+    <div class="sheet narrow">
+        <div class="top"><h2 id="menu-title" tabindex="-1"></h2><div class="pair"><button type="button" class="tool plain" data-sound></button><button type="button" class="tool plain" data-language data-t="language">Magyar</button></div></div>
+        <p id="waits" hidden></p>
+        <div class="ends"><button type="button" class="main" id="go-on"></button><button type="button" class="tool for-touch" id="menu-reset"></button></div>
+        <div id="map-line" class="maps-line"><span id="map-word" data-t="map">Map</span><div class="maps" id="maps" role="group" aria-labelledby="map-word"></div></div>
+        <ul class="people" id="people" aria-label="Players" data-label="players"></ul>
+        <div class="ends"><button type="button" class="tool" data-invite data-t="invite">Invite</button><button type="button" class="tool" id="end" data-t="end">End the game</button><button type="button" class="tool" data-leave data-t="leave">Leave</button></div>
+    </div>
+</dialog>
+
+<dialog id="done" aria-labelledby="done-title">
+    <div class="team" aria-hidden="true"></div>
+    <div class="sheet narrow">
+        <h2 id="done-title" tabindex="-1" data-t="home">Everybody is home</h2>
+        <p id="done-text"></p>
+        <p id="next-by" hidden></p>
+        <div class="ends" id="after"><button type="button" class="main" id="next" data-t="next">Next map</button><button type="button" class="tool" id="again" data-t="again">Play again</button><button type="button" class="tool" id="change" data-t="change">Change the team</button></div>
+        <div class="ends" id="after-guest" hidden><button type="button" class="tool" data-leave data-t="leave">Leave</button></div>
+    </div>
+</dialog>
+<script src="rules.js"></script>
+<script src="maps.js"></script>
+<script src="room.js"></script>
+<script src="match.js"></script>
+<script src="device.js"></script>
+<script src="paper.js"></script>
+<script src="pieces.js"></script>
+<script src="scenery.js"></script>
+<script src="draw.js"></script>
+<script src="texts.js"></script>
+<script src="sounds.js"></script>
+<script src="link.js"></script>
+<script src="controls.js"></script>
+<script src="windows.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

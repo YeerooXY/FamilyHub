@@ -6,9 +6,9 @@ One to five heroes start a map together and all of them have to reach their door
 
 ![Layout sketch of an example room](room.png)
 
-The sketch shows where things are. The look is chosen later from pictures.
+The sketch shows where things are. The look is a paper theatre, chosen by the owner on 31 December 2026 and drawn in the made maps: [record](../../verification/three-heroes-paper-2026-12-31/README.md).
 
-**Made maps can be played:** open [maps/index.html](maps/index.html) in a browser on the PC. Choose one to five heroes and one of seven maps; one person switches between the heroes. `node docs/plans/three-heroes/maps/maps.check.cjs` tries the rules and plays all 35 maps to the end, `node tests/three_heroes_maps.cjs` checks the page.
+**Made maps can be played:** start `games_site/start.cmd`, alone or with others by a link ([games site](../../../games_site/README.md)). `node games_site/maker/maps.check.cjs` tries the rules and plays all 35 maps to the end, `node tests/three_heroes_maps.cjs` checks the page.
 
 **The first room** is hand-made and has the older rules: open [play/index.html](play/index.html) in a browser on the PC. `node docs/plans/three-heroes/play/play.test.cjs` checks the rules and plays the room to the end, `node tests/three_heroes.cjs` does the same with real key presses.
 
@@ -92,7 +92,7 @@ Everyone else has Ask for a reset. The host sees who asked and resets with one t
 
 ## A new map every day
 
-Maps put together from random squares are either dull or impossible. `maps/make.js` and `maps/solve.js` make them like this:
+Maps put together from random squares are either dull or impossible. `games_site/maker/make.js` and `solve.js` make them like this:
 
 1. A map has three stages. Each stage has one lane for every hero, with a pool only that hero can cross. More players therefore get a bigger map, and everybody has a lane of their own. A single player gets two lanes.
 2. In the first and last stage the lanes open each other's gates. The middle stage is either lamps with switches, where every lane has to flip something in every answer, or scales.
@@ -111,6 +111,7 @@ Not measured yet: how hard the maps feel to people. After each map everyone can 
 - One player's device, a PC if there is one, decides what happens; the others send their key presses. Your own hero moves at once and is corrected if needed. If that player leaves, another device takes over.
 - The server passes the messages on. FamilyHub's server program cannot keep a live line open, so this needs a small second service behind the same address and the same sign-in. At home the server answers this PC in about 1 ms.
 - Rules, solver and bot are the same code, so a map that is proven on the PC is playable on the phone.
+- The canvas draws the paper look without picture files: `games_site/public/paper.js` cuts a sheet with its shadow, `pieces.js` holds heroes and objects, `scenery.js` rock and walls, `draw.js` the camera.
 
 Main risks: movement that does not feel good (step 3 answers this), pushing and carrying each other over a slow mobile connection, and parts repeating too often (there are about 15 kinds so far).
 
@@ -119,11 +120,15 @@ Main risks: movement that does not feel good (step 3 answers this), pushing and 
 1. Done on 25 December: one hand-made room on the PC, one person switching between the heroes, with Reset, Undo and Pause.
 2. Done on 25 December: all objects, the three balls, five heroes, the map maker with its proof, and 35 maps on the PC.
 3. The owner plays some of them and says whether moving and solving is fun, and what is too easy or too hard.
-4. Several devices together, with touch buttons, gamepads and the rest of the host's controls.
-5. The look: three pictures to choose from, then the heroes, rooms, sounds and movement in that style.
+4. Done on 31 December, on the PC only: several devices together, touch buttons, gamepads and the host's controls, on a [website of its own](../games-with-friends.md). Left out for now: Skip room, hints and checkpoints.
+5. The look. Done on 31 December: heroes, rooms and movement as a paper theatre, chosen from [three pictures](../../concepts/three-heroes-look-2026-12-31/README.md). Sounds are still missing.
 6. The daily map in Games with results, streak, statistics and watching others who are still playing.
 
 Each step ends with something to play. Steps 4 and 6 change the server and need the owner's yes.
+
+## More than five heroes
+
+Tried on 31 December with made-up heroes. Six work with the present map maker, but its last stage takes about 27 seconds for each try, and neither of two tries was good. A sixth hero needs a pool, an ability and a look of its own. Eight failed in the first stage and need a better map maker first. For bigger groups, teams of up to five that race on the same map would need no new heroes.
 
 ## To decide
 

@@ -1,0 +1,113 @@
+:root { --bg:#0c1824; --surface:#16293b; --raised:#22405a; --edge:#fff2; --ink:#f3f6fa; --muted:#a9bdd0; --accent:#ffcf5c; --on-accent:#1b1404; --ember:#ff8a3c; --tide:#4aa8ff; --quartz:#b48cff; --volt:#ff7ab8; --gale:#8fe8d0; --danger:#ff9d8f; --radius:10px; --gap:10px; color-scheme:dark; }
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+html { -webkit-text-size-adjust:100%; }
+body { overflow:hidden; background:var(--bg); color:var(--ink); font:500 16px/1.45 "Segoe UI", system-ui, sans-serif; }
+.game { position:relative; display:grid; grid-template-rows:auto minmax(0,1fr); gap:var(--gap); height:100dvh; padding:max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+/* The heroes take what their names need. When it gets narrow, only the long names are cut. */
+.bar { display:grid; grid-template-columns:fit-content(52%) 1fr auto; align-items:center; gap:14px; }
+.heroes { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(44px,auto); justify-content:start; gap:8px; min-width:0; }
+.tools { display:flex; justify-content:flex-end; gap:8px; }
+
+/* Buttons are pieces of paper: a light upper edge, a darker lower one and a short shadow. */
+.tool, .main, .card { min-height:44px; padding:0 16px; border:0; border-radius:var(--radius); background:var(--raised); color:var(--ink); font:inherit; font-weight:650; white-space:nowrap; cursor:pointer; box-shadow:inset 0 1px 0 var(--edge), inset 0 -2px 0 #0003, 0 2px 5px #0005; transition:background-color 160ms, scale 160ms, box-shadow 160ms; -webkit-tap-highlight-color:transparent; }
+.tool { display:inline-flex; align-items:center; justify-content:center; gap:9px; }
+.main { min-height:48px; background:var(--accent); color:var(--on-accent); }
+.plain { background:none; box-shadow:none; color:var(--muted); }
+@media (hover:hover) { .tool:hover, .choice:hover, .card:hover { background:color-mix(in srgb, var(--ink) 9%, var(--raised)); } .main:hover { background:color-mix(in srgb, #fff 22%, var(--accent)); } .plain:hover { background:var(--raised); color:var(--ink); } }
+.tool:focus-visible, .main:focus-visible, .card:focus-visible, .choice:has(:focus-visible) { outline:none; scale:1.04; box-shadow:0 0 18px color-mix(in srgb, var(--accent) 65%, transparent); }
+.ends .main:focus-visible { scale:1.012; } /* A wide button would grow into the one beside it. */
+h2:focus { outline:none; }
+[aria-disabled="true"] { cursor:default; }
+[data-hero] { --hero:var(--ember); } [data-hero="tide"] { --hero:var(--tide); } [data-hero="quartz"] { --hero:var(--quartz); } [data-hero="volt"] { --hero:var(--volt); } [data-hero="gale"] { --hero:var(--gale); }
+.tool[aria-pressed="true"], .card[aria-pressed="true"] { background:color-mix(in srgb, var(--hero, var(--accent)) 38%, var(--surface)); } .choice:has(:checked) { background:var(--ink); color:var(--surface); }
+.face { flex:none; width:26px; height:26px; }
+.heroes .tool { min-width:0; padding:0 12px 0 8px; gap:6px; } .heroes .tool span { overflow:hidden; text-overflow:ellipsis; }
+.heroes .tool[aria-disabled="true"] { background:var(--surface); color:var(--muted); font-weight:500; } .heroes .tool[aria-disabled="true"] kbd { display:none; }
+.sign { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.tools .sign { display:none; }
+kbd { min-width:22px; padding:1px 6px; border-radius:5px; background:#fff2; color:var(--ink); font:600 13px/1.5 inherit; font-family:inherit; text-align:center; }
+.score { display:flex; justify-self:center; gap:20px; font-variant-numeric:tabular-nums; }
+.score div { display:flex; gap:7px; white-space:nowrap; }
+.score dt { color:var(--muted); } .score dd { font-weight:700; }
+
+/* The frame of the paper theatre. Safari paints what lies behind the picture again for every frame, so it is one plain colour with
+   borders for its edges. A gradient or an inner shadow here cost more time than the game. The shadow on the stage and the round corners are in the picture. */
+.stage { min-height:0; padding:9px; border:3px solid; border-color:#8aaace #3d6089 #2b4869 #7196c0; border-radius:16px; background:#4b739f; }
+.stage canvas { display:block; width:100%; height:100%; outline:none; touch-action:none; }
+#says { position:absolute; }
+.strip { position:fixed; inset-inline:0; width:fit-content; margin-inline:auto; z-index:2; pointer-events:none; display:flex; align-items:center; gap:10px; max-width:calc(100% - 40px); padding:9px 16px; border-radius:var(--radius); background:var(--surface); box-shadow:inset 0 1px 0 var(--edge), 0 6px 20px #0008; }
+#trouble { top:84px; } #note { bottom:46px; opacity:0; visibility:hidden; transition:opacity 200ms, visibility 200ms; } #note.on { opacity:1; visibility:visible; } dialog #note { bottom:max(12px, env(safe-area-inset-bottom)); }
+.spin { flex:none; width:18px; height:18px; border:3px solid #fff3; border-top-color:var(--accent); border-radius:50%; animation:spin 900ms linear infinite; } @keyframes spin { to { rotate:360deg; } }
+.unseen { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+dialog { width:min(860px, calc(100% - 24px)); max-width:none; max-height:none; margin:auto; padding:0; overflow:visible; border:0; background:none; color:var(--ink); }
+dialog::backdrop { background:#050d15a6; }
+.sheet { --x:26px; --y:24px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; max-height:calc(100dvh - 24px); padding:var(--y) var(--x); overflow:auto; overscroll-behavior:contain; border-radius:16px; background:var(--surface); box-shadow:inset 0 1px 0 var(--edge), 0 20px 60px #000a; }
+#welcome, dialog:has(.narrow) { width:min(560px, calc(100% - 24px)); }
+.team { display:flex; justify-content:center; gap:10px; height:60px; margin-bottom:-5px; } .team .face { width:64px; height:64px; } .team ~ .sheet { max-height:calc(100dvh - 90px); }
+h2 { font-size:26px; line-height:1.2; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.ends { display:flex; flex-wrap:wrap; gap:10px; } .ends > * { flex:1 1 auto; max-width:300px; min-height:48px; } .ends .main { flex-grow:3; max-width:none; }
+.pair { display:flex; }
+.maps-line { display:grid; gap:6px; color:var(--muted); } .maps { display:grid; grid-template-columns:repeat(auto-fit, minmax(58px,1fr)); gap:8px; } .maps .tool { padding:0 6px; }
+.line { display:flex; align-items:end; gap:10px; }
+.field { flex:1; display:grid; gap:4px; min-width:0; color:var(--muted); font-size:14px; }
+.field input { width:100%; min-height:48px; padding:0 14px; border:2px solid #fff2; border-radius:var(--radius); background:#0c1824; color:var(--ink); font:600 16px/1.4 inherit; font-family:inherit; }
+.field input:focus { outline:none; border-color:var(--accent); } #code { text-transform:uppercase; } #code::placeholder { color:#6d8296; }
+.link { grid-template-columns:auto 1fr; align-items:center; gap:12px; } .link input { min-height:44px; color:var(--muted); font-weight:500; }
+.wrong { padding:10px 14px; border-radius:var(--radius); background:#5a2a2e; }
+.cards { display:grid; grid-template-columns:repeat(max(3, var(--n)), minmax(0,1fr)); gap:10px; }
+.card { display:grid; grid-template-rows:auto auto 1fr auto; justify-items:center; gap:3px; min-width:0; padding:12px 8px 10px; text-align:center; white-space:normal; font-size:14px; font-weight:500; line-height:1.35; }
+.card .face { width:58px; height:58px; } .card b { font-size:16px; } .card i { color:var(--muted); font-style:normal; } .card[aria-pressed="true"] i, .card:hover i { color:var(--ink); } .card em { max-width:100%; margin-top:6px; padding:3px 10px; overflow:hidden; text-overflow:ellipsis; overflow-wrap:anywhere; border-radius:6px; background:#0c182488; font-style:normal; font-weight:650; }
+.card.free em { background:none; color:var(--muted); font-weight:500; }
+.options { display:grid; gap:10px; }
+fieldset { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; padding:0; border:0; }
+legend { float:left; width:64px; color:var(--muted); }
+.choice { position:relative; display:grid; place-items:center; min-width:48px; min-height:44px; padding:0 14px; border-radius:var(--radius); background:color-mix(in srgb, var(--raised) 55%, var(--surface)); font-weight:650; cursor:pointer; transition:background-color 160ms, scale 160ms, box-shadow 160ms; }
+.choice input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+.keys { display:flex; flex-wrap:wrap; gap:8px 22px; font-size:14px; } .keys div { display:flex; align-items:center; gap:7px; white-space:nowrap; } .keys dt { color:var(--muted); }
+.rule { color:var(--muted); font-size:14px; }
+.people { display:grid; grid-template-columns:minmax(0,1fr); gap:4px; padding:0; list-style:none; } .people li { display:flex; align-items:center; gap:10px; min-height:44px; } .people b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .people i { color:var(--muted); font-style:normal; font-size:14px; } .people .blank { width:26px; } .people .tool { padding:0 12px; font-size:14px; }
+
+/* Touch: no keys, buttons for the thumbs. Held upright they lie below the stage, on its side over its lower corners. */
+.pads { display:none; justify-content:space-between; gap:16px; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.pad { display:flex; align-items:end; gap:10px; }
+.pad span { display:grid; place-items:center; width:76px; height:76px; border-radius:18px; background:#22405ab3; box-shadow:inset 0 1px 0 var(--edge), inset 0 -3px 0 #0003; transition:background-color 80ms, scale 80ms; } .pad .small { width:60px; height:60px; } .pad .big { width:92px; height:92px; }
+.pad span.on { background:color-mix(in srgb, var(--accent) 70%, #22405a); scale:.95; } .pad svg { width:44%; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.touch .pads { display:flex; } .touch kbd, .touch .keys { display:none; }
+.touch .game { --gap:8px; padding:max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+.touch .game { grid-template-rows:auto minmax(0,1fr) auto; } .touch .stage { padding:4px; border-width:2px; border-radius:12px; }
+.touch .tools .sign { display:block; } .touch .tools .tool:has(.sign) { width:44px; padding:0; } .touch .tools .sign + span, .touch .heroes .tool span { position:absolute; clip-path:inset(50%); } .touch .heroes .tool { width:44px; padding:0; } .touch #reset, :root:not(.touch) .for-touch { display:none; }
+.touch .bar { grid-template-columns:auto 1fr; gap:8px; } .touch .heroes, .touch .tools { gap:5px; } .touch .score { grid-row:2; grid-column:1 / -1; justify-content:center; gap:16px; font-size:14px; }
+.touch .pads { padding:0 10px; }
+/* Notes keep away from the thumbs: below the bar in a game, at the upper edge over a window. */
+.touch #note { bottom:auto; top:calc(max(6px, env(safe-area-inset-top)) + 92px); } .touch #trouble { top:calc(max(6px, env(safe-area-inset-top)) + 146px); } .touch dialog #note { top:max(6px, env(safe-area-inset-top)); } .touch dialog #trouble { top:calc(max(6px, env(safe-area-inset-top)) + 54px); }
+
+@media (max-width:1270px) { .tool kbd { display:none; } .score { gap:12px; font-size:14px; } .bar .tool { padding:0 12px; } }
+@media (max-width:1100px) { .bar { grid-template-columns:auto 1fr; } .score { grid-row:2; grid-column:1 / -1; justify-content:center; } }
+@media (max-width:760px) {
+    :root:not(.touch) .bar { grid-template-columns:minmax(0,1fr); gap:8px; } :root:not(.touch) .score { grid-row:auto; } .tools { justify-content:flex-start; flex-wrap:wrap; } .touch .tools { justify-content:flex-end; } .bar .tool { padding:0 9px; font-size:14px; } .heroes .tool span { position:absolute; clip-path:inset(50%); }
+    .sheet { --x:16px; --y:18px; gap:14px; }
+    .cards { grid-template-columns:1fr; gap:7px; } .card { grid-template:auto auto / 44px auto minmax(0,1fr); justify-items:start; align-items:center; gap:2px 10px; min-height:58px; padding:7px 12px; text-align:left; } .card .face { grid-row:1 / 3; width:42px; height:42px; } .card i { grid-area:2 / 2 / 3 / 4; } .card em { grid-area:1 / 3; justify-self:end; margin:0; white-space:nowrap; }
+    /* The name on a line of its own, below it what the host can do with this player. */
+    .people li:has(.tool:not([hidden])) { flex-wrap:wrap; justify-content:flex-end; margin-bottom:6px; } .people li:has(.tool:not([hidden])) b { flex:1 0 calc(100% - 40px); }
+    legend { width:100%; margin-bottom:6px; float:none; } .link { grid-template-columns:1fr; } .ends > * { max-width:none; }
+    fieldset { display:grid; grid-template-columns:repeat(5, 1fr); } #days { grid-template-columns:repeat(4, 1fr); } legend, #sizes .choice:first-of-type { grid-column:1 / -1; } #days .choice:first-of-type { grid-column:span 2; } .choice { padding:0 6px; }
+}
+@media (max-width:389px) { .pad span { width:66px; height:66px; } .pad .small { width:54px; height:54px; } .pad .big { width:80px; height:80px; } }
+@media (max-height:760px) { .sheet { --y:18px; gap:12px; } }
+/* What starts the game stays in sight, however long the list above it is. */
+#lobby .ends { position:sticky; bottom:calc(var(--y) * -1); z-index:1; margin:0 calc(var(--x) * -1) calc(var(--y) * -1); padding:12px var(--x) var(--y); background:var(--surface); }
+@media (max-height:500px) {
+    .team { display:none; } .team ~ .sheet, .sheet { --x:18px; --y:10px; max-height:calc(100dvh - 12px); } h2 { font-size:21px; } #lobby { width:calc(100% - 12px); }
+    .rule, .link, .card em span { display:none; } .field input, .ends > *, .main { min-height:44px; } .sheet, .team ~ .sheet { gap:7px; } #lobby .ends { padding-top:8px; }
+    .cards { grid-template-columns:repeat(max(3, var(--n)), minmax(0,1fr)); gap:8px; } .card { grid-template:auto auto auto / auto 1fr; justify-items:start; align-items:center; gap:0 8px; min-height:0; padding:7px 10px 8px; text-align:left; font-size:13px; line-height:1.25; } .card .face { grid-area:1 / 1 / 3 / 2; width:34px; height:34px; } .card b { grid-area:1 / 2; } .card em { grid-area:2 / 2; justify-self:start; margin:0; padding:0 7px; white-space:nowrap; } .card i { grid-area:3 / 1 / 4 / 3; margin-top:4px; }
+    .options { gap:6px; } fieldset, #days { display:flex; gap:5px; } legend { width:auto; margin:0; float:left; } .choice { min-width:44px; padding:0 8px; }
+    /* A phone on its side: the picture has the whole screen, and everything else lies over its corners. */
+    .touch .game { display:block; padding:0; } .touch .stage { position:absolute; inset:0; padding:0; border:0; border-radius:0; } .touch .bar { position:absolute; z-index:1; inset:max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) auto max(8px, env(safe-area-inset-left)); grid-template-columns:auto 1fr auto; } .touch .score { grid-row:1; grid-column:2; }
+    .touch #note, .touch dialog #note { top:max(8px, env(safe-area-inset-top)); } .touch #trouble, .touch dialog #trouble { top:calc(max(8px, env(safe-area-inset-top)) + 54px); }
+    .touch .pads { position:absolute; z-index:1; inset:auto max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); padding:0; pointer-events:none; } .touch .pad { pointer-events:auto; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; } .tool:focus-visible, .ends .main:focus-visible, .main:focus-visible, .card:focus-visible, .choice:has(:focus-visible), .pad span.on { scale:1; } .spin { animation-duration:3s; } }
+a.tool { text-decoration:none; }
