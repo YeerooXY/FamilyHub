@@ -23,7 +23,8 @@ public static partial class GroceriesFixture
 
     static void ResetRecipes(string state)
     {
-        Recipes.Clear(); Dinners.Clear(); Home.Clear();
+        Recipes.Clear(); Dinners.Clear(); Home.Clear(); Timed.Clear();
+        ShareFails = false;
         if (state == "empty") return;
         Recipes.Add(Recipe("Paprikás csirke", 4, "Brown the onions, add paprika and chicken.\nCook it slowly for 50 minutes.\nStir in the sour cream at the end.", state == "book" ? 'a' : ' ', state == "book" ? "https://www.mindmegette.hu/paprikas-csirke" : "",
             ("Chicken thighs", "1 kg", ""), ("Onions", "2", "finely chopped"), ("Sour cream", "200 g", ""), ("Paprika", "2 tbsp", ""), ("Flour", "1 tbsp", "")));
@@ -49,6 +50,7 @@ public static partial class GroceriesFixture
     {
         var copy = (JsonObject)recipe.DeepClone();
         var home = copy["ingredients"]!.AsArray().Select((entry, index) => (entry, index)).Where(pair => Home.Contains(GroceryModels.Fold((string)pair.entry!["name"]!))).Select(pair => (JsonNode)pair.index).ToArray();
+        copy.Remove("guide");
         copy["home"] = new JsonArray(home);
         return copy;
     }
@@ -106,6 +108,57 @@ public static partial class GroceriesFixture
         });
     }
 
+    // ---- sharing: what would go to Downloads and the clipboard (1 Jan 2027) ----
+
+    public static byte[] SharedFile { get; private set; } = [];
+    public static string SharedName { get; private set; } = "";
+    public static string SharedText { get; private set; } = "";
+    public static bool ShareFails { get; set; }
+    public static byte[]? DishPhoto { get; set; }
+
+    public static bool KeepFile(string title, string kind, byte[] data, ref Task<string?> __result)
+    {
+        (SharedFile, SharedName) = (data, $"{title}.{kind}");
+        __result = ShareFails ? Task.FromException<string?>(new IOException("No room.")) : Task.FromResult<string?>(SharedName);
+        return false;
+    }
+
+    public static bool KeepText(string title, string text, ref Task<bool> __result)
+    {
+        SharedText = text;
+        __result = Task.FromResult(true);
+        return false;
+    }
+
+    // ---- how a recipe is cooked, as music_web/recipe_steps.py answers ----
+
+    static readonly HashSet<string> Timed = [];
+
+    static object Step(int? at, string place, string text, string shapes, params int[] uses) => new { at, place, text, shapes = shapes.Split(' ', StringSplitOptions.RemoveEmptyEntries), raw = Array.Empty<string>(), uses };
+
+    // A recipe with the guide that the real server gives for it.
+    public static void AddRecipe(string json)
+    {
+        var recipe = (JsonObject)JsonNode.Parse(json)!;
+        recipe["id"] = Id(); recipe["created_by"] = "fixture"; recipe["updated"] = ++next;
+        Recipes.Add(recipe);
+    }
+
+    static object Guide(JsonObject recipe)
+    {
+        if (recipe["guide"] is { } own) return own.DeepClone();
+        var id = (string)recipe["id"]!;
+        var values = new { kcal = 612.4, protein = 51.2, carbs = 12.6, fat = 38.9 };
+        if ((string)recipe["title"]! == "Paprikás csirke" && (string?)recipe["picture"] != "")
+            return Timed.Contains(id)
+                ? new { minutes = 60, open = false, values, rating = 5.2, steps = new[] { Step(0, "pan", "Brown the onions, add paprika and chicken.", "onion paprika leg", 1, 3, 0), Step(0, "pot", "Put the noodles on to boil.", ""),
+                    Step(10, "pan", "Cook it slowly for 50 minutes.", "onion paprika leg"), Step(60, "plate", "Stir in the sour cream at the end.", "leg cream", 2) } }
+                : new { minutes = (int?)null, open = true, values, rating = 5.2, steps = new[] { Step(null, "pan", "Brown the onions, add paprika and chicken.", "onion paprika leg", 1, 3, 0),
+                    Step(null, "pot", "Cook it slowly for 50 minutes.", "onion paprika leg"), Step(null, "bowl", "Stir in the sour cream at the end.", "cream", 2) } };
+        var steps = GroceryModels.Steps((string)recipe["notes"]!).Select(line => Step(null, "pot", line, "")).ToArray();
+        return new { minutes = (int?)null, open = false, values = (object?)null, rating = (double?)null, steps };
+    }
+
     static HttpResponseMessage? RecipeReply(HttpRequestMessage request, string path, JsonObject? body)
     {
         if (!path.StartsWith("/api/recipes", StringComparison.Ordinal)) return null;
@@ -128,6 +181,11 @@ public static partial class GroceriesFixture
         }
         var recipe = Recipes.FirstOrDefault(entry => (string)entry["id"]! == path.Split('/')[3]);
         if (recipe is null) return Json(new { error = "This recipe was deleted." }, HttpStatusCode.NotFound);
+        if (path.EndsWith("/guide", StringComparison.Ordinal))
+        {
+            if (method == HttpMethod.Post) Timed.Add((string)recipe["id"]!);
+            return Json(Guide(recipe));
+        }
         if (path.EndsWith("/prices", StringComparison.Ordinal))
         {
             var rows = Rows(recipe);

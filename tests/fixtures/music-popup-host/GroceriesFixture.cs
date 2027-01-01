@@ -61,6 +61,7 @@ public static partial class GroceriesFixture
         if (NoLine) throw new HttpRequestException("No connection in the shop.");
         if (await LiveReply(request, token) is { } live) return live;
         if (path == "/api/recipes/pictures") return Json(new { picture = new string('f', 64) }, HttpStatusCode.Created);
+        if (path.StartsWith("/api/recipes/pictures/", StringComparison.Ordinal) && DishPhoto is { } dish) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(dish) { Headers = { ContentType = new("image/png") } } };
         var body = request.Content is null ? null : JsonNode.Parse(await request.Content.ReadAsStringAsync(token) is { Length: > 0 } text ? text : "{}") as JsonObject;
         await Task.Delay(120, token);
         if (await ReadReply(request, path, body, token) is { } read) return read;

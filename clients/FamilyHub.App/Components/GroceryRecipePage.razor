@@ -1,10 +1,11 @@
+@inject IJSRuntime JS
+@using FamilyHub.Client.Core
 @using static FamilyHub.App.Components.GroceryModels
 @using static FamilyHub.App.Components.GroceryPriceModels
-@* One recipe (24 Dec 2026, docs/plans/groceries/recipes.png): its picture, what a portion costs, what is missing at home and
-   where that is cheapest. A tick means "at home" and is remembered for the family. Phones show the total above the
-   ingredients (order in groceries.css); on wide windows it follows them. *@
+@* One recipe (1 Jan 2027): its picture, what a portion holds and costs, and every step as a picture from above, with the steps
+   that run at the same time side by side. What to buy is a page of its own. *@
 
-@if (Book.Find(Id) is not { } recipe)
+@if (Recipe is not { } recipe)
 {
     <GroceryBack />
     @if (Book.Recipes is null) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading recipes..."]</p> }
@@ -13,60 +14,63 @@
 else
 {
     var portions = Book.PortionsOf(recipe);
-    var home = recipe.Home ?? [];
-    var needed = recipe.Ingredients.Length - home.Length;
-    var prices = Book.Shopping(Id);
-    var best = BestShops(prices);
+    var guide = Book.GuideOf(recipe);
+    var facts = Facts(guide).ToArray();
     <article class="gro-dish" aria-labelledby="gro-recipe-title">
         <div class="gro-dish-head">
             <div class="gro-hero">
                 <GroceryPicture Digest="@recipe.Picture" Title="@recipe.Title" />
-                <GroceryBack />
+                <div class="gro-hero-bar">
+                    <GroceryBack />
+                    <button id="gro-recipe-share" type="button" class="gro-back" aria-haspopup="dialog" @onclick='() => JS.InvokeVoidAsync("familyhub.showDialog", "gro-share-sheet", "gro-share-pdf", "gro-recipe-share")'>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg><span>@L["Share"]</span>
+                    </button>
+                </div>
+                <div class="gro-hero-name">
+                    <h2 id="gro-recipe-title" class="gro-page-title" tabindex="-1">@recipe.Title</h2>
+                    @if (guide?.Minutes is { } minutes) { <p>@L["{0} minutes", minutes]</p> }
+                </div>
             </div>
-            <h2 id="gro-recipe-title" class="gro-page-title" tabindex="-1">@recipe.Title</h2>
-            <div class="gro-portions">
-                <GroceryStepper Id="gro-portions" Value="portions" Changed="value => Portion(recipe, value)" />
-                @if (Book.Portion(Id) is { } price) { <span class="gro-shop">@L[price.Whole ? "{0} a portion" : "from {0} a portion", Forints(price.Cost)]</span> }
-            </div>
-        </div>
-        <div class="gro-dish-buy">
-            <h3 class="gro-heading" id="gro-ingredients">@L["Ingredients"]</h3>
-            @if (home.Length == 0) { <p class="gro-hint">@L["Tick what you already have at home."]</p> }
-            <ul class="gro-items" aria-labelledby="gro-ingredients" aria-busy="@(waiting ? "true" : null)">
-                @for (var i = 0; i < recipe.Ingredients.Length; i++)
-                {
-                    var index = i;
-                    var entry = recipe.Ingredients[index];
-                    var here = home.Contains(index);
-                    var offers = here ? null : prices?.Items.GetValueOrDefault(index.ToString());
-                    var shop = offers is null ? null : BuyAt(offers, best) ?? BuyAt(offers, offers.Keys.ToArray());
-                    <li @key="@($"ingredient-{index}")" class="gro-item" data-done="@(here ? "true" : null)">
-                        <button id="@($"gro-have-{index}")" type="button" role="checkbox" class="gro-check" aria-checked="@(here ? "true" : "false")"
-                                aria-label="@L["{0}, at home", entry.Name].Value" @onclick="() => ToggleHome(entry, !here)">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                        </button>
-                        <span class="gro-lines gro-static">
-                            <span class="gro-title"><span class="gro-name-text">@entry.Name</span>@if (Aside(recipe, entry, portions) is { Length: > 0 } aside) { <span class="gro-amount">@aside</span> }</span>
-                            @if (shop is not null && Where(prices, offers![shop], shop, best) is { Length: > 0 } where) { <span class="gro-shop">@where</span> }
-                        </span>
-                        @if (shop is not null) { <span class="gro-price">@Forints(offers![shop].Cost)</span> }
-                        else if (!here && prices is { Totals.Length: > 0 }) { <span class="gro-price" data-none="true">@L["No price"]</span> }
-                    </li>
-                }
-            </ul>
-            <div class="gro-dish-total">
-                @if (needed > 0) { <GroceryTotal Id="gro-plan-open" Prices="prices" Waiting="waiting" Failed="failed" Open="() => Host.OpenPlan(Plan)" /> }
-                <button id="gro-recipe-add" type="button" class="gro-primary gro-wide" aria-disabled="@(adding || !added && needed == 0 ? "true" : null)" @onclick="() => added ? Host.OpenList() : Add(recipe)">
-                    @(added ? L["Open the list"] : needed == 0 ? L["Everything is at home"] : needed == 1 ? L["Add 1 item to the list"] : L["Add {0} items to the list", needed])
-                </button>
-            </div>
-        </div>
-        <div class="gro-dish-more">
-            @if (Steps(recipe.Notes) is { Length: > 0 } steps)
+            @if (facts.Length > 0)
             {
-                <h3 class="gro-heading">@L["Method"]</h3>
-                @if (steps.Length == 1) { <p class="gro-notes">@steps[0]</p> }
-                else { <ol class="gro-notes gro-steps">@foreach (var step in steps) { <li>@step</li> }</ol> }
+                <dl class="gro-facts" aria-label="@L["Per serving"].Value">@foreach (var (name, value) in facts) { <div><dt>@L[name]</dt><dd>@value</dd></div> }</dl>
+            }
+            <GroceryStepper Id="gro-portions" Value="portions" Changed="value => Book.ChoosePortions(recipe.Id, value)" />
+        </div>
+        <div class="gro-dish-cook">
+            @if (guide is not null)
+            {
+                var number = 0;
+                var unused = Enumerable.Range(0, recipe.Ingredients.Length).Except(guide.Steps.SelectMany(step => step.Uses)).ToArray();
+                @if (Book.Timing(Id)) { <p class="gro-wait" role="status"><span class="fh-spinner" aria-hidden="true"></span>@L["Working out when each step starts"]</p> }
+                @if (unused.Length > 0) { <p class="gro-unused"><b>@L[guide.Steps.Length > 0 ? "Also needed" : "Ingredients"]</b> @Told(recipe, unused, portions)</p> }
+                @if (guide.Steps.Length > 0)
+                {
+                    <ol class="gro-strip" aria-label="@L["Method"].Value">
+                        @foreach (var row in guide.Rows)
+                        {
+                            number++;
+                            <li>
+                                <b class="gro-minute">@(row[0].At ?? number)@if (row[0].At is not null) { <small>@Minute</small> }</b>
+                                @foreach (var step in row)
+                                {
+                                    <div class="gro-step">
+                                        @if (step == guide.Steps[^1] && guide.Steps.Length > 1 && step.Place is "plate" or "bowl" && recipe.Picture is { Length: > 0 }) { <GroceryPicture Digest="@recipe.Picture" Title="@recipe.Title" Class="gro-served" Small="true" /> }
+                                        else { <span class="gro-art" aria-hidden="true">@((MarkupString)RecipeArt.Draw(step.Place, step.Shapes, step.Raw))</span> }
+                                        <p>@step.Text</p>
+                                        @if (step.Uses.Length > 0) { <small>@Told(recipe, step.Uses, portions)</small> }
+                                    </div>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            }
+            else if (!failed) { <p class="gro-wait"><span class="fh-spinner" aria-hidden="true"></span>@L["Loading the steps..."]</p> }
+            else
+            {
+                <p class="gro-unused"><b>@L["Ingredients"]</b> @Told(recipe, Enumerable.Range(0, recipe.Ingredients.Length), portions)</p>
+                <ol class="gro-notes">@foreach (var step in Steps(recipe.Notes)) { <li>@step</li> }</ol>
             }
             <GrocerySource Link="@recipe.Source" />
             @if (Book.Unsaved(recipe)) { <p class="gro-hint">@L["You have changes here that are not saved yet."]</p> }
@@ -75,7 +79,9 @@ else
                 <button id="gro-recipe-delete" type="button" class="gro-quiet gro-danger" @onclick="() => Delete(recipe)">@L[confirmDelete ? "Delete for everyone" : "Delete"]</button>
             </div>
         </div>
+        <div class="gro-dish-foot"><button id="gro-recipe-shop" type="button" class="gro-primary gro-wide" @onclick="() => Host.OpenShopping(Id)">@L["Shopping list"]</button></div>
     </article>
+    <GroceryRecipeShare Recipe="recipe" Guide="guide" Portions="portions" Facts="facts" Minute="@Minute" />
 }
 
 @code {
@@ -83,69 +89,32 @@ else
     [Parameter, EditorRequired] public GroceryBook Book { get; set; } = default!;
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
-    private bool waiting, failed, adding, added, confirmDelete;
-    private int run;
+    private bool failed, confirmDelete;
+    private long? asked;
 
-    private GroceriesView.PlanSource Plan => new(
-        () => Book.Find(Id) is { } recipe ? recipe.Ingredients.Select((entry, index) => (index.ToString(), entry.Name)).Where((_, index) => recipe.Home?.Contains(index) != true) : [],
-        () => Book.Shopping(Id), () => Book.LoadShopping(Id));
+    private Recipe? Recipe => Book.Find(Id);
 
-    protected override Task OnInitializedAsync() => LoadPrices(0);
+    // "min" without its number, which stands above it.
+    private string Minute => L["{0} min", ""].Value.Trim();
 
-    // Quick presses on + or on several boxes ask once. The prices on screen stay, dimmed, until the new ones are here.
-    private async Task LoadPrices(int delay)
+    // Also when the recipe arrives after the page, or changes on another device while it is open.
+    protected override async Task OnParametersSetAsync()
     {
-        var mine = ++run;
-        waiting = true;
-        if (delay > 0) await Task.Delay(delay);
-        if (mine != run) return;
-        failed = !await Book.LoadShopping(Id);
-        if (mine == run) waiting = false;
+        if (Recipe is not { } recipe || asked == recipe.Updated) return;
+        asked = recipe.Updated;
+        failed = !await Book.LoadGuide(recipe);
     }
 
-    private Task Portion(Recipe recipe, int portions)
+    private IEnumerable<(string Name, string Value)> Facts(Guide? guide)
     {
-        added = false;
-        Book.ChoosePortions(recipe.Id, portions);
-        return LoadPrices(300);
-    }
-
-    private async Task ToggleHome(Ingredient entry, bool home)
-    {
-        added = false;
-        var marked = Book.MarkHome(entry.Name, home);
-        await LoadPrices(300);
-        await marked;
-    }
-
-    // The amount for these portions, then the cook's own note.
-    private static string Aside(Recipe recipe, Ingredient entry, int portions) => string.Join(", ", new[]
-    {
-        portions == recipe.Portions ? entry.Amount : ScaleAmount(entry.Amount, (double)portions / recipe.Portions), entry.Note
-    }.Where(part => !string.IsNullOrEmpty(part)));
-
-    // Under a name: the shop when there is more than one to go to, and the amount the price is for when the recipe does not say.
-    private string Where(PricesResponse? prices, Offer offer, string shop, string[] best)
-    {
-        var name = best.Length > 1 || !best.Contains(shop) ? ShopName(prices, shop) : "";
-        return offer.For is not { Length: > 0 } amount ? name : name.Length > 0 ? L["{0}, for {1}", name, amount].Value : L["for {0}", amount].Value;
-    }
-
-    private async Task Add(Recipe recipe)
-    {
-        if (adding || recipe.Home?.Length >= recipe.Ingredients.Length) return;
-        adding = true;
-        var answer = await Host.Send((api, token) => api.RequestJsonAsync<AddRecipeResponse>(HttpMethod.Post, $"/api/recipes/{recipe.Id}/add?lang={Host.Lang}",
-            new { portions = Book.PortionsOf(recipe), skip = recipe.Home ?? [] }, token), "The ingredients could not be added. Try again.", gone: "This recipe was deleted on another device.");
-        if (answer is not null)
+        if (guide?.Values is { } values)
         {
-            added = true;
-            Host.Announce(answer.Added == 1 ? L["1 item added to the list"].Value : L["{0} items added to the list", answer.Added].Value);
-            await Host.ReloadList();
-            // The button now opens the list; a second press meant for adding does nothing.
-            await Task.Delay(400);
+            yield return ("Energy", $"{values.Kcal:0} kcal");
+            yield return ("Protein", $"{values.Protein:0} g");
+            yield return ("Carbs", $"{values.Carbs:0} g");
+            yield return ("Fat", $"{values.Fat:0} g");
         }
-        adding = false;
+        if (Book.Portion(Id) is { } price) yield return ("Cost", price.Whole ? "≈" + Forints(price.Cost) : L["from {0}", Forints(price.Cost)].Value);
     }
 
     private Task Edit(Recipe recipe)

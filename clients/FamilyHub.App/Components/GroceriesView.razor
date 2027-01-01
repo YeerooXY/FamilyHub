@@ -40,6 +40,7 @@
                 case "spending": <GrocerySpending /> break;
                 case "recipes": <GroceryRecipes Book="book" /> break;
                 case "recipe": <GroceryRecipePage Book="book" Id="@Shown.Id" /> break;
+                case "buy": <GroceryRecipeShopping Book="book" Id="@Shown.Id" /> break;
                 case "editor": <GroceryRecipeEditor Book="book" Key="@Shown.Id" /> break;
                 case "plan": <GroceryPlan Source="Shown.Plan!" /> break;
             }
@@ -117,7 +118,7 @@
                 await RefreshList();
                 // New prices at a shop take a few minutes; a page that waits for them asks again.
                 if (Shown.Plan is { IsList: false } plan && plan.Prices() is { Fetching: true }) await InvokeAsync(plan.Reload);
-                else if (Shown.Kind == "recipe" && book.Shopping(Shown.Id) is { Fetching: true }) await InvokeAsync(() => book.LoadShopping(Shown.Id));
+                else if (Shown.Kind == "buy" && book.Shopping(Shown.Id) is { Fetching: true }) await InvokeAsync(() => book.LoadShopping(Shown.Id));
                 else if (tab == "shop") await InvokeAsync(LoadFront); // a shop that is read for the first time fills shelf by shelf
             }
         }
@@ -262,11 +263,13 @@
     public string BackLabel => sections[tab] is [.., var before, _] ? before.Kind switch
     {
         "front" => L["Shop"].Value, "aisle" => L[GroceryShopModels.ShelfLabel(before.Id)].Value, "product" => before.Good!.Name,
-        "list" => L["List"].Value, "spending" => L["Spending"].Value, "recipes" => L["Recipes"].Value,
+        "list" => L["List"].Value, "spending" => L["Spending"].Value, "recipes" => L["Recipes"].Value, "buy" => L["Shopping list"].Value,
         _ => book.Find(before.Id)?.Title ?? L["Back"].Value
     } : "";
 
     public Task OpenRecipe(string id, string opener) => Open(new("recipe", id, opener), "gro-recipe-title");
+
+    public Task OpenShopping(string id) => Open(new("buy", id, "gro-recipe-shop"), "gro-buy-title");
 
     public Task OpenEditor(string draft, string opener) => Open(new("editor", draft, opener), "gro-editor-title");
 

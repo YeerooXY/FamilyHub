@@ -1,0 +1,79 @@
+/* One recipe and what to buy for it (1 Jan 2027). Phones: the picture with the name on it, what a portion holds, and the steps as
+   pictures. Wide windows: the picture stays on the left while the steps scroll. */
+.gro-dish, .gro-dish-head, .gro-dish-cook { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-4); min-width:0; }
+.gro-hero { position:relative; display:flex; flex-direction:column; justify-content:space-between; gap:var(--fh-space-8); min-height:300px; box-sizing:border-box; padding:var(--fh-space-3) var(--fh-space-4); overflow:hidden; border-radius:var(--fh-radius-lg); }
+.gro-hero > .gro-picture { position:absolute; inset:0; aspect-ratio:auto; border-radius:0; font-size:var(--fh-text-5xl); }
+.gro-hero > .gro-picture img { position:absolute; inset:0; }
+.gro-hero:has(img) > .gro-picture { background:var(--fh-raised); }
+.gro-hero::after { content:""; position:absolute; inset:25% 0 -1px; background:linear-gradient(transparent, color-mix(in srgb, var(--gro-ground) 78%, transparent) 62%, var(--gro-ground) 97%); pointer-events:none; }
+.gro-hero-bar, .gro-hero-name { position:relative; z-index:1; }
+.gro-hero-bar { display:flex; justify-content:space-between; gap:var(--fh-space-3); }
+.gro-hero-bar .gro-back { background:var(--fh-scrim); }
+.gro-page .gro-hero-bar .gro-back:hover { background:var(--fh-raised-2); }
+#gro-recipe-share { flex:none; gap:var(--fh-space-2); padding-inline:var(--fh-space-3); }
+.gro-hero-name .gro-page-title { margin:0; }
+.gro-hero-name p { margin:var(--fh-space-1) 0 0; font-size:var(--fh-text-md); }
+.gro-facts { display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--fh-space-2) var(--fh-space-3); margin:0; padding-block:var(--fh-space-3); border-block:1px solid var(--fh-line); }
+.gro-facts dt { color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-facts dd { margin:0; font-size:var(--fh-text-md); font-weight:var(--fh-weight-bold); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* The steps: the minute, and what happens then, two side by side. */
+.gro-strip { display:grid; gap:var(--fh-space-5); margin:0; padding:0; list-style:none; }
+.gro-strip li { display:grid; grid-template-columns:36px repeat(2, minmax(0, 1fr)); gap:0 var(--fh-space-3); }
+.gro-minute { font-size:var(--fh-text-xl); font-weight:var(--fh-weight-bold); line-height:1; font-variant-numeric:tabular-nums; }
+.gro-minute small { display:block; margin-top:var(--fh-space-1); color:var(--fh-muted); font-size:var(--fh-text-xs); font-weight:var(--fh-weight-regular); }
+.gro-step { min-width:0; }
+.gro-step:last-child:nth-child(2) { grid-column:2 / -1; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:var(--fh-space-3); align-content:start; }
+.gro-step:last-child:nth-child(2) > :first-child { grid-row:1 / 4; }
+.gro-step:last-child:nth-child(2) p { margin-top:0; }
+.gro-art svg { display:block; width:100%; height:auto; max-height:150px; }
+.gro-step p { margin:var(--fh-space-2) 0 0; font-size:var(--fh-text-md); font-weight:var(--fh-weight-medium); line-height:1.35; overflow-wrap:anywhere; }
+.gro-step small { display:block; margin-top:var(--fh-space-1); color:var(--fh-muted); font-size:var(--fh-text-sm); line-height:1.35; overflow-wrap:anywhere; }
+.gro-served.gro-picture { justify-self:center; box-sizing:border-box; width:min(70%, 138px); height:auto; margin-inline:auto; aspect-ratio:1; border:5px solid var(--fh-groceries); border-radius:50%; }
+.gro-step:last-child:nth-child(2) .gro-served { margin:0; }
+.gro-unused { margin:0; color:var(--fh-muted); font-size:var(--fh-text-md); line-height:1.5; overflow-wrap:anywhere; }
+.gro-unused b { color:var(--fh-ink); font-weight:var(--fh-weight-medium); }
+.gro-dish-foot { position:sticky; bottom:0; z-index:2; display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); padding-block:var(--fh-space-2) var(--fh-space-3); background:var(--gro-ground); }
+.gro-dish-foot::before { content:""; position:absolute; inset:auto 0 100%; height:var(--fh-space-5); background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
+body:has(.gro-dish-foot) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(--fh-space-5)); }
+
+/* What to buy: a tile for each ingredient, white when it is at home. */
+.gro-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:var(--fh-space-3); margin:0; padding:0; list-style:none; }
+.gro-tile { position:relative; display:flex; flex-direction:column; width:100%; height:100%; min-height:112px; box-sizing:border-box; padding:var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); background:var(--gro-card); color:var(--fh-ink); font:inherit; text-align:left; }
+.gro-page .gro-tile:hover { background:var(--fh-raised-2); }
+.gro-tile-name { padding-right:var(--fh-space-5); font-size:var(--fh-text-md); overflow-wrap:anywhere; }
+.gro-tile-name::first-letter { text-transform:uppercase; }
+.gro-tile b { margin-bottom:var(--fh-space-2); font-size:var(--fh-text-lg); font-weight:var(--fh-weight-bold); overflow-wrap:anywhere; }
+.gro-tile small { margin-top:auto; color:var(--fh-muted); font-size:var(--fh-text-sm); }
+.gro-tile small .gro-price { font-size:inherit; font-weight:inherit; }
+.gro-tile svg { position:absolute; right:var(--fh-space-3); top:var(--fh-space-3); width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
+.gro-page .gro-tile[aria-checked="true"] { background:var(--fh-accent); color:var(--fh-on-accent); }
+.gro-tile[aria-checked="true"] small { color:inherit; }
+.gro-tile[aria-checked="true"] svg { opacity:1; }
+
+.gro-share-ways { display:grid; gap:var(--fh-space-2); }
+.gro-share-ways .gro-back { justify-self:stretch; gap:var(--fh-space-3); min-height:var(--fh-control-lg); padding-inline:var(--fh-space-4); background:var(--fh-raised-2); font-size:var(--fh-text-md); }
+.gro-share-ways .fh-spinner { --fh-spinner-size:var(--fh-icon-md); flex:none; }
+
+@media (min-width:980px) {
+    .gro-dish { grid-template:"head cook" auto "foot cook" 1fr / 400px minmax(0, 1fr); column-gap:var(--fh-space-7); }
+    .gro-dish-head { grid-area:head; } .gro-dish-cook { grid-area:cook; }
+    .gro-dish > .gro-dish-foot { grid-area:foot; align-self:start; top:var(--fh-space-4); bottom:auto; padding-block:0; background:none; }
+    .gro-dish > .gro-dish-foot::before { content:none; }
+    .gro-strip li { grid-template-columns:52px repeat(2, minmax(0, 1fr)); }
+    .gro-minute { font-size:var(--fh-text-2xl); }
+}
+@media (max-width:720px) {
+    .gro-page:is([data-page="recipe"], [data-page="buy"]) { padding-bottom:0; }
+    .gro-page[data-page="recipe"] { padding-top:0; }
+    .gro-hero { min-height:270px; margin-inline:calc(-1 * var(--gro-gutter)); padding:var(--fh-space-4) var(--gro-gutter) var(--fh-space-1); border-radius:0; }
+    .gro-hero:not(:has(img)) { min-height:220px; }
+    .gro-tiles { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); }
+    /* Between two pixels, a line of the page behind the button showed above the bottom row. */
+    body:has(.gro-dish-foot) .sidebar { box-shadow:0 -1px 0 var(--fh-bg); }
+}
+/* A phone on its side: the buttons end the page, so the steps and tiles keep the window. */
+@media (max-height:500px) {
+    .gro-dish-foot, .gro-dish > .gro-dish-foot { position:static; }
+    .gro-dish-foot::before { content:none; }
+}

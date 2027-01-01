@@ -132,8 +132,9 @@ appMusicPlayer.registerSeek();
         // The movie player names its transport buttons itself, above the seek row (movie-player.css); the workout's music
         // grab line moves under the pointer while dragged, so a tooltip would be left behind. Shapes squares and pieces are
         // dragged too, and their names are for screen readers; the board itself shows what they are. Topple's arrows need no label, nor do the
-        // + and - on a product's photo, which the label would cover, nor the hearts for a film, which show their number.
-        if (button.closest('.movie-ui-transport, .movie-end-hearts, .fit-player-handle, .sh-board, .sh-tray, .tp-pad, .gro-count')) return;
+        // + and - on a product's photo, which the label would cover, nor the hearts for a film, which show their number,
+        // nor Sudoku's squares, where "Row 1, column 3: empty" only covered the board (owner, 1 Jan 2027).
+        if (button.closest('.movie-ui-transport, .movie-end-hearts, .fit-player-handle, .sh-board, .sh-tray, .tp-pad, .gro-count, .sd-grid')) return;
         if (active === button) return;
         hide(); active = button;
         if (!tip) { tip = document.createElement('div'); tip.id = 'app-control-tooltip'; tip.className = 'app-tooltip'; tip.setAttribute('role','tooltip'); document.body.append(tip); }

@@ -1057,3 +1057,19 @@ The button beside New puzzle, or F, fills the window with the board: 1280 x 720 
 Not checked: the Windows app's own window going to full screen and back; the tests run in browsers.
 
 Tests: `sudoku_full.cjs`, `sudoku_finish.cjs`, `SudokuChecks.cs`.
+
+## 1 January 2027 Sudoku: golden first win, the button under the board, no label on squares
+
+The first win at a level ends golden, with paper, as a new best does; a slower game stays green. The result's button stands at most 150 px under the board on PC 1280 x 720 and 2000 x 1100, Mac, Android 412 and 360 and iPhone in two heights; beside the board in full screen and on a phone on its side. Reduced motion shows the end state at once. Squares show no hover label and keep their names for screen readers. Emulated only.
+
+Tests: `sudoku_finish.cjs`, `sudoku_full.cjs`.
+
+## 1 January 2027 Groceries: a recipe's steps, its shopping page and sharing
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| One recipe: with and without a photo, facts, times and steps; the longest recipe; numbered steps while they are timed | Windows Chromium 1280 x 720 and 2000 px, Mac WebKit 1280, Android 360 px, iPhone 13 upright and on its side (emulated), English and Hungarian. Dark only. | Unchanged page entry. | The title on opening; what was opened after Back. | The wait for the times is a status; drawings are hidden, their words are read. |
+| What do you have? | The same windows. | None when a tile changes. | The title on opening, the pressed tile, the buttons. | Tiles are tick boxes with names; adding is announced. |
+| Share recipe: three ways, working, failed | The same windows. | The app's sheet. | PDF on opening, Share afterwards, the pressed way after an error. | The saved file and the error. |
+
+[Record](recipe-steps-2027-01-01/README.md). Real phones, a real Mac and the real language model remain.

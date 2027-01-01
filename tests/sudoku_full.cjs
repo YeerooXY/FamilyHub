@@ -74,6 +74,13 @@ async function check(name, engine, options) {
         for (const digit of '123456789') await page.keyboard.press(digit);
         await page.waitForFunction(at => [...document.querySelectorAll('.sd-cell')][at].querySelector('.sd-notes')?.textContent === '123456789', free);
         await fits('notes');
+        // The squares have no label under the pointer or the focus; the other buttons keep theirs.
+        await page.locator('.sd-cell').nth(free).hover();
+        await page.waitForTimeout(200);
+        assert.equal(await page.locator('.app-tooltip.is-visible').count(), 0, name + ': a square shows a label');
+        assert.match(await page.locator('.sd-cell').nth(free).getAttribute('aria-label'), /\d/, name + ': the square lost its name for screen readers');
+        await button.hover();
+        await page.locator('.app-tooltip.is-visible').waitFor();
         await page.locator('#sd-help-open').click();
         await page.locator('dialog[open]').waitFor();
         await page.keyboard.press('Escape');

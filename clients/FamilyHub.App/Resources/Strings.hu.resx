@@ -5932,4 +5932,17 @@
   <data name="Looking up the heart rate of your workouts" xml:space="preserve"><value>Az edzéseid pulzusának lekérése</value></data>
   <data name="The heart rate of your workouts could not be looked up. Fitness tries again when you open it." xml:space="preserve"><value>Az edzéseid pulzusát most nem sikerült lekérni. Az Edzés a megnyitásakor újra megpróbálja.</value></data>
   <data name="Android no longer asks. Tap Connect to open Health Connect. There choose App permissions, then FamilyHub, and turn on Heart rate." xml:space="preserve"><value>Az Android már nem kérdez rá. Koppints a Csatlakozás gombra, és megnyílik a Health Connect. Ott válaszd az Alkalmazásengedélyeket, majd a FamilyHubot, és kapcsold be a Pulzusszámot.</value></data>
+  <data name="Loading the steps..." xml:space="preserve"><value>Lépések betöltése...</value></data>
+  <data name="Working out when each step starts" xml:space="preserve"><value>A lépések időzítése</value></data>
+  <data name="Also needed" xml:space="preserve"><value>Kell még</value></data>
+  <data name="Per serving" xml:space="preserve"><value>Egy adagban</value></data>
+  <data name="What do you have?" xml:space="preserve"><value>Mi van otthon?</value></data>
+  <data name="Share recipe" xml:space="preserve"><value>Recept megosztása</value></data>
+  <data name="As a picture" xml:space="preserve"><value>Képként</value></data>
+  <data name="As text" xml:space="preserve"><value>Szövegként</value></data>
+  <data name="Copy text" xml:space="preserve"><value>Szöveg másolása</value></data>
+  <data name="PDF" xml:space="preserve"><value>PDF</value></data>
+  <data name="Macro rating" xml:space="preserve"><value>Tápanyagarány</value></data>
+  <data name="10 means 30% protein, 40% carbs and 30% fat." xml:space="preserve"><value>A 10 azt jelenti: 30% fehérje, 40% szénhidrát és 30% zsír.</value></data>
+  <data name="The recipe could not be shared. Try again." xml:space="preserve"><value>A receptet nem sikerült megosztani. Próbáld újra.</value></data>
 </root>

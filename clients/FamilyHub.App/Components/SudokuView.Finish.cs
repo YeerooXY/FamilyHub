@@ -3,7 +3,8 @@ using Microsoft.JSInterop;
 
 namespace FamilyHub.App.Components;
 
-// The solved board: the time, how it stands against the player's best, and the golden ending of a new best (owner, 28 Dec 2026).
+// The solved board: the time, how it stands against the player's best, and the golden ending of a new best (owner, 28 Dec 2026)
+// and of the first win at a level (owner, 1 Jan 2027).
 public partial class SudokuView
 {
     static readonly TimeSpan GoldenEnding = TimeSpan.FromSeconds(3);
@@ -12,7 +13,7 @@ public partial class SudokuView
     private bool showGold;
 
     private PuzzleFinish Finish => PuzzleFinish.Of(activeMs, before ?? EarlierBest(), Fastest(BestMs(puzzle.Level), Best(puzzle.Level)));
-    private bool GoldBoard => solved && together is null && Finish.Kind == PuzzleFinishKind.Best;
+    private bool GoldBoard => solved && together is null && Finish.Kind is PuzzleFinishKind.Best or PuzzleFinishKind.First;
 
     private static long? Fastest(long? one, long? other) => one is { } a && other is { } b ? Math.Min(a, b) : one ?? other;
 
@@ -31,7 +32,7 @@ public partial class SudokuView
         RecordBest();
         _ = SubmitResultAsync();
         var finish = Finish;
-        showGold = finish.Kind == PuzzleFinishKind.Best;
+        showGold = GoldBoard;
         Sound(showGold ? "sudokubest" : "sudoku" + puzzle.Level.ToString().ToLowerInvariant(), 140);
         announcement = string.Join(". ", new[] { L["Solved in {0}", Time(activeMs)].Value, finish.Kind == PuzzleFinishKind.Slower ? "" : FinishTitle(finish),
             finish.AgainstMs is { } against && finish.Kind != PuzzleFinishKind.Tied ? L[showGold ? "Best before" : "Best time"].Value + ": " + Time(against) : "" }.Where(part => part.Length > 0)) + ".";
@@ -52,7 +53,8 @@ public partial class SudokuView
     {
         if (!showGold || module is null) return;
         showGold = false;
-        if (Finish.AgainstMs is { } from) await module.InvokeVoidAsync("newBest", surface, $".sd-cell[data-cell=\"{lastCell}\"]", from, activeMs);
+        // With no earlier time the clock stands still while the paper flies.
+        await module.InvokeVoidAsync("newBest", surface, $".sd-cell[data-cell=\"{lastCell}\"]", Finish.AgainstMs ?? activeMs, activeMs);
     }
 
     private string FinishTitle(PuzzleFinish finish) => L[finish.Kind switch

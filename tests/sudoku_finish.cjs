@@ -108,6 +108,8 @@ async function check(name, engine, options) {
             assert.ok(apart(await box('.sd-context'), title), `${name} ${label}: the result touches the level`);
             assert.ok(button.y + button.height <= state.high + .5, `${name} ${label}: the button is below the window`);
             assert.ok(button.height >= 44);
+            // The button stands under the board, never at the bottom of a large window (owner, 1 Jan 2027).
+            if (button.y > grid.y + grid.height) assert.ok(button.y - grid.y - grid.height <= 150, `${name} ${label}: the button is ${button.y - grid.y - grid.height} px below the board`);
             assert.equal(state.wide, 0, `${name} ${label}: scrolls sideways`);
             assert.equal(state.cut, 0, `${name} ${label}: words are cut`);
             assert.equal(state.running, 0, `${name} ${label}: something still moves`);
@@ -134,9 +136,9 @@ async function check(name, engine, options) {
         }
 
         const first = await read('first', await play(5200, false, 'playing'));
-        assert.deepEqual([first.title, first.compare, first.best], [t('Your first time at this level'), [], undefined]);
+        assert.deepEqual([first.title, first.compare, first.best], [t('Your first time at this level'), [], 'true'], `${name}: the first win at a level is golden`);
         const slow = await read('slower', await play(8200));
-        assert.equal(slow.title, t('Solved'));
+        assert.deepEqual([slow.title, slow.best], [t('Solved'), undefined]);
         assert.deepEqual(slow.compare[0], [t('Best time'), first.time]);
         assert.equal(slow.compare[1][0], t('Slower by'));
         assert.equal(seconds(slow.compare[1][1]), seconds(slow.time) - seconds(first.time));

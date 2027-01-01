@@ -26,7 +26,7 @@ def read(source):
     for block in source.strip().split("\n# ")[0:]:
         head, *lines = block.removeprefix("# ").splitlines()
         key, meals, minutes, title, title_hu = head.split("|")
-        foods = [line.split("|") for line in lines if not line.startswith("=")]
+        foods = [line.split("|") for line in lines if line[0] not in "=~"]
         steps, steps_hu = ("\n".join(line[1:].strip().split(" / ")) for line in lines if line.startswith("="))
         recipes.append({
             "title": title, "portions": 4, "notes": steps, "source": "", "picture": "", "starter": key, "minutes": int(minutes), "meals": [MEALS[letter] for letter in meals],
@@ -35,7 +35,10 @@ def read(source):
     return recipes
 
 
-STARTERS = read((HERE / "starter_recipes.txt").read_text("utf-8"))
+SOURCE = (HERE / "starter_recipes.txt").read_text("utf-8")
+STARTERS = read(SOURCE)
+# The "~" line of each: when its steps start, where, and what lies there. recipe_steps.noted reads it.
+PLANS = dict(zip((recipe["starter"] for recipe in STARTERS), (line[2:] for line in SOURCE.splitlines() if line.startswith("~ ")), strict=True))
 OTHER = {}
 PAIRS = {}  # {a name in either language, folded, also in the singular: (English, Hungarian)}
 for _recipe in STARTERS:

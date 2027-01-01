@@ -1,0 +1,116 @@
+@inject IJSRuntime JS
+@inject MusicSession Session
+@using FamilyHub.Client.Core
+@using FamilyHub.App.Services
+@using static FamilyHub.App.Components.GroceryModels
+@* A recipe for someone outside the family (1 Jan 2027): a PDF to print, one tall picture for a chat, or its text. recipe-share.js
+   draws the first two with the pictures of the recipe page. *@
+
+<dialog id="gro-share-sheet" class="popup-panel animated-dialog gro-sheet" aria-labelledby="gro-share-title" data-return-focus="gro-recipe-share">
+    <div class="dialog-heading">
+        <h2 id="gro-share-title">@L["Share recipe"]</h2>
+        <button type="button" id="gro-share-close" aria-label="@L["Close {0}", L["Share recipe"].Value].Value" data-popup-close><MusicIcon Name="close" /></button>
+    </div>
+    <div class="gro-share-ways">
+        @foreach (var (kind, label) in Ways)
+        {
+            <button id="@($"gro-share-{kind}")" type="button" class="gro-back" aria-disabled="@(making.Length > 0 ? "true" : null)" @onclick="() => Send(kind)">
+                @if (making == kind) { <span class="fh-spinner" aria-hidden="true"></span> }
+                else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Icon(kind)" /></svg> }
+                <span>@L[label]</span>
+            </button>
+        }
+    </div>
+    <p class="gro-problem" role="alert">@problem</p>
+</dialog>
+
+@code {
+    [CascadingParameter] public GroceriesView Host { get; set; } = default!;
+    [Parameter, EditorRequired] public Recipe Recipe { get; set; } = default!;
+    [Parameter, EditorRequired] public Guide? Guide { get; set; }
+    [Parameter, EditorRequired] public int Portions { get; set; }
+    [Parameter, EditorRequired] public (string Name, string Value)[] Facts { get; set; } = [];
+    [Parameter, EditorRequired] public string Minute { get; set; } = "";
+
+    private static readonly (string Kind, string Label)[] Ways = [("pdf", "PDF"), ("picture", "As a picture"), ("text", RecipeDelivery.Shares ? "As text" : "Copy text")];
+
+    private string making = "", problem = "";
+
+    private static string Icon(string kind) => kind switch
+    {
+        "pdf" => "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6", "picture" => "M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9h.01", _ => "M5 6h14M5 10h14M5 14h14M5 18h8"
+    };
+
+    private string About => string.Join(", ", new[] { Guide?.Minutes is { } minutes ? L["{0} minutes", minutes].Value : "", L[Portions == 1 ? "{0} portion" : "{0} portions", Portions].Value }.Where(part => part.Length > 0));
+
+    // The steps as rows with what stands at their start: the minute, or 1, 2, 3 while nobody has timed them.
+    private IEnumerable<(string At, bool Timed, GuideStep[] Steps)> Rows =>
+        (Guide?.Rows ?? Steps(Recipe.Notes).Select(text => new[] { new GuideStep(null, "", text, [], [], []) })).Select((row, index) => ((row[0].At ?? index + 1).ToString(), row[0].At is not null, row));
+
+    private async Task Send(string kind)
+    {
+        if (making.Length > 0) return;
+        (making, problem) = (kind, "");
+        string? said = null;
+        try
+        {
+            if (kind == "text") said = await RecipeDelivery.TextAsync(Recipe.Title, Words()) ? L["Copied"].Value : "";
+            else
+            {
+                var drawn = await JS.InvokeAsync<string>("familyhub.recipeShare", kind, await Sheet());
+                var saved = await RecipeDelivery.FileAsync(Recipe.Title, kind == "pdf" ? "pdf" : "jpg", Convert.FromBase64String(drawn));
+                said = saved is null ? "" : L["Saved {0} to your Downloads folder.", saved].Value;
+            }
+        }
+        catch (Exception reason)
+        {
+            Session.Report("groceries", "recipe_share_failed", reason);
+            problem = L["The recipe could not be shared. Try again."].Value;
+        }
+        making = "";
+        StateHasChanged();
+        if (said is null)
+        {
+            await JS.InvokeVoidAsync("familyhub.focus", $"gro-share-{kind}");
+            return;
+        }
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "gro-share-sheet", "gro-recipe-share");
+        if (said.Length > 0) await Host.Tell(said);
+    }
+
+    private async Task<object> Sheet()
+    {
+        var photo = Recipe.Picture is { Length: > 0 } digest && await Session.OpenArtworkAsync(new Uri("https://app/" + MusicSession.ArtworkUrl(Session.ArtworkScope, $"/api/recipes/pictures/{digest}"))) is { } picture
+            ? $"data:{picture.Type};base64,{Convert.ToBase64String(picture.Data)}" : null;
+        var last = Guide?.Steps.LastOrDefault();
+        return new
+        {
+            title = Recipe.Title, about = About, photo, minute = Minute,
+            serving = L["Per serving"].Value, needed = L["Ingredients"].Value,
+            facts = Facts.Select(fact => new[] { L[fact.Name].Value, fact.Value }).ToArray(),
+            rating = Guide?.Rating, ratingName = L["Macro rating"].Value, ratingNote = L["10 means 30% protein, 40% carbs and 30% fat."].Value,
+            ingredients = Recipe.Ingredients.Select(entry => new[] { char.ToUpper(entry.Name[0]) + entry.Name[1..] + (entry.Note is { Length: > 0 } note ? $" ({note})" : ""), AmountFor(Recipe, entry, Portions) }).ToArray(),
+            rows = Rows.Select(row => new
+            {
+                at = row.At, timed = row.Timed,
+                steps = row.Steps.Select(step => new
+                {
+                    text = step.Text, uses = Told(Recipe, step.Uses, Portions),
+                    art = step.Place.Length == 0 ? null : RecipeArt.Draw(step.Place, step.Shapes, step.Raw),
+                    served = photo is not null && step == last && Guide!.Steps.Length > 1 && step.Place is "plate" or "bowl"
+                }).ToArray()
+            }).ToArray()
+        };
+    }
+
+    // Plain text that another FamilyHub reads back when it is pasted into its recipes.
+    private string Words()
+    {
+        var lines = new List<string> { Recipe.Title, About, "", L["Ingredients"].Value };
+        lines.AddRange(Recipe.Ingredients.Select(entry => $"{AmountFor(Recipe, entry, Portions)} {entry.Name}".Trim() + (entry.Note is { Length: > 0 } note ? ", " + note : "")));
+        var steps = Rows.SelectMany(row => row.Steps.Select(step => row.Timed ? $"{row.At} {Minute}: {step.Text}" : $"{row.At}. {step.Text}")).ToArray();
+        if (steps.Length > 0) lines.AddRange(["", L["Method"].Value, .. steps]);
+        if (Recipe.Source is { Length: > 0 } source) lines.AddRange(["", source]);
+        return string.Join('\n', lines);
+    }
+}

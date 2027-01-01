@@ -10,6 +10,7 @@ from .recipe_book import BODY, RecipeBook, clean_recipe, text
 from .recipe_helper import RecipeHelper
 from .recipe_pictures import PictureError, RecipePictures
 from .recipe_reader import METHOD, link_of, read_link
+from .recipe_steps import RecipeSteps
 from .groceries_aisles import scale_amount
 from .starter_recipes import STARTERS, with_pictures
 from .state import state_path
@@ -26,7 +27,8 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
     if cfg.get("RECIPE_STARTERS", True):
         book.begin(with_pictures(STARTERS, pictures))
     meal_plan_routes.register(app, book, prices, require_family, body, api_error, fresh, item_id)
-    reading, helper = threading.BoundedSemaphore(2), RecipeHelper(cfg.get("RECIPE_HELPER") or shared(app, cfg).ask)
+    ask = cfg.get("RECIPE_HELPER") or shared(app, cfg).ask
+    reading, helper, steps = threading.BoundedSemaphore(2), RecipeHelper(ask), RecipeSteps(book, ask)
 
     def sent_recipe():
         recipe = clean_recipe(body(limit=BODY))
@@ -84,6 +86,18 @@ def register(app, cfg, groceries, prices, resources, require_family, body, api_e
         if not book.delete(item_id(raw_id)):
             raise api_error("This recipe was deleted.", 404)
         return fresh(jsonify(ok=True))
+
+    @app.get("/api/recipes/<raw_id>/guide")
+    def recipes_guide(raw_id):
+        """The steps with their places and times, and what a portion holds."""
+        require_family()
+        return fresh(jsonify(steps.guide(find(raw_id))))
+
+    @app.post("/api/recipes/<raw_id>/guide")
+    def recipes_plan(raw_id):
+        """The same, after the steps were timed; that can take half a minute once for each recipe."""
+        require_family()
+        return fresh(jsonify(steps.plan(find(raw_id), g.user)))
 
     @app.post("/api/recipes/<raw_id>/add")
     def recipes_add(raw_id):

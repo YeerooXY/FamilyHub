@@ -135,6 +135,7 @@ class RecipeBook:
                 db.execute("ALTER TABLE dinners ADD COLUMN meal TEXT NOT NULL DEFAULT 'dinner'")
                 db.execute("ALTER TABLE dinners ADD COLUMN auto INTEGER NOT NULL DEFAULT 0")  # chosen by the app, not by a person
             db.execute("CREATE TABLE IF NOT EXISTS begun_recipes (name TEXT PRIMARY KEY)")
+            db.execute("CREATE TABLE IF NOT EXISTS recipe_plans (recipe TEXT PRIMARY KEY, mark TEXT NOT NULL, data TEXT NOT NULL)")  # recipe_steps
 
     def begin(self, starters):
         """Puts the starter recipes in, each once."""
@@ -180,6 +181,7 @@ class RecipeBook:
     def delete(self, recipe_id):
         with self.lock, self.connect() as db:
             db.execute("DELETE FROM dinners WHERE recipe = ?", (recipe_id,))
+            db.execute("DELETE FROM recipe_plans WHERE recipe = ?", (recipe_id,))
             return db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,)).rowcount > 0
 
     def add(self, recipe_id, portions, skip, owner, hungarian=False):

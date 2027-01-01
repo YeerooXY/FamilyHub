@@ -77,27 +77,94 @@ async function check(name, engine, options) {
         // ---- one recipe ----
         await page.keyboard.press('Enter');
         await focused('gro-recipe-title');
-        await reads('.gro-dish #gro-plan-open', 'PennyCheapest of your shops958 Ft');
-        await reads('#gro-recipe-add', 'Add 4 items to the list');
-        assert.equal(await at('gro-have-4').getAttribute('aria-checked'), 'true', name + ' flour is at home');
-        assert.equal(await page.locator('.gro-item').nth(4).locator('.gro-price').count(), 0, name + ' what is at home has no price');
-        assert.equal(await page.locator('.gro-shop', {hasText: 'Penny'}).count(), 0, name + ' one shop: rows do not repeat it');
+        await reads('.gro-facts', 'Energy612 kcalProtein51 gCarbs13 gFat39 gCostfrom 266 Ft');
+        // The steps are numbered until the server has timed them; then those that start together stand side by side.
+        await reads('.gro-hero-name p', '60 minutes');
+        assert.deepEqual((await page.locator('.gro-minute').allTextContents()).map(plain), ['0min', '10min', '60min'], name + ' the minutes');
+        assert.equal(await page.locator('.gro-strip li').first().locator('.gro-step').count(), 2, name + ' two things at once');
+        const pair = await page.locator('.gro-strip li').first().locator('.gro-step').evaluateAll(steps => steps.map(step => Math.round(step.getBoundingClientRect().top)));
+        assert.equal(pair[0], pair[1], name + ' they start on one line');
+        assert.equal(await page.locator('.gro-art svg').count(), 3);
+        await page.locator('.gro-strip li').last().locator('.gro-served img').waitFor(); // serving shows the dish itself
+        await reads('.gro-strip .gro-step small', '2 Onions (finely chopped), 2 tbsp Paprika, 1 kg Chicken thighs');
+        await reads('.gro-unused', 'Also needed 1 tbsp Flour');
         assert.equal(await at('gro-source').getAttribute('href'), 'https://www.mindmegette.hu/paprikas-csirke');
         await fits('recipe');
-        if (phone) {
-            const [total, first] = [await at('gro-recipe-add').boundingBox(), await at('gro-have-0').boundingBox()];
-            assert(total.y < first.y, name + ' the total comes before the ingredients');
-        }
+        await onTop('gro-recipe-shop');
+        for (let i = 0; i < 3; i++) await at('gro-portions-more').click();
+        await reads('.gro-stepper span', '7 portions');
+        await reads('.gro-strip .gro-step small', '3.5 Onions (finely chopped), 3.5 tbsp Paprika, 1.75 kg Chicken thighs');
+
+        // ---- sharing it ----
+        const shared = async () => Buffer.from(await (await page.request.get(origin + '/fixture/recipe-share/file')).body());
+        const share = async kind => {
+            await at('gro-recipe-share').focus();
+            await page.keyboard.press('Enter');
+            await focused('gro-share-pdf');
+            await page.waitForFunction(() => document.getElementById('gro-share-sheet').getAnimations().every(animation => animation.playState !== 'running'));
+            await fits('share');
+            await at('gro-share-' + kind).focus();
+            await page.keyboard.press(kind === 'pdf' ? 'Enter' : 'Space');
+        };
+        await share('pdf');
+        await said('Saved Paprikás csirke.pdf to your Downloads folder.');
+        await focused('gro-recipe-share');
+        const pdf = (await shared()).toString('latin1');
+        assert(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'), name + ' a whole PDF');
+        assert.equal(pdf.match(/\/Count (\d+)/)[1], '1', name + ' a short recipe is one page');
+        const table = Number(pdf.match(/startxref\n(\d+)/)[1]);
+        assert.equal(pdf.slice(table, table + 4), 'xref', name + ' its table is where it says');
+        pdf.slice(table).match(/\d{10} 00000 n/g).forEach((line, index) => assert(pdf.slice(Number(line.slice(0, 10))).startsWith(`${index + 1} 0 obj`), `${name} object ${index + 1}`));
+        await share('picture');
+        await said('Saved Paprikás csirke.jpg to your Downloads folder.');
+        await focused('gro-recipe-share');
+        assert.equal((await shared()).subarray(0, 3).toString('hex'), 'ffd8ff', name + ' a JPEG');
+        await share('text');
+        await said('Copied');
+        await focused('gro-recipe-share');
+        assert.match(await (await page.request.get(origin + '/fixture/recipe-share/text')).text(), /^Paprikás csirke\n60 minutes, 7 portions\n\nIngredients\n1\.75 kg Chicken thighs\n3\.5 Onions, finely chopped\n[^]*\nMethod\n0 min: Brown the onions[^]*60 min: Stir in/, name + ' the text');
+        // A file that cannot be written says so, with the focus where it was; Escape closes.
+        await page.request.post(origin + '/fixture/recipe-share/fail/true');
+        await share('pdf');
+        await reads('#gro-share-sheet .gro-problem', 'The recipe could not be shared. Try again.');
+        await focused('gro-share-pdf');
+        await page.request.post(origin + '/fixture/recipe-share/fail/false');
+        await page.keyboard.press('Escape');
+        await focused('gro-recipe-share');
+
+        // ---- what to buy for it ----
+        await at('gro-recipe-shop').focus();
+        await page.keyboard.press('Enter');
+        await focused('gro-buy-title');
+        await reads('#gro-back', 'Paprikás csirke');
+        await reads('.gro-stepper span', '7 portions');
+        for (let i = 0; i < 3; i++) await at('gro-portions-less').click();
+        await reads('#gro-plan-open', 'PennyCheapest of your shops958 Ft');
+        await reads('#gro-recipe-add', 'Add 4 items to the list');
+        assert.equal(await at('gro-have-4').getAttribute('aria-checked'), 'true', name + ' flour is at home');
+        await reads('#gro-have-4 small', 'At home');
+        assert.equal(await page.locator('.gro-tiles li').last().locator('#gro-have-4').count(), 1, name + ' what is at home comes last');
+        assert.equal(await page.locator('.gro-tiles', {hasText: 'Penny'}).count(), 0, name + ' one shop: tiles do not repeat it');
+        await fits('shopping');
+        await onTop('gro-recipe-add');
+        // The last tile ends above the buttons.
+        await page.evaluate(() => { const main = document.getElementById('content'); main.scrollTop = main.scrollHeight; });
+        const [tile, foot] = [await at('gro-have-4').boundingBox(), await page.locator('.gro-dish-foot').boundingBox()];
+        assert(tile.y + tile.height <= foot.y + 1, name + ' the last tile is above the buttons');
         // Quick presses count one by one.
         for (let i = 0; i < 3; i++) await at('gro-portions-more').click();
         await reads('.gro-stepper span', '7 portions');
-        await reads('.gro-item .gro-amount', '1.75 kg');
+        await reads('.gro-tile b', '1.75 kg');
         await focusOrNot(page, engine, 'gro-portions-more');
         // A tick is for the whole family and for every recipe with that ingredient.
-        await at('gro-have-1').click();
+        const before = await at('gro-have-1').boundingBox();
+        await at('gro-have-1').focus();
+        await page.keyboard.press('Space');
         await page.locator('#gro-have-1[aria-checked="true"]').waitFor();
+        await focused('gro-have-1');
+        assert(Math.abs((await at('gro-have-1').boundingBox()).x - before.x) < 6, name + ' a tile stays where it is');
         await reads('#gro-recipe-add', 'Add 3 items to the list');
-        await reads('.gro-dish #gro-plan-open .gro-price', '898 Ft');
+        await reads('#gro-plan-open .gro-price', '898 Ft');
 
         // Where to shop for this recipe, and back to the same place.
         await at('gro-plan-open').click();
@@ -109,7 +176,7 @@ async function check(name, engine, options) {
         await fits('where to shop');
         await at('gro-back').click();
         await focused('gro-plan-open');
-        await reads('#gro-recipe-title', 'Paprikás csirke');
+        await reads('#gro-buy-title', 'What do you have?');
 
         // Adding turns the button into the way to the list; the recipe is still open afterwards.
         await at('gro-recipe-add').click();
@@ -121,14 +188,19 @@ async function check(name, engine, options) {
         assert.equal(await page.locator('.gro-item', {hasText: 'Chicken thighs'}).locator('.gro-amount').textContent(), '1.75 kg');
         assert.equal(await page.locator('.gro-item', {hasText: 'Onions'}).count(), 0, name + ' onions are at home');
         await at('gro-tab-recipes').click();
-        await at('gro-recipe-title').waitFor();
+        await at('gro-buy-title').waitFor();
+        await at('gro-back').click();
+        await focused('gro-recipe-shop');
         // The phone's own Back goes one step up as well; what was typed above the recipes is still there.
         assert.equal(await (await page.request.post(origin + '/fixture/native-back')).text(), 'true');
         await page.waitForFunction(() => document.querySelector('#gro-find')?.value === 'csirke paprikas');
         await page.waitForFunction(() => document.activeElement?.classList.contains('gro-card'));
         await at('gro-find').fill('');
         await card('Lecsó').click();
+        await at('gro-recipe-shop').click();
         await page.locator('#gro-have-2[aria-checked="true"]').waitFor(); // onions
+        await at('gro-back').click();
+        await focused('gro-recipe-shop');
         await at('gro-back').click();
 
         // ---- a recipe from a link ----
@@ -250,7 +322,7 @@ async function check(name, engine, options) {
         await at('gro-editor-ingredients').fill('1 kg peppers\n2 onions, finely chopped');
         await at('gro-editor-save').click();
         await reads('#gro-recipe-title', 'Lecso kolbasszal');
-        await reads('.gro-item:nth-child(2) .gro-title', 'onions2, finely chopped');
+        await reads('.gro-unused', 'Ingredients 1 kg peppers, 2 onions (finely chopped)');
         await at('gro-recipe-edit').click();
         await focused('gro-editor-title');
         await at('gro-editor-notes').fill('Stew it.');
@@ -260,7 +332,7 @@ async function check(name, engine, options) {
         await at('gro-recipe-edit').click();
         assert.equal(await at('gro-editor-notes').inputValue(), 'Stew it.');
         await at('gro-editor-save').click();
-        await reads('.gro-notes', 'Stew it.');
+        await reads('.gro-strip .gro-step p', 'Stew it.');
         await focused('gro-recipe-title');
         await at('gro-recipe-delete').click();
         await reads('#gro-recipe-delete', 'Delete for everyone');

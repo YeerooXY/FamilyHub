@@ -53,6 +53,22 @@ public static partial class GroceryModels
         string? Source = null, string? Picture = null, int[]? Home = null, string[]? Meals = null, int? Minutes = null);
 
     public sealed record RecipesResponse(Recipe[] Recipes);
+
+    // How a recipe is cooked (music_web/recipe_steps.py). At is the minute a step starts, or null while nobody has timed it;
+    // Uses holds the places of the ingredients that go in first here; Open says that the server can still time the steps.
+    public sealed record Guide(int? Minutes, GuideStep[] Steps, bool Open, GuideValues? Values = null, double? Rating = null)
+    {
+        // Steps that start together stand side by side, two in a row.
+        [JsonIgnore] public IEnumerable<GuideStep[]> Rows => Steps.Select((step, index) => (step, index)).GroupBy(pair => pair.step.At ?? -1 - pair.index).SelectMany(group => group.Select(pair => pair.step).Chunk(2));
+    }
+    public sealed record GuideStep(int? At, string Place, string Text, string[] Shapes, string[] Raw, int[] Uses);
+    public sealed record GuideValues(double Kcal, double Protein, double Carbs, double Fat);
+
+    // "320 g penne, 2 onions (finely chopped)", for the chosen portions.
+    public static string Told(Recipe recipe, IEnumerable<int> places, int portions) => string.Join(", ", places.Where(place => place < recipe.Ingredients.Length).Select(place => recipe.Ingredients[place])
+        .Select(entry => $"{AmountFor(recipe, entry, portions).Replace(' ', '\u00a0')} {entry.Name}".Trim() + (entry.Note is { Length: > 0 } note ? $" ({note})" : ""))); // "2 tbsp" stays on one line
+
+    public static string AmountFor(Recipe recipe, Ingredient entry, int portions) => portions == recipe.Portions ? entry.Amount : ScaleAmount(entry.Amount, (double)portions / recipe.Portions);
     public sealed record SavedRecipe(string Id, Recipe? Recipe);
     public sealed record ReadRecipe(string Title, int Portions, Ingredient[] Ingredients, string Notes, string Source, string Picture);
     public sealed record ReadResponse(string? Saved, ReadRecipe? Recipe, string? Reason);

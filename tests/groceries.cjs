@@ -115,14 +115,17 @@ async function check(name, engine, options) {
         await page.locator('#gro-tab-recipes').click();
         await screen.getByRole('button', {name: /Paprikás csirke/}).click();
         await page.waitForFunction(() => document.activeElement?.id === 'gro-recipe-title');
+        await page.locator('#gro-recipe-shop').click();
+        await page.waitForFunction(() => document.activeElement?.id === 'gro-buy-title');
+        const tile = name => screen.locator('.gro-tile', {hasText: name});
         for (const portions of ['5 portions', '6 portions']) {
             await page.locator('#gro-portions-more').click();
             await screen.locator('.gro-stepper span', {hasText: portions}).waitFor();
         }
-        assert.equal(await row('Chicken thighs').locator('.gro-amount').textContent(), '1.5 kg', name + ' scaled amount');
+        assert.equal(await tile('Chicken thighs').locator('b').textContent(), '1.5 kg', name + ' scaled amount');
         for (const item of ['Paprika', 'Flour']) {
-            await row(item).getByRole('checkbox').click();
-            await row(item).locator('[aria-checked="true"]').waitFor({timeout: 5000});
+            await tile(item).click();
+            await screen.locator('.gro-tile[aria-checked="true"]', {hasText: item}).waitFor({timeout: 5000});
         }
         const addButton = page.locator('#gro-recipe-add');
         await page.waitForFunction(() => document.querySelector('#gro-recipe-add').textContent.trim() === 'Add 3 items to the list');
@@ -140,7 +143,9 @@ async function check(name, engine, options) {
 
         // A new recipe asks for a name first, then opens as its page.
         await page.locator('#gro-tab-recipes').click();
-        await page.locator('#gro-recipe-title').waitFor(); // the section kept its page
+        await page.locator('#gro-buy-title').waitFor(); // the section kept its page
+        await page.locator('#gro-back').click();
+        await page.locator('#gro-recipe-title').waitFor();
         await page.locator('#gro-back').click();
         await page.locator('#gro-recipe-new').waitFor();
         await page.locator('#gro-recipe-new').click();
@@ -154,7 +159,7 @@ async function check(name, engine, options) {
         if (capture) await page.screenshot({path: path.join(capture, name + '-editor.png')});
         await page.locator('#gro-editor-save').click();
         await page.waitForFunction(() => document.activeElement?.id === 'gro-recipe-title' && document.activeElement.textContent === 'Palacsinta');
-        assert.equal(await row('milk').locator('.gro-amount').textContent(), '3 dl');
+        await page.locator('.gro-unused', {hasText: '3 dl milk'.replace(' ', '\u00a0')}).waitFor();
         await page.locator('#gro-back').click();
         await page.waitForFunction(() => document.activeElement?.textContent?.includes('Palacsinta'));
         await noSideways(page, name + ' recipes');

@@ -168,30 +168,15 @@
 .gro-card:focus-visible .gro-picture { scale:1.03; box-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
 .gro-card:focus-visible b { color:var(--fh-accent); }
 
-/* One recipe. Phones: picture, portions, total, ingredients, method. Wide: the picture and the method beside the ingredients. */
 .gro-back { justify-self:start; display:flex; align-items:center; gap:var(--fh-space-1); max-width:100%; min-height:var(--fh-target); padding:0 var(--fh-space-3) 0 var(--fh-space-2); border:0;
     border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); font:inherit; font-size:var(--fh-text-sm); font-weight:var(--fh-weight-medium); }
 .gro-back span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gro-page .gro-back:hover { background:var(--fh-raised-2); }
-.gro-dish, .gro-dish-head, .gro-dish-more { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:var(--fh-space-3); min-width:0; }
-.gro-hero { position:relative; }
-.gro-hero .gro-picture { border-radius:var(--fh-radius-lg); font-size:var(--fh-text-5xl); }
-.gro-hero:has(img) .gro-picture { background:var(--fh-raised); }
-.gro-hero .gro-back { position:absolute; left:var(--fh-space-3); top:var(--fh-space-3); max-width:calc(100% - 2 * var(--fh-space-3)); background:var(--fh-scrim); }
-.gro-page .gro-hero .gro-back:hover { background:var(--fh-raised-2); }
-.gro-portions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--fh-space-2) var(--fh-space-3); }
 .gro-stepper { display:flex; align-items:center; gap:var(--fh-space-3); color:var(--fh-muted); font-size:var(--fh-text-sm); }
 .gro-stepper button { display:grid; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; border:0; border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-ink); }
 .gro-stepper button[aria-disabled="true"] { opacity:.4; }
 .gro-stepper span { min-width:5.5em; text-align:center; font-variant-numeric:tabular-nums; }
-.gro-dish-buy { display:flex; flex-direction:column; gap:var(--fh-space-3); min-width:0; }
-.gro-dish-buy > .gro-heading { margin-top:0; }
-.gro-dish-buy > .gro-heading + .gro-hint { margin-top:calc(-1 * var(--fh-space-2)); }
-.gro-dish-total { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--fh-space-2); }
-.gro-static { padding-left:0; }
 .gro-notes { margin:0; font-size:var(--fh-text-md); line-height:1.6; overflow-wrap:anywhere; }
-.gro-steps { display:grid; gap:var(--fh-space-3); padding-left:var(--fh-space-5); }
-.gro-steps li::marker { color:var(--fh-muted); font-variant-numeric:tabular-nums; }
 .gro-source { justify-self:start; display:flex; align-items:center; gap:var(--fh-space-2); min-width:0; max-width:100%; min-height:var(--fh-target); border-radius:var(--fh-radius-md); color:var(--fh-accent); font-size:var(--fh-text-sm); text-decoration:none; }
 .gro-source span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gro-source .icon { flex:none; width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
@@ -228,23 +213,18 @@
 .gro-photo[data-empty] .gro-photo-text { position:static; translate:none; background:none; font-size:var(--fh-text-md); }
 .gro-photo:has(input:focus-visible) { scale:1.02; box-shadow:0 0 24px color-mix(in srgb, var(--fh-accent) 50%, transparent); }
 @media (hover:hover) { .gro-photo[data-empty]:hover { background:var(--fh-raised-2); } }
-.gro-save, .gro-dish-total { background:var(--gro-ground); }
+.gro-save { background:var(--gro-ground); }
 .gro-save { position:sticky; bottom:0; z-index:2; display:grid; gap:var(--fh-space-2); padding-block:var(--fh-space-2) var(--fh-space-3); }
 /* A message ("3 items added") rises above Save instead of covering it. */
 body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(--fh-space-5)); }
 .gro-save::before { content:""; position:absolute; inset:auto 0 100%; height:var(--fh-space-5); background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
 
 @media (min-width:980px) {
-    .gro-dish { grid-template:"head buy" auto "more buy" 1fr / 430px minmax(0, 1fr); column-gap:44px; }
-    .gro-dish-head { grid-area:head; } .gro-dish-buy { grid-area:buy; } .gro-dish-more { grid-area:more; }
-    /* The total stays at the window's lower edge while a long list of ingredients scrolls. */
-    .gro-dish-total { position:sticky; bottom:0; z-index:2; padding-block:var(--fh-space-3) var(--fh-space-4); }
     .gro-page form.gro-editor:not(#search-form) { grid-template:"head head" auto "side main" 1fr "side save" auto / 430px minmax(0, 1fr); column-gap:44px; }
     .gro-photo:not([data-empty]) .gro-picture { aspect-ratio:16 / 9; }
     .gro-editor-head { grid-area:head; } .gro-editor-side { grid-area:side; } .gro-editor-main { grid-area:main; } .gro-save { grid-area:save; }
 }
 @media (max-width:979px) {
-    .gro-hero .gro-picture, .gro-photo:not([data-empty]) .gro-picture { aspect-ratio:auto; height:clamp(140px, min(34vw, 45dvh), 300px); }
 }
 [data-hue="0"] { --gro-hue:var(--fh-piece-0); } [data-hue="1"] { --gro-hue:var(--fh-piece-1); } [data-hue="2"] { --gro-hue:var(--fh-piece-2); }
 [data-hue="3"] { --gro-hue:var(--fh-piece-3); } [data-hue="4"] { --gro-hue:var(--fh-piece-4); } [data-hue="5"] { --gro-hue:var(--fh-piece-5); }
@@ -260,19 +240,10 @@ body:has(.gro-save) .fh-toast-stack { margin-bottom:calc(var(--fh-target) + var(
     .gro-page { min-height:100%; align-content:start; padding-block:var(--fh-space-4); }
     .gro-view-title { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal; margin:var(--fh-space-1) 0 0; font-size:var(--fh-text-2xl); font-weight:var(--fh-weight-bold); line-height:1.15; }
     .gro-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--fh-space-4) var(--fh-space-3); }
-    .gro-page[data-page="recipe"] { padding-top:0; }
     .gro-page[data-page="editor"] { padding-bottom:0; }
     /* Between two pixels, a line of the text behind Save showed above the bottom row. */
     body:has(.gro-save) .sidebar { box-shadow:0 -1px 0 var(--fh-bg); }
-    /* The picture reaches the window's edges and fades into the page. */
-    .gro-hero { margin-inline:calc(-1 * var(--gro-gutter)); }
-    .gro-hero .gro-picture { height:200px; border-radius:0; }
-    .gro-hero:not(:has(img)) .gro-picture { height:140px; }
-    .gro-hero::after { content:""; position:absolute; inset:55% 0 0; background:linear-gradient(transparent, var(--gro-ground)); pointer-events:none; }
-    .gro-hero .gro-back { left:var(--gro-gutter); top:var(--fh-space-4); }
     .gro-photo:not([data-empty]) .gro-picture { height:168px; }
-    .gro-dish-buy > .gro-dish-total { order:-1; }
-    .gro-dish-buy > .gro-heading { margin-top:var(--fh-space-3); }
     body:not(.native-titlebar) .gro-tabs { position:fixed; z-index:31; left:64px; right:var(--fh-space-2); bottom:calc(11px + env(safe-area-inset-bottom)); justify-content:center; gap:var(--fh-space-3);
         width:auto; margin:0; padding:0; }
     /* The tabs live inside main (z-index 1) inside the workspace (isolation: isolate), which kept them under the

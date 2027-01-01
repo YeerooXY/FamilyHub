@@ -22,7 +22,7 @@ while (checkout is not null && !Directory.Exists(Path.Combine(checkout.FullName,
 var repo = checkout?.FullName ?? throw new InvalidOperationException("Run the fixture inside the FamilyHub checkout.");
 var feedbackDrafts = Path.Combine(repo, ".local", "popup-feedback-drafts", Guid.NewGuid().ToString("N"));
 builder.Services.AddRazorComponents().AddInteractiveServerComponents(options => { options.DetailedErrors = true; options.DisconnectedCircuitMaxRetained = 0; })
-    .AddHubOptions(options => options.MaximumReceiveMessageSize = 256 * 1024);
+    .AddHubOptions(options => options.MaximumReceiveMessageSize = 24 * 1024 * 1024);
 builder.Services.AddSingleton(new AppStrings(Environment.GetEnvironmentVariable("FAMILYHUB_LANGUAGE") ?? "en"));
 builder.Services.AddSingleton<Microsoft.Extensions.Localization.IStringLocalizer>(services => services.GetRequiredService<AppStrings>());
 builder.Services.AddScoped<MusicSession>(_ => MakeSession(repo));
@@ -82,6 +82,8 @@ if (PlatformStubs.Kind is not null)
     patcher.Patch(AccessTools.PropertyGetter(typeof(MusicPlayer), "KeepsOwnVolume"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.KeepsOwnVolume)));
 }
 patcher.Patch(AccessTools.Method(typeof(AudioOutputs), nameof(AudioOutputs.ListAsync)), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.ListAudioOutputs)));
+patcher.Patch(AccessTools.Method(typeof(RecipeDelivery), nameof(RecipeDelivery.FileAsync)), prefix: new HarmonyMethod(typeof(MusicPopupHost.GroceriesFixture), nameof(MusicPopupHost.GroceriesFixture.KeepFile)));
+patcher.Patch(AccessTools.Method(typeof(RecipeDelivery), nameof(RecipeDelivery.TextAsync)), prefix: new HarmonyMethod(typeof(MusicPopupHost.GroceriesFixture), nameof(MusicPopupHost.GroceriesFixture.KeepText)));
 patcher.Patch(AccessTools.Method(typeof(FamilyHubApi), "DefaultHandler"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.DefaultHttpHandler)));
 var app = builder.Build();
 
@@ -100,6 +102,12 @@ app.MapPost("/fixture/better-quality/{state}", BetterQualityFixture.State);
 app.MapPost("/fixture/better-quality-visible/{visible:bool}", BetterQualityFixture.SetVisible);
 app.MapPost("/fixture/listening-request/{show:bool}", (bool show) => FixtureApi.ListenRequest = show);
 app.MapPost("/fixture/remote-playing/{show:bool}", (bool show) => FixtureApi.RemotePlaying = show);
+// A shared recipe: what was handed over, a save that fails, the photo that the pictures are, and a recipe with its guide.
+app.MapGet("/fixture/recipe-share/file", () => Results.Bytes(MusicPopupHost.GroceriesFixture.SharedFile, "application/octet-stream", MusicPopupHost.GroceriesFixture.SharedName));
+app.MapGet("/fixture/recipe-share/text", () => Results.Text(MusicPopupHost.GroceriesFixture.SharedText));
+app.MapPost("/fixture/recipe-share/fail/{on}", (bool on) => { MusicPopupHost.GroceriesFixture.ShareFails = on; });
+app.MapPost("/fixture/recipe-share/photo", async (HttpRequest request) => { using var kept = new MemoryStream(); await request.Body.CopyToAsync(kept); MusicPopupHost.GroceriesFixture.DishPhoto = kept.ToArray(); });
+app.MapPost("/fixture/recipe-share/recipe", async (HttpRequest request) => { using var reader = new StreamReader(request.Body); MusicPopupHost.GroceriesFixture.AddRecipe(await reader.ReadToEndAsync()); });
 app.MapPost("/fixture/groceries/line/{state}", (string state) => { MusicPopupHost.GroceriesFixture.NoLine = state == "off"; return Results.Ok(); });
 app.MapPost("/fixture/groceries/june/{what}", (string what) => { MusicPopupHost.GroceriesFixture.June(what); return Results.Ok(); });
 app.MapPost("/fixture/place/{state}", (string state) => { MusicPopupHost.PlaceFixture.State = state; return Results.Ok(); });

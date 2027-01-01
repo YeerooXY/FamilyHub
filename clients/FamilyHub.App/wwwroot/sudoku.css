@@ -178,7 +178,7 @@ body[data-effects="off"] .sudoku :is(.sd-cell, .sd-digit) { animation:none; tran
 .sudoku .sd-result { grid-area:4 / 1; display:flex; justify-content:center; align-items:baseline; gap:var(--fh-space-2); height:22px; line-height:22px; white-space:nowrap; }
 .sudoku .sd-result-title { font-size:var(--fh-text-lead); font-weight:750; }
 .sudoku .sd-result-time { font-size:var(--fh-text-xl); font-weight:800; font-variant-numeric:tabular-nums; letter-spacing:normal; }
-.sudoku .sd-finish { grid-area:5 / 1; align-content:end; gap:var(--fh-space-2); min-height:calc(var(--sd-tool) + 12px + clamp(48px, 7dvh, 60px)); box-sizing:border-box; padding:0; }
+.sudoku .sd-finish { grid-area:5 / 1; align-content:start; gap:var(--fh-space-2); min-height:calc(var(--sd-tool) + 12px + clamp(48px, 7dvh, 60px)); box-sizing:border-box; padding:var(--fh-space-3) 0 0; }
 .sudoku .sd-finish .sd-primary { margin:0; }
 .sudoku .sd-compare { display:flex; justify-content:center; gap:var(--fh-space-6); margin:0; }
 .sudoku .sd-compare > div { display:grid; justify-items:center; }
@@ -188,8 +188,18 @@ body[data-effects="off"] .sudoku :is(.sd-cell, .sd-digit) { animation:none; tran
 .sudoku .sd-compare .sd-beaten dd { position:relative; color:var(--sd-muted); }
 .sudoku .sd-compare .sd-beaten dd::after { content:""; position:absolute; inset:calc(50% - 1px) -3px auto; height:2px; background:currentColor; }
 .sudoku[data-solved] .sd-cell.sd-selected:not(:focus-visible) { box-shadow:none; }
+/* A large window: the numbers and the result stay under the board instead of at the bottom of the screen (owner, 1 Jan 2027). */
+@container (min-width:561px) and (min-height:441px) { .sd-game .sd-shell { height:min(calc(100cqh - var(--sd-bottom)), calc(var(--sd-rest) + 540px)); } }
+/* An upright phone: the board stands in the middle of the free room, so the result and its button move up to it. */
+@container (max-width:560px) and (max-aspect-ratio:1/1) {
+    .sd-game { --sd-room:calc((100cqh - 246px - min(100cqw, 520px)) / 2); }
+    .sudoku :is(.sd-result, .sd-finish) { translate:0 calc(0px - max(0px, var(--sd-room) - var(--fh-space-4))); }
+}
 @container (max-aspect-ratio:21/40) and (min-height:760px) {
-    .sudoku .sd-result { --sd-room:calc((100cqh - 246px - min(100cqw, 520px)) / 2); grid-area:3 / 1; align-self:start; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1.05; height:var(--sd-room); }
+    .sd-game { --sd-room:calc((100cqh - 246px - min(100cqw, 520px)) / 2); }
+    /* The board stands in the middle here, so the button moves up to it. */
+    .sudoku .sd-finish { translate:0 calc(var(--fh-space-5) - var(--sd-room)); }
+    .sudoku .sd-result { grid-area:3 / 1; translate:none; align-self:start; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1.05; height:var(--sd-room); }
     .sudoku .sd-result-title { font-size:var(--fh-text-lg); }
     .sudoku .sd-result-time { font-size:clamp(var(--fh-text-3xl), calc(var(--sd-room) - var(--fh-space-5)), var(--fh-text-5xl)); }
     .sudoku .sd-finish { min-height:calc(var(--sd-tool) + 34px + clamp(48px, 7dvh, 60px)); }

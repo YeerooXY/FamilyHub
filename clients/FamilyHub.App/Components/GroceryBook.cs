@@ -98,6 +98,7 @@ public sealed class GroceryBook(GroceriesView host)
         if (saved?.Recipe is not { } recipe) return null;
         DropDraft(draft.Key);
         shopping.Remove(recipe.Id);
+        guides.Remove(recipe.Id);
         chosenPortions.Remove(recipe.Id);
         Recipes = (Recipes ?? []).Where(other => other.Id != recipe.Id).Append(recipe).OrderBy(other => Fold(other.Title), StringComparer.Ordinal).ToArray();
         _ = LoadPortionPrices();
@@ -153,6 +154,35 @@ public sealed class GroceryBook(GroceriesView host)
         if (answer is not null) shopping[id] = answer;
         host.Refresh();
         return answer is not null;
+    }
+
+    // ---- how it is cooked ----
+
+    private readonly Dictionary<string, (long Updated, Guide Guide)> guides = [];
+    private readonly HashSet<string> timing = [];
+
+    public Guide? GuideOf(Recipe recipe) => guides.TryGetValue(recipe.Id, out var kept) && kept.Updated == recipe.Updated ? kept.Guide : null;
+
+    // The steps are being timed; the ones on screen are numbered until then.
+    public bool Timing(string id) => timing.Contains(id);
+
+    // The steps as they are, and once for each recipe the same with times. False when the server did not answer.
+    public async Task<bool> LoadGuide(Recipe recipe)
+    {
+        var path = $"/api/recipes/{recipe.Id}/guide?lang={host.Lang}";
+        if (GuideOf(recipe) is not { } guide)
+        {
+            if (await host.Send((api, token) => api.RequestJsonAsync<Guide>(HttpMethod.Get, path, null, token), null) is not { } first) return false;
+            guides[recipe.Id] = (recipe.Updated, guide = first);
+            host.Refresh();
+        }
+        if (!guide.Open || !timing.Add(recipe.Id)) return true;
+        host.Refresh();
+        var timed = await host.Send((api, token) => api.RequestJsonAsync<Guide>(HttpMethod.Post, path, new { }, token), null, seconds: 75);
+        timing.Remove(recipe.Id);
+        guides[recipe.Id] = (recipe.Updated, timed ?? guide with { Open = false });
+        host.Refresh();
+        return true;
     }
 
     // ---- not saved yet ----

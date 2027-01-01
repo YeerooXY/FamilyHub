@@ -500,6 +500,8 @@ POST /api/recipes
 PUT /api/recipes/<raw_id>
 DELETE /api/recipes/<raw_id>
 POST /api/recipes/<raw_id>/add
+GET /api/recipes/<raw_id>/guide
+POST /api/recipes/<raw_id>/guide
 GET /api/recipes/<raw_id>/prices
 GET /api/recipes/prices
 PUT /api/recipes/home

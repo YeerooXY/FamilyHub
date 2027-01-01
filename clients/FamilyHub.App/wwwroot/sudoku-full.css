@@ -24,7 +24,7 @@ html body:has(.workspace[data-app-view="Sudoku"] .sudoku[data-full]) :is(.app-he
 /* A screen standing upright: the board takes the width and the buttons stay below it. */
 @container (min-width:900px) and (max-aspect-ratio:999/1000) {
     .sudoku[data-full] { --sd-rest:330px; --sd-step:calc(min(100cqw - var(--fh-space-6), 100cqh - var(--sd-rest)) / 9); --sd-digit:calc(var(--sd-step) * .56); --sd-note:calc(var(--sd-step) * .24); }
-    .sudoku[data-full] .sd-shell { width:min(100%, calc(100cqh - var(--sd-rest))); animation:sd-fill 200ms ease-out; }
+    .sudoku[data-full] .sd-shell { width:min(100%, calc(100cqh - var(--sd-rest))); height:calc(100cqh - var(--sd-bottom)); animation:sd-fill 200ms ease-out; }
     .sudoku[data-full] .sd-cell { font-size:var(--sd-digit); }
     .sudoku[data-full] .sd-notes { padding:calc(var(--sd-step) * .05); font-size:var(--sd-note); }
 }
