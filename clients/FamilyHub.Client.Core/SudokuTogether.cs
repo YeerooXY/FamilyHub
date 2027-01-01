@@ -11,7 +11,7 @@ public sealed record TogetherSnapshot(string Id, string Level, string Seed, stri
         && Givens is { Length: Sudoku.Cells } && Solution is { Length: Sudoku.Cells } && Players is { Count: > 0 and <= SudokuTogether.Players } && Enum.TryParse<SudokuLevel>(Level, out _);
 }
 
-/// <summary>One square as someone leaves it. By names the writer when an undo gives a number back to somebody else.</summary>
+/// <summary>One square as someone leaves it. Notes: bits 1 to 9 on an empty square; Sudoku.Unsure on a number its writer is not sure of. By names the writer when an undo gives a number back to somebody else.</summary>
 public sealed record TogetherMove(int Cell, string Value, int Notes, int? By = null);
 
 public sealed record TogetherRow(string Id, string Level, string Values, long Ms, bool Joined, IReadOnlyList<string> Players);
@@ -103,7 +103,7 @@ public sealed class SudokuTogether
         var value = move.Value[0];
         By[move.Cell] = value == '0' ? '.' : Values[move.Cell] != value || By[move.Cell] == '.' ? (char)('0' + (move.By ?? Me)) : By[move.Cell];
         Values[move.Cell] = value;
-        Notes[move.Cell] = value == '0' ? move.Notes : 0;
+        Notes[move.Cell] = move.Notes;
     }
 
     /// <summary>Changes squares as one step for Undo.</summary>
@@ -115,7 +115,7 @@ public sealed class SudokuTogether
         {
             if (Snapshot.Givens[cell] != '0') continue;
             var before = At(cell);
-            var move = new TogetherMove(cell, value.ToString(), value == '0' ? notes : 0);
+            var move = new TogetherMove(cell, value.ToString(), notes);
             Set(move);
             if (At(cell) == before) continue;
             waiting.Add(move);

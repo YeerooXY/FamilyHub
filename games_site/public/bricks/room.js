@@ -1,7 +1,7 @@
 // A room of the block game: two seats, the level, the clock and the list of shots. Whoever sits may choose, restart and go on.
 // Every shot gets a tick a little ahead of now, so it is everywhere before anybody has to play it, and all screens show the same.
 (root => {
-    const CUSTOM = root.CUSTOM ?? require('./custom.js'), PEOPLE = 8, AHEAD = 10, PACE = .06, LEAD = 500, AWAY = 10 * 60e3, VERSION = 2, LEVELS = 18, GAP = 12;
+    const CUSTOM = root.CUSTOM ?? require('./custom.js'), PEOPLE = 8, AHEAD = 10, PACE = .06, LEAD = 500, AWAY = 10 * 60e3, VERSION = 3, LEVELS = 18, GAP = 12, SPEED = 75; // the SPEED of rules.js
     const KINDS = ['small', 'medium', 'large', 'blast', 'remote', 'frost', 'eraser', 'vortex'];
     const whole = (value, from, to) => Number.isInteger(value) && value >= from && value <= to, real = (value, most) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= most;
     const clean = name => [...String(name ?? '').normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, 16).join('').trim();
@@ -37,7 +37,7 @@
         // For the two who play.
         const SEAT = {
             shot(me, {run, k, x, y, vx, vy}, line, seat) {
-                if (run !== room.run || room.phase !== 'play' || !KINDS.includes(k) || ![x, y].every(value => real(value, 40)) || ![vx, vy].every(value => real(value, 30.1)) || vx * vx + vy * vy > 906 || room.log.length > 2000) return;
+                if (run !== room.run || room.phase !== 'play' || !KINDS.includes(k) || ![x, y].every(value => real(value, 40)) || ![vx, vy].every(value => real(value, SPEED + .1)) || vx * vx + vy * vy > (SPEED + .1) * (SPEED + .1) || room.log.length > 2000) return;
                 const at = Math.max(step() + ahead, room.log.at(-1)?.[0] ?? 0); if (at - last[seat] < GAP && last[seat]) return; last[seat] = at; write([at, 'shot', seat, k, x, y, vx, vy]);
             },
             burst(me, {run}, line, seat) { if (run !== room.run || room.phase !== 'play' || room.log.length > 2000) return; write([Math.max(step() + ahead, room.log.at(-1)?.[0] ?? 0), 'burst', seat]); },
@@ -59,5 +59,5 @@
             get empty() { return !lines.size; }, pack: () => room,
         };
     }
-    const ROOM = {makeRoom, VERSION, AHEAD, PACE, LEVELS, clean}; if (typeof module === 'object') module.exports = ROOM; else root.ROOM = ROOM;
+    const ROOM = {makeRoom, VERSION, SPEED, AHEAD, PACE, LEVELS, clean}; if (typeof module === 'object') module.exports = ROOM; else root.ROOM = ROOM;
 })(globalThis);

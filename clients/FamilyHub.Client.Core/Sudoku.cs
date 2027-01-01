@@ -10,6 +10,8 @@ public sealed record SudokuPuzzle(string Givens, string Solution, SudokuLevel Le
 public static class Sudoku
 {
     public const int Side = 9, Cells = 81;
+    /// <summary>Kept in a filled square's notes: its writer is not sure of the number (owner, 1 Jan 2027).</summary>
+    public const int Unsure = 1;
 
     // Clues left on the board. Fewer clues need more deduction.
     private static int Clues(SudokuLevel level) => level switch { SudokuLevel.Easy => 40, SudokuLevel.Medium => 32, _ => 26 };

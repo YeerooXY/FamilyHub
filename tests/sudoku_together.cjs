@@ -52,7 +52,6 @@ async function check(name, [engine, options]) {
     const cell = (page, at) => page.locator(`.sd-cell[data-cell="${at}"]`);
     const write = async (page, at, digit) => { await cell(page, at).click(); await page.locator('.sd-key').nth(digit - 1).click(); };
     const shows = (page, at, digit) => page.waitForFunction(([at, digit]) => (document.querySelector(`.sd-cell[data-cell="${at}"] .sd-digit`)?.textContent ?? '0') === String(digit), [at, digit], {timeout: 8000});
-    const color = (page, at) => cell(page, at).evaluate(node => getComputedStyle(node).getPropertyValue('--by').trim());
     const fits = async (page, where) => {
         const state = await page.evaluate(() => ({width: document.documentElement.scrollWidth - document.documentElement.clientWidth, body: document.activeElement === document.body,
             low: Math.max(0, ...[...document.querySelectorAll('.sudoku .sd-digits, .sudoku .st-score, .sudoku #st-again')].map(node => node.getBoundingClientRect().bottom)) - innerHeight,
@@ -97,13 +96,15 @@ async function check(name, [engine, options]) {
         assert.equal(await digits(june), givens, 'both see one puzzle');
         await alex.waitForFunction(() => document.querySelectorAll('.st-person[data-away]').length === 0);
 
-        // A number stands at once and reaches the other person, in the writer's colour.
+        // A number stands at once and reaches the other person, in the colour of a game alone (owner, 1 Jan 2027).
         const [a, b, c, d, e, f] = empty;
         await write(alex, a, solution[a]);
         await write(june, b, solution[b]);
         await shows(june, a, solution[a]); await shows(alex, b, solution[b]);
-        assert.notEqual(await color(alex, a), await color(alex, b), 'two colours');
-        assert.equal(await color(alex, a), await color(june, a), 'the same colour on both screens');
+        // Squares away from both selections, so only the writer could make a difference.
+        const calm = async page => { await cell(page, empty.at(-1)).click(); await page.waitForTimeout(400); return page.evaluate(([a, b]) => [a, b].map(at => { const node = document.querySelector(`.sd-cell[data-cell="${at}"]`); return {ink: getComputedStyle(node.querySelector('.sd-digit')).color, by: node.style.getPropertyValue('--by'), tinted: node.matches('.st-by, .st-there')}; }), [a, b]); };
+        for (const page of [alex, june]) { const [mine, theirs] = await calm(page); assert.deepEqual(mine, theirs, 'every number looks the same, whoever wrote it'); assert.deepEqual([mine.by, mine.tinted], ['', false]); }
+        await cell(june, b).click();
         await alex.locator(`.sd-cell[data-cell="${b}"] .st-visitor`).waitFor();
         assert.match(await cell(alex, b).getAttribute('aria-label'), /June/);
 
@@ -113,7 +114,6 @@ async function check(name, [engine, options]) {
         const tool = (page, at) => page.locator('.sd-tool').nth(at);
         await tool(alex, 0).click();
         await shows(june, b, solution[b]);
-        assert.equal(await color(june, b), await color(alex, b));
 
         // Quick numbers one after the other all arrive, and the checkpoint takes back only this person's.
         await alex.getByRole('button', {name: new RegExp(t('Checkpoint'))}).first().click();

@@ -75,6 +75,15 @@ class SudokuTogether(Base):
         seen = self.write('a', board, (0, 0, 0, {}))
         self.assertEqual((seen['values'][0], seen['by'][0]), ('0', '.'))
 
+    def test_a_number_can_be_marked_as_not_sure(self):
+        board = self.start()
+        seen = self.write('a', board, (0, 5, 1, {}))
+        self.assertEqual((seen['values'][0], seen['notes'][0]), ('5', 1))
+        # Being sure changes the mark and not the writer.
+        self.ask('b', 'POST', f"/{board['id']}/join")
+        seen = self.write('b', board, (0, 5, 0, {}))
+        self.assertEqual((seen['values'][0], seen['by'][0], seen['notes'][0]), ('5', '0', 0))
+
     def test_the_last_right_number_ends_the_game(self):
         board = self.start()
         moves = [(cell, SOLUTION[cell], 0, {}) for cell in range(0, 81, 3)]
@@ -116,7 +125,7 @@ class SudokuTogether(Base):
                        dict(guests=['nobody']), dict(guests=['sample-b', 'sample-b']), dict(guests='sample-b')):
             self.ask('a', 'POST', status=400, **{**PUZZLE, 'guests': ['sample-b'], **change})
         board = self.start()
-        for move in ((81, 1, 0, {}), (0, 'x', 0, {}), (0, 0, 1, {}), (0, 0, 1024, {}), (0, 1, 0, dict(by=2))):
+        for move in ((81, 1, 0, {}), (0, 'x', 0, {}), (0, 0, 1, {}), (0, 5, 2, {}), (0, 0, 1024, {}), (0, 1, 0, dict(by=2))):
             self.write('a', board, move, status=400)
         self.write('a', board, status=400)
         self.write('c', board, (0, 5, 0, {}), status=404)

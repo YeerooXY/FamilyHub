@@ -141,6 +141,8 @@
 /* Phones: the tools share one row, each icon above its label, here and in Sudoku. */
 @media (max-width:560px) {
   .sudoku :is(.sh-pad, .sd-tools) { display:grid; grid-template-columns:repeat(var(--tools, 4), minmax(0, 1fr)); gap:0; }
+  /* Sudoku's six tools are as wide as their names. */
+  .sudoku .sd-tools { grid-template-columns:repeat(var(--tools), auto); justify-content:stretch; }
   .sudoku :is(.sh-pad, .sd-tools) .sd-tool { flex-direction:column; justify-content:center; gap:var(--fh-space-1); padding:var(--fh-space-1) 0; border-radius:var(--fh-radius-md); white-space:nowrap; }
   /* One height for the tools and for the step buttons that replace them, so the board stays still when it is solved. */
   .sudoku :is(.sh-pad, .sh-steps, .sd-tools) .sd-tool { min-height:54px; }

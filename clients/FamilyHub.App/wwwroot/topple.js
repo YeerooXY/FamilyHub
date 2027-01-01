@@ -27,7 +27,10 @@ export function bind(surface, receiver) {
             while (screen.queue.length && !signal.aborted) {
                 const run = screen.run, reply = await receiver.invokeMethodAsync('Move', screen.queue.shift());
                 if (!reply || run !== screen.run) continue;
+                // Moves pressed for a block that has fallen are dropped: after a fall the player starts anew (owner, 1 Jan 2027).
+                if (reply.step.fell) { screen.queue.length = 0; screen.board.toggleAttribute('data-falling', true); }
                 await tip(screen, reply.step, run, screen.queue.length > 1 ? 90 : 170);
+                screen.board.removeAttribute('data-falling');
                 if (!reply.solved || run !== screen.run) continue;
                 screen.queue.length = 0;
                 const landed = async () => { if (run === screen.run) await receiver.invokeMethodAsync('Landed'); };
@@ -35,11 +38,11 @@ export function bind(surface, receiver) {
                 else await finish(screen, run, landed, reply.improved);
             }
         } catch { screen.queue.length = 0; }
-        finally { screen.pumping = false; }
+        finally { screen.pumping = false; screen.board.removeAttribute('data-falling'); }
     };
     const press = move => {
         ready('tip', 'stand', 'fall', 'hole', 'solved');
-        if ('solved' in surface.dataset || screen.queue.length > 8) return;
+        if ('solved' in surface.dataset || 'falling' in screen.board.dataset || screen.queue.length > 8) return;
         screen.queue.push(move);
         pump();
     };

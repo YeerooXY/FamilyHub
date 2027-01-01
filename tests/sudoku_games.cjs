@@ -127,12 +127,21 @@ async function check(name, engine, options) {
             const box = item.getBoundingClientRect(), outer = item.closest('.sd-cell').getBoundingClientRect();
             return item.textContent && box.top >= outer.top - .5 && box.bottom <= outer.bottom + .5;
         })), name + ': a note is missing or outside its cell');
+        // The notes of a highlighted number light up in its colour (owner, 1 Jan 2027).
+        const counts = [...givens].reduce((all, digit) => ({...all, [digit]: (all[digit] ?? 0) + 1}), {}), lit = [...givens].findIndex(digit => digit !== '0' && counts[digit] > 1);
+        await cell(lit).click();
+        await until(lit, 'class', /sd-selected/);
+        await page.waitForTimeout(300);
+        const glow = await page.evaluate(at => ({notes: [...document.querySelectorAll(`.sd-cell[data-cell="${at}"] .sd-notes .sd-same`)].map(item => item.textContent + getComputedStyle(item).backgroundColor),
+            number: getComputedStyle(document.querySelector('.sd-cell.sd-same:not(.sd-conflict)')).backgroundColor}), empty[1]);
+        assert.deepEqual(glow.notes, [givens[lit] + glow.number], name + ': the note of the highlighted number lights up');
         await shot('4-sudoku-playing');
         await checkClear(page, name, {labels, height});
         await notes.click();
         for (let i = 0; i < 10; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
         await until(empty[1], 'aria-label', /empty$/);
+        await checkUnsure(page, name, {shot, empty, options, givens});
         await checkCheckpoint(page, name, {shot, empty, options});
 
         // Keyboard: digits write into the focused cell, arrows move focus with the selection.
@@ -197,7 +206,7 @@ async function checkClear(page, name, {labels, height}) {
         const box = node.getBoundingClientRect(), text = node.querySelector('span').getBoundingClientRect();
         return {left: box.left, right: box.right, top: box.top, bottom: box.bottom, inside: text.left >= box.left - .5 && text.right <= box.right + .5};
     }));
-    assert.equal(boxes.length, 5, name + ': five tools');
+    assert.equal(boxes.length, 6, name + ': six tools');
     assert.ok(boxes.every(box => box.inside && box.bottom - box.top >= 44 && Math.abs(box.top - boxes[0].top) < 1 && box.bottom <= height),
         `${name}: the tools do not fit in one row ${JSON.stringify(boxes)}`);
     assert.ok(boxes.every((box, at) => at === 0 || box.left >= boxes[at - 1].right - .5), name + ': the tools overlap');
@@ -210,6 +219,37 @@ async function checkClear(page, name, {labels, height}) {
     await tools.getByRole('button', {name: 'Undo', exact: true}).click();
     await until(played);
     assert.equal(await clear.getAttribute('aria-disabled'), null, name + ': the board can be cleared again');
+}
+
+// Numbers the player is not sure of have a colour of their own, and the same number again makes them sure (owner, 1 Jan 2027).
+async function checkUnsure(page, name, {shot, empty, options, givens}) {
+    const pen = page.locator('.sd-pen'), notes = page.locator('.sd-tools').getByRole('button', {name: 'Notes', exact: true}), press = button => options.hasTouch ? button.tap() : button.click();
+    const label = (cell, pattern) => page.waitForFunction(([cell, pattern]) => new RegExp(pattern).test(document.querySelector(`.sd-cell[data-cell="${cell}"]`).getAttribute('aria-label')), [cell, pattern], {timeout: 5000})
+        .catch(async () => assert.fail(`${name}: ${await page.locator(`.sd-cell[data-cell="${cell}"]`).getAttribute('aria-label')}, not ${pattern}`));
+    const on = (button, value) => button.and(page.locator(`[aria-pressed="${value}"]`)).waitFor({timeout: 5000});
+    const box = at => Math.floor(Math.floor(at / 9) / 3) * 3 + Math.floor(at % 9 / 3), sees = (a, b) => Math.floor(a / 9) === Math.floor(b / 9) || a % 9 === b % 9 || box(a) === box(b);
+    const fits = cell => '123456789'.split('').find(digit => ![...givens].some((given, at) => given === digit && sees(at, cell)));
+    const sure = empty[2], guess = empty.find(cell => cell > sure && !sees(cell, sure)), ink = cell => page.locator(`.sd-cell[data-cell="${cell}"]`).evaluate(node => getComputedStyle(node).color);
+    const write = async cell => { await page.locator(`.sd-cell[data-cell="${cell}"]`).click(); await page.locator('.sd-digits').getByRole('button', {name: new RegExp(`^${fits(cell)},`)}).click(); };
+    await write(sure);
+    await label(sure, `: ${fits(sure)}$`);
+    await press(notes); await on(notes, true);
+    await press(pen); await on(pen, true); await on(notes, false);
+    await write(guess);
+    await label(guess, `: ${fits(guess)}, not sure$`);
+    await page.locator(`.sd-cell[data-cell="${empty.at(-1)}"]`).click();
+    await page.waitForTimeout(300);
+    assert.notEqual(await ink(guess), await ink(sure), name + ': an unsure number has its own colour');
+    await shot('4a-sudoku-unsure');
+    await press(pen); await on(pen, false);
+    await write(guess);
+    await label(guess, `: ${fits(guess)}$`);
+    for (const pattern of [`: ${fits(guess)}, not sure$`, ': empty$']) { await page.getByRole('button', {name: 'Undo', exact: true}).click(); await label(guess, pattern); }
+    await page.locator(`.sd-cell[data-cell="${guess}"]`).focus();
+    await page.keyboard.press('u'); await on(pen, true);
+    await page.keyboard.press('u'); await on(pen, false);
+    await page.getByRole('button', {name: 'Undo', exact: true}).click();
+    await label(sure, ': empty$');
 }
 
 // A checkpoint keeps a position; Go back returns to it in one step, and one Undo brings the guess back (owner, 24 Dec 2026).

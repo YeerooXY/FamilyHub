@@ -128,6 +128,18 @@ async function check(name, engine, options, reducedMotion) {
         await status.getByText(/^The block fell/).waitFor();
         await at(today.start);
         await moves(1);
+        await page.waitForFunction(() => !document.querySelector('.tp-board[data-falling]'));
+        // Presses that were waiting when it fell, and those made while it falls, are forgotten (owner, 1 Jan 2027).
+        await page.evaluate(keys => { for (const key of keys) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true})); }, [today.fall, ...today.path.slice(0, 3)].map(move => KEYS[move]));
+        // Without motion a fall is over at once.
+        if (!await page.evaluate(() => matchMedia('(prefers-reduced-motion:reduce)').matches)) {
+            await page.locator('.tp-board[data-falling]').waitFor();
+            await page.keyboard.press(KEYS[today.path[0]]);
+        }
+        await page.waitForFunction(() => !document.querySelector('.tp-board[data-falling]'));
+        await page.waitForTimeout(500);
+        await moves(2);
+        await at(today.start);
 
         // A weak tile breaks under the upright block. The block is put back where it came from and the tile is whole again, so the board can still be solved (owner, 25 Dec 2026).
         let edges = 0;
@@ -172,6 +184,7 @@ async function check(name, engine, options, reducedMotion) {
         await page.keyboard.press(KEYS[today.fall]);
         await moves(1);
         await at(today.start);
+        await page.waitForFunction(() => !document.querySelector('.tp-board[data-falling]'));
 
         // Swipes on the board, then the arrow buttons. However long a swipe is, it is one move (owner, 24 Dec 2026).
         const middle = {x: boardBox.x + boardBox.width / 2, y: boardBox.y + boardBox.height / 2}, along = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -470,6 +483,7 @@ async function hungarian(name, engine, options) {
         for (const [step, move] of [today.fall, ...today.path].entries()) {
             await page.keyboard.press(KEYS[move]);
             await page.waitForFunction(count => document.querySelector('#tp-moves').textContent === String(count), step + 1);
+            await page.waitForFunction(() => !document.querySelector('.tp-board[data-falling]'));
         }
         await page.locator('#tp-again').waitFor();
         await check('the result');

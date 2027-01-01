@@ -1,6 +1,6 @@
 // The picture of the block game: paper cut-outs under a blue sky. It only shows what the game holds and what the players pull.
 (root => {
-    const {WIDE, HIGH, BALLS, SPEED, PULL, SWIRL, aim} = root.BRICKS, {mix, light, dark, dice, poly, box, disc, grain, knife, shelf} = root.PAPER, FULL = Math.PI * 2, calm = root.matchMedia('(prefers-reduced-motion: reduce)');
+    const {WIDE, HIGH, BALLS, SPEED, GRAVITY, PULL, SWIRL, aim} = root.BRICKS, {mix, light, dark, dice, poly, box, disc, grain, knife, shelf} = root.PAPER, FULL = Math.PI * 2, calm = root.matchMedia('(prefers-reduced-motion: reduce)');
     const BLOCK = {green: '#3fa653', red: '#d24b3e', steel: '#8a97a8', wood: '#cf9a5b', bomb: '#333d4d', stone: '#566880', spring: '#e9a13b', glass: '#bfe9f5', balloon: '#e2679f'}, PLAYER = ['#ff9a3d', '#3d8bff'];
     const MARK = {small: '#39434f', medium: '#39434f', large: '#39434f', blast: '#e2542f', remote: '#c23a8c', frost: '#45b5e6', eraser: '#8b5be0', vortex: '#1fa08a'};
     root.PLAYER = PLAYER; root.BLOCK_COLOURS = BLOCK;
@@ -56,7 +56,7 @@
             const [vx, vy, power] = aim(x, y, px, py), {r} = BALLS[kind];
             if (power) {
                 const bx = x - vx / SPEED * PULL, by = y - vy / SPEED * PULL; pen.lineCap = 'round'; pen.lineWidth = r * 1.1 * S; const from = pen.createLinearGradient(x * S, y * S, bx * S, by * S); from.addColorStop(0, PLAYER[who]); from.addColorStop(1, PLAYER[who] + '00'); pen.strokeStyle = from; pen.beginPath(); pen.moveTo(x * S, y * S); pen.lineTo(bx * S, by * S); pen.stroke();
-                if (mine) for (let i = 1; i <= 9; i++) { const t = i * .055, a = x + vx * t, b = y + vy * t + 6 * t * t; pen.fillStyle = `rgba(20,50,80,${.75 - i * .07})`; pen.beginPath(); pen.arc(a * S, b * S, (.13 - i * .008) * S, 0, FULL); pen.fill(); }
+                if (mine) for (let i = 1; i <= 9; i++) { const t = i * 1.65 / SPEED, a = x + vx * t, b = y + vy * t + GRAVITY / 2 * t * t; pen.fillStyle = `rgba(20,50,80,${.75 - i * .07})`; pen.beginPath(); pen.arc(a * S, b * S, (.13 - i * .008) * S, 0, FULL); pen.fill(); }
             }
             put('ball' + kind, [-1, -1, 1, 1.1], table => ballPiece(table, kind, r), x, y);
         }

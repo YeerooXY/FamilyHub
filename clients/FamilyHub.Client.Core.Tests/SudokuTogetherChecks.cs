@@ -43,6 +43,10 @@ internal static class SudokuTogetherChecks
         june.Write([(12, '0', 1 << 8)]);
         Check(!june.AtCheckpoint && june.Notes[12] == 256, "notes are written");
         Check(june.GoBack() == 9 && june.Values[9] == '0' && june.Notes[12] == 0 && june.Values[6] == '9' && june.Values[0] == '8' && june.AtCheckpoint, "back to the checkpoint");
+        june.Write([(15, '1', Sudoku.Unsure)]);
+        Check(june.Values[15] == '1' && june.Notes[15] == Sudoku.Unsure && june.Waiting[^1].Notes == Sudoku.Unsure, "a number nobody is sure of yet is marked");
+        june.Write([(15, '1', 0)]);
+        Check(june.Notes[15] == 0 && june.Undo() == 15 && june.Notes[15] == Sudoku.Unsure && june.Undo() == 15 && june.Values[15] == '0', "being sure is a step of its own");
         june.Undo();
         Check(!june.HasCheckpoint && june.Values[6] == '0', "undo past the checkpoint takes it away");
         june.ToggleCheckpoint(); june.ToggleCheckpoint();

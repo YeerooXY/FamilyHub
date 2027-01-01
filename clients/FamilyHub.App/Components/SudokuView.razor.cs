@@ -25,7 +25,7 @@ public partial class SudokuView : IAsyncDisposable
     private TrainingProgress progress = null!;
     private IJSObjectReference? module;
     private DotNetObjectReference<SudokuView>? receiver;
-    private bool disposed, noteMode, celebrate, newOpen, showNew, showHelp, focusGrid;
+    private bool disposed, noteMode, unsureMode, celebrate, newOpen, showNew, showHelp, focusGrid;
     private SudokuPuzzle puzzle = null!;
     private bool daily = true;
     private char[] values = new char[Sudoku.Cells];
@@ -257,6 +257,7 @@ public partial class SudokuView : IAsyncDisposable
             case "Backspace" or "Delete" or "0": Erase(); break;
             case "Undo": Undo(); break;
             case "n" or "N": ToolNotes(); break;
+            case "u" or "U": ToolUnsure(); break;
             case "c" or "C": ToggleCheckpoint(); break;
             case "b" or "B": GoBack(); break;
             default: if (key is [>= '1' and <= '9']) Enter(key[0]); break;
@@ -280,9 +281,19 @@ public partial class SudokuView : IAsyncDisposable
             Apply([new(selected, '0', notes[selected] ^ bit)]);
             return;
         }
-        if (values[selected] == digit) return;
+        var mark = unsureMode ? Sudoku.Unsure : 0;
+        if (values[selected] == digit)
+        {
+            // The same number again, with the other pen: now sure of it, or not any more.
+            if (notes[selected] == mark) return;
+            LeaveCheckpoint(selected);
+            Write([new(selected, digit, mark)]);
+            Sound("write");
+            Changed();
+            return;
+        }
         // Placing a digit clears that digit from the notes of every cell it now rules out.
-        var moves = new List<Move> { new(selected, digit, 0) };
+        var moves = new List<Move> { new(selected, digit, mark) };
         moves.AddRange(Sudoku.Peers(selected).Where(peer => (notes[peer] & bit) != 0).Select(peer => new Move(peer, values[peer], notes[peer] & ~bit)));
         Apply(moves);
     }
@@ -415,7 +426,7 @@ public partial class SudokuView : IAsyncDisposable
     private async Task Started(string? message = null)
     {
         celebrate = false;
-        noteMode = false;
+        noteMode = unsureMode = false;
         Sound("newboard");
         Resume();
         announcement = SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value

@@ -1,7 +1,9 @@
 // The rules of the block game: shots, points, special balls, challenges and the end of a level. It needs physics.js and no page.
 // The stage is 32 squares wide and 18 high, y goes down. 60 ticks a second, two steps of the physics in each.
 (root => {
-    const PHYSICS = root.PHYSICS ?? require('./physics.js'), WIDE = 32, HIGH = 18, TICKS = 60, SPEED = 30, PULL = 4.5, COUNT = 3 * TICKS, REST = 3 * TICKS;
+    const PHYSICS = root.PHYSICS ?? require('./physics.js'), WIDE = 32, HIGH = 18, TICKS = 60, SPEED = 75, GRAVITY = 4.2, PULL = 4.5, COUNT = 3 * TICKS, REST = 3 * TICKS;
+    // Speed, gravity and weights follow measurements of the game this one is modelled on, in stage widths (owner, 1 Jan 2027: its balls
+    // feel much more powerful): a full shot crosses the stage in less than half a second, and blocks fall slowly.
     // What a ball costs, how many stars it needs, and what it does. All are heavier than blocks.
     const BALLS = {
         small: {r: .26, cost: 5, stars: 0}, medium: {r: .42, cost: 10, stars: 0}, large: {r: .72, cost: 30, stars: 0},
@@ -9,7 +11,7 @@
     };
     // worth: points when it leaves the stage. breaks: how hard a hit has to be.
     const BLOCKS = {
-        green: {worth: 10}, red: {worth: -10}, steel: {dense: 3}, wood: {dense: .8}, bomb: {breaks: 5}, balloon: {dense: .5, lift: -6, breaks: 2.6, drag: 3}, glass: {breaks: 2.2, dense: .7},
+        green: {worth: 10}, red: {worth: -10}, steel: {dense: 3}, wood: {dense: .8}, bomb: {breaks: 3.5}, balloon: {dense: .5, lift: -6, breaks: 1.8, drag: 3}, glass: {breaks: 1.5, dense: .7},
         stone: {fixed: true}, spring: {fixed: true, bounce: 1.02, rub: .2},
     };
     const BLAST = 3.3, KICK = 15, FROST = 2.6, SWIRL = 5, SWIRLING = 3 * TICKS;
@@ -38,7 +40,7 @@
     /** mode: 'team' shares the points, 'duel' counts them for each. tell(what, more): something happened. */
     function makeGame(level, {players = 1, mode = 'team', tell = () => {}} = {}) {
         const duel = mode === 'duel' && players > 1, goal = reachFor(level, duel ? 'duel' : 'team'), hits = [], bursts = []; let time = 0, count = null, done = false, shots = 0, lastShot = -999;
-        const world = PHYSICS.makeWorld({tell: (a, b, hard, fresh) => { if (hard > .02 || fresh) hits.push([a, b, hard, fresh]); }}), points = [0, 0], seen = {red: 0, green: 0, booms: 0, kinds: new Set()};
+        const world = PHYSICS.makeWorld({pull: GRAVITY, tell: (a, b, hard, fresh) => { if (hard > .02 || fresh) hits.push([a, b, hard, fresh]); }}), points = [0, 0], seen = {red: 0, green: 0, booms: 0, kinds: new Set()};
         for (const {kind, x, y, w, h, c = 1, s = 0, spin = 0, held = false} of build(level)) { const {dense, lift, drag, fixed, bounce, rub} = BLOCKS[kind]; const one = world.add({x, y, hw: w / 2, hh: h / 2, c, s, spin, fixed: !!fixed, asleep: !level.custom, kind, w0: w, h0: h, ...dense && {dense}, ...lift && {lift, asleep: false}, ...drag && {drag}, ...bounce && {bounce}, ...rub && {rub}}); if (held) { one.held = true; one.asleep = false; } }
         const green = world.bodies.filter(one => one.kind === 'green').length, total = () => points[0] + points[1], hurry = one => one.vx * one.vx + one.vy * one.vy;
 
@@ -78,10 +80,12 @@
             if (done) return; time++;
             for (const [what, by, kind, x, y, vx, vy] of events) {
                 if (what === 'shot') {
-                    const {r, cost} = BALLS[kind], one = world.add({x, y, r, dense: 4, bounce: .25, rub: .4, ball: kind, by, used: 0}); one.vx = vx; one.vy = vy; one.bornAt = time; points[by] -= cost; shots++; seen.kinds.add(kind); lastShot = time; if (count !== null) count = COUNT; tell('shot', {by, kind, x, y});
+                    const {r, cost} = BALLS[kind], one = world.add({x, y, r, dense: 7, bounce: .25, rub: .4, ball: kind, by, used: 0}); one.vx = vx; one.vy = vy; one.bornAt = time; points[by] -= cost; shots++; seen.kinds.add(kind); lastShot = time; if (count !== null) count = COUNT; tell('shot', {by, kind, x, y});
                 } else if (what === 'burst') { const one = world.bodies.findLast(ball => ball.ball === 'remote' && ball.by === by && !ball.gone); if (one) { used(one); bursts.push([one.x, one.y, by]); } }
             }
-            for (let i = 0; i < 2; i++) { world.step(); struck(); }
+            // The faster the quickest ball, the shorter the steps: none moves further than about the thickness of a block.
+            let quick = 0; for (const one of world.bodies) if (!one.asleep && !one.fixed) quick = Math.max(quick, hurry(one)); const parts = quick > 45 * 45 ? 5 : quick > 22 * 22 ? 3 : 2;
+            for (let i = 0; i < parts; i++) { world.step(1 / TICKS / parts); struck(); }
             for (const one of world.bodies) {
                 if (one.gone) continue; if (!one.held) one.iced = false;
                 if (one.fuse && --one.fuse === 0) { one.gone = true; boom(one.x, one.y, one.by); }
@@ -112,5 +116,5 @@
     /** From where the finger went down to where it is: the shot goes the other way. Returns [vx, vy, power 0..1]. */
     function aim(x, y, px, py) { const dx = x - px, dy = y - py, far = Math.sqrt(dx * dx + dy * dy), power = Math.min(1, far / PULL); if (far < .25) return [0, 0, 0]; const round = value => Math.round(value * 1000) / 1000; return [round(dx / far * power * SPEED), round(dy / far * power * SPEED), power]; }
 
-    const BRICKS = {makeGame, build, circles, reachFor, aim, BALLS, BLOCKS, WIDE, HIGH, TICKS, SPEED, PULL, SWIRL}; if (typeof module === 'object') module.exports = BRICKS; else root.BRICKS = BRICKS;
+    const BRICKS = {makeGame, build, circles, reachFor, aim, BALLS, BLOCKS, WIDE, HIGH, TICKS, SPEED, GRAVITY, PULL, SWIRL}; if (typeof module === 'object') module.exports = BRICKS; else root.BRICKS = BRICKS;
 })(globalThis);

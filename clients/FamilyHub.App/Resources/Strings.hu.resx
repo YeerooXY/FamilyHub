@@ -2813,7 +2813,7 @@
   <data name="Close how to play" xml:space="preserve"><value>Játékszabály bezárása</value></data>
   <data name="Fill every row, column and 3 by 3 box with the numbers 1 to 9, each exactly once." xml:space="preserve"><value>Töltsd ki minden sort, oszlopot és 3×3-as négyzetet az 1–9 számokkal úgy, hogy mindegyik pontosan egyszer szerepeljen.</value></data>
   <data name="Pick a cell, then a number. Notes mode writes small candidates instead. A number that repeats in its row, column or box turns red." xml:space="preserve"><value>Válassz egy mezőt, majd egy számot. Jegyzet módban kis jelölteket írsz helyette. Ha egy szám ismétlődik a sorában, oszlopában vagy négyzetében, pirosra vált.</value></data>
-  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, a C mentőpontot tesz le, a B visszalép hozzá, a Ctrl+Z visszavon.</value></data>
+  <data name="Keyboard: arrows move, 1 to 9 write, Backspace erases, N switches notes, U writes numbers you are not sure of, C sets a checkpoint, B goes back to it and Ctrl+Z undoes." xml:space="preserve"><value>Billentyűzet: a nyilak mozgatnak, az 1–9 ír, a Backspace töröl, az N a jegyzeteket kapcsolja, az U a bizonytalan számokat írja, a C mentőpontot tesz le, a B visszalép hozzá, a Ctrl+Z visszavon.</value></data>
   <data name="Row {0}, column {1}" xml:space="preserve"><value>{0}. sor, {1}. oszlop</value></data>
   <data name="{0}: {1}, given" xml:space="preserve"><value>{0}: {1}, megadott</value></data>
   <data name="{0}: {1}, repeats" xml:space="preserve"><value>{0}: {1}, ismétlődik</value></data>
@@ -5170,6 +5170,11 @@
   <data name="Back at the checkpoint" xml:space="preserve"><value>Vissza a mentőponthoz</value></data>
   <data name="{0}: {1}, after the checkpoint" xml:space="preserve"><value>{0}: {1}, a mentőpont után</value></data>
   <data name="Checkpoint keeps a position you are sure of. Numbers you write after it have another colour, and Go back returns to it in one step." xml:space="preserve"><value>A Mentőpont megjegyez egy állást, amelyben biztos vagy. Az utána beírt számok más színűek, és a Vissza gomb egy lépésben visszavisz oda.</value></data>
+  <data name="Not sure" xml:space="preserve"><value>Talán</value></data>
+  <data name="Not sure on" xml:space="preserve"><value>Talán bekapcsolva</value></data>
+  <data name="Not sure off" xml:space="preserve"><value>Talán kikapcsolva</value></data>
+  <data name="{0}: {1}, not sure" xml:space="preserve"><value>{0}: {1}, bizonytalan</value></data>
+  <data name="Not sure writes numbers in another colour. Write the same number again without it once you are sure." xml:space="preserve"><value>A Talán más színnel írja a számokat. Ha már biztos vagy benne, írd be újra ugyanazt a számot nélküle.</value></data>
   <data name="Go back (checkpoint)" xml:space="preserve"><value>Vissza</value></data>
   <data name="The week could not be changed. Try again." xml:space="preserve"><value>A hetet nem sikerült módosítani. Próbáld újra.</value></data>
   <data name="This dinner is no longer in the week." xml:space="preserve"><value>Ez a vacsora már nincs a hétben.</value></data>
@@ -5568,7 +5573,7 @@
   <data name="Play another together" xml:space="preserve"><value>Játsszunk még egyet</value></data>
   <data name="Checkpoint set. Go back takes away what you write from here on." xml:space="preserve"><value>Ellenőrzőpont beállítva. A Vissza azt törli, amit innentől írsz.</value></data>
   <data name="{0}: {1}, from {2}" xml:space="preserve"><value>{0}: {1}, írta: {2}</value></data>
-  <data name="Play together from the icon at the top: up to four of you fill one board, and every number takes the colour of whoever wrote it." xml:space="preserve"><value>Felül az ikonnal közösen is játszhattok: legfeljebb négyen töltitek ki ugyanazt a táblát, és minden szám annak a színét kapja, aki beírta.</value></data>
+  <data name="Play together from the icon at the top: up to four of you fill one board, and you see which square the others are at." xml:space="preserve"><value>Felül az ikonnal közösen is játszhattok: legfeljebb négyen töltitek ki ugyanazt a táblát, és látjátok, melyik mezőn jár a másik.</value></data>
   <data name="Add to breakfast" xml:space="preserve"><value>Hozzáadás a reggelihez</value></data>
   <data name="Add to dinner" xml:space="preserve"><value>Hozzáadás a vacsorához</value></data>
   <data name="Add to extras" xml:space="preserve"><value>Hozzáadás az extrákhoz</value></data>

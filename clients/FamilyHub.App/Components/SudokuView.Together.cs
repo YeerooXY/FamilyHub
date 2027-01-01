@@ -6,8 +6,7 @@ using Microsoft.JSInterop;
 
 namespace FamilyHub.App.Components;
 
-// Sudoku together (owner's pick C, 29 Dec 2026): up to four people fill one board, and every number colours its square in the colour of
-// whoever wrote it. The server keeps the board; it is also kept here, so the screen opens on it at once. It counts for no best time.
+// Sudoku together (29 Dec 2026): up to four people fill one board, which looks as in a game alone (owner, 1 Jan 2027). The server keeps the board; it is also kept here, so the screen opens on it at once. It counts for no best time.
 public partial class SudokuView
 {
     static readonly TimeSpan TogetherSoon = TimeSpan.FromMilliseconds(600), TogetherAlone = TimeSpan.FromSeconds(2);
@@ -46,6 +45,7 @@ public partial class SudokuView
         LeaveTogether();
         together = new(snapshot, Session.User);
         (puzzle, daily, solved, celebrate, noteMode, before, activeMs) = (together.Puzzle, false, together.Solved, false, false, null, 0);
+        unsureMode = false;
         play = new();
         checkpoints = [];
         undo.Clear();
@@ -138,7 +138,7 @@ public partial class SudokuView
         Pause();
         solved = celebrate = true;
         focusGrid = !newOpen && !togetherOpen && !statsOpen;
-        noteMode = false;
+        noteMode = unsureMode = false;
         lastCell = last;
         Sound("sudokubest", 140);
         announcement = L["Solved together in {0}.", Time(together!.Snapshot.Ms)].Value;
@@ -175,11 +175,6 @@ public partial class SudokuView
         SentTogether();
         return true;
     }
-
-    // The colours of a square: whose number it holds, and who is there.
-    private static (string Class, string Style) Seat(int? writer, int? visitor) =>
-        ((writer is null ? "" : "st-by ") + (visitor is null ? "" : "st-there"),
-        (writer is { } by ? $";--by:var(--fh-player-{by})" : "") + (visitor is { } there ? $";--there:var(--fh-player-{there})" : ""));
 
     // Who else is at a square, as places in the list of players.
     private int? AtSquare(int cell)

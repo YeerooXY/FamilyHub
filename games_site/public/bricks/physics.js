@@ -1,7 +1,7 @@
 // Boxes and balls that push each other. Only + - * / and square roots are used, which every browser rounds the same way, and everything
 // happens in a fixed order. So the same shots give the same result on every device, and only the shots have to be sent.
 (root => {
-    const DT = 1 / 120, ROUNDS = 10, SLOP = .012, PUSH = .2, STILL = .5, LINEAR = .09, SPIN = .09;
+    const ROUNDS = 10, SLOP = .012, PUSH = .2, STILL = .5, LINEAR = .09, SPIN = .09;
 
     /** kind: 'box' with half sizes hw, hh, or 'ball' with r. fixed: never moves; with spin it turns at that speed. c, s: its direction. */
     function body({x, y, hw = 0, hh = 0, r = 0, c = 1, s = 0, dense = 1, rub = .55, bounce = .08, fixed = false, spin = 0, asleep = false, ...more}) {
@@ -41,15 +41,16 @@
     function touch(a, b) { const out = []; if (a.r && b.r) balls(a, b, out); else if (a.r) boxBall(b, a, out, true); else if (b.r) boxBall(a, b, out, false); else boxes(a, b, out); return out; }
 
     /** A place where bodies move. pull: gravity. tell(a, b, hard): two bodies hit each other, hard: how much push it took. */
-    function makeWorld({pull = 12, tell = () => {}} = {}) {
+    function makeWorld({pull = 4.2, tell = () => {}} = {}) {
         const bodies = []; let known = new Map(), ids = 0;
         const wake = one => { if (!one.fixed) { one.asleep = false; one.slow = 0; one.held = false; } };
         function add(more) { const one = body(more); one.id = ids++; bodies.push(one); return one; }
         /** Gives a body a push at once, as an explosion does. */
         function shove(one, vx, vy, w = 0) { if (one.fixed) return; wake(one); one.vx += vx; one.vy += vy; one.w += w; }
 
-        function step() {
-            for (const one of bodies) if (!one.asleep && !one.held) one.vy += pull * (one.lift ?? 1) * DT;
+        /** dt: the time it covers. Shorter steps keep a fast ball from jumping into or over a thin block. */
+        function step(dt = 1 / 120) {
+            for (const one of bodies) if (!one.asleep && !one.held) one.vy += pull * (one.lift ?? 1) * dt;
             // Which ones touch. A body at rest wakes when a moving one touches it.
             const now = new Map(), pairs = [];
             for (let i = 0; i < bodies.length; i++) {
@@ -64,7 +65,7 @@
                     for (const dot of dots) {
                         const ax = dot.x - a.x, ay = dot.y - a.y, bx = dot.x - b.x, by = dot.y - b.y, {nx, ny} = dot, tx = -ny, ty = nx, an = ax * ny - ay * nx, bn = bx * ny - by * nx, at = ax * ty - ay * tx, bt = bx * ty - by * tx, sum = a.im + b.im;
                         const vn = (b.vx - b.w * by - a.vx + a.w * ay) * nx + (b.vy + b.w * bx - a.vy - a.w * ax) * ny, same = old?.dots.find(one => one.id === dot.id);
-                        Object.assign(dot, {ax, ay, bx, by, tx, ty, mn: 1 / (sum + an * an * a.ii + bn * bn * b.ii), mt: 1 / (sum + at * at * a.ii + bt * bt * b.ii), want: PUSH / DT * Math.max(0, dot.deep - SLOP) + (vn < -1 ? -bounce * vn : 0), pn: same?.pn ?? 0, pt: same?.pt ?? 0});
+                        Object.assign(dot, {ax, ay, bx, by, tx, ty, mn: 1 / (sum + an * an * a.ii + bn * bn * b.ii), mt: 1 / (sum + at * at * a.ii + bt * bt * b.ii), want: PUSH / dt * Math.max(0, dot.deep - SLOP) + (vn < -1 ? -bounce * vn : 0), pn: same?.pn ?? 0, pt: same?.pt ?? 0});
                     }
                     const pair = {a, b, dots, rub, fresh: !old}; now.set(key, pair); pairs.push(pair);
                 }
@@ -79,15 +80,15 @@
             for (const {a, b, dots, fresh} of pairs) { let hard = 0; for (const dot of dots) hard += dot.pn; tell(a, b, hard, fresh); }
             for (const one of bodies) {
                 if (one.asleep && !one.spin) continue;
-                one.x += one.vx * DT; one.y += one.vy * DT; const c = one.c - one.s * one.w * DT, s = one.s + one.c * one.w * DT, long = Math.sqrt(c * c + s * s); one.c = c / long; one.s = s / long;
-                if (one.fixed) continue; if (one.held) { one.vx = one.vy = one.w = 0; } if (one.drag) { const keep = 1 - one.drag * DT; one.vx *= keep; one.vy *= keep; one.w *= keep; }
-                one.slow = one.vx * one.vx + one.vy * one.vy < LINEAR && one.w * one.w < SPIN ? one.slow + DT : 0;
+                one.x += one.vx * dt; one.y += one.vy * dt; const c = one.c - one.s * one.w * dt, s = one.s + one.c * one.w * dt, long = Math.sqrt(c * c + s * s); one.c = c / long; one.s = s / long;
+                if (one.fixed) continue; if (one.held) { one.vx = one.vy = one.w = 0; } if (one.drag) { const keep = 1 - one.drag * dt; one.vx *= keep; one.vy *= keep; one.w *= keep; }
+                one.slow = one.vx * one.vx + one.vy * one.vy < LINEAR && one.w * one.w < SPIN ? one.slow + dt : 0;
             }
-            rest(pairs);
+            rest(pairs, dt);
             for (let i = bodies.length - 1; i >= 0; i--) if (bodies[i].gone) bodies.splice(i, 1);
         }
         /** Bodies that touch each other fall asleep together, once all of them have been slow for a while. */
-        function rest(pairs) {
+        function rest(pairs, dt) {
             const group = new Map(), find = one => { let at = one; while (group.has(at) && group.get(at) !== at) at = group.get(at); return at; };
             for (const one of bodies) if (!one.asleep) group.set(one, one);
             for (const {a, b} of pairs) { if (!group.has(a) || !group.has(b)) { for (const [one, two] of [[a, b], [b, a]]) if (one.spin && group.has(two)) two.slow = 0; continue; } const x = find(a), y = find(b); if (x !== y) group.set(x, y); }
@@ -97,5 +98,5 @@
         return {bodies, add, shove, wake, step, get quiet() { return bodies.every(one => one.asleep || one.held); }};
     }
 
-    const PHYSICS = {makeWorld, DT, touch}; if (typeof module === 'object') module.exports = PHYSICS; else root.PHYSICS = PHYSICS;
+    const PHYSICS = {makeWorld, touch}; if (typeof module === 'object') module.exports = PHYSICS; else root.PHYSICS = PHYSICS;
 })(globalThis);

@@ -131,7 +131,7 @@ class Boards:
             # Undo gives a number back to whoever wrote it.
             writer = move.get('by', me)
             by[cell] = '.' if value == '0' else str(writer if values[cell] != value or by[cell] == '.' else by[cell])
-            values[cell], notes[cell] = value, 0 if value != '0' else marks
+            values[cell], notes[cell] = value, marks
         after = dict(values=''.join(values), by=''.join(by), notes=notes)
         if all(board[key] == after[key] for key in after):
             return
@@ -159,7 +159,9 @@ def clean_moves(data, players):
     for move in moves:
         if (not isinstance(move, dict) or type(move.get('cell')) is not int or not 0 <= move['cell'] < CELLS
                 or not isinstance(move.get('value'), str) or not re.fullmatch('[0-9]', move['value'])
-                or type(move.get('notes')) is not int or not 0 <= move['notes'] < 1024 or move['notes'] & 1
+                or type(move.get('notes')) is not int or not 0 <= move['notes'] < 1024
+                # An empty square keeps notes of 1 to 9 as bits. Bit 0 on a number means that its writer is not sure of it.
+                or (move['notes'] & 1 if move['value'] == '0' else move['notes'] > 1)
                 or type(move.get('by', 0)) is not int or not 0 <= move.get('by', 0) < players):
             raise TogetherError('Invalid move.')
     return moves
