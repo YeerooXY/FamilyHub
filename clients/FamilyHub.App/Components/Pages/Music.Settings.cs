@@ -62,7 +62,7 @@ public partial class Music
     private async Task BackFromSettings()
     {
         if (settingsQuery.Length > 0) { await ClearSettingsSearch(); return; }
-        if (settingsDrilled && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.isPhone", PhoneVolume))
+        if (settingsDrilled && await PlaybackInterop.InvokeOrAsync(JS, "familyhub.isPhone", MusicPlayer.KeepsOwnVolume))
         {
             await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focus", "settings-exit");
             settingsDrilled = false;

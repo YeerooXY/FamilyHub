@@ -111,12 +111,12 @@ Difficulty is 1 (small, contained) to 5 (new platform app or uncertain signing).
 | 1 | Add a fresh-reading property to `HeartRateSession` (the 10 second rule) and use it on both screens and in the controller. Match the zone labels to `HeartRateControl`. | 1 |
 | 2 | Move "last paired heart device" out of `FitnessDevices.razor` so a workout or run connects it on open. Retry after `ConnectionLost` with growing waits while a workout is open. Remove old notification handlers. | 2 |
 | 3 | Keep the screen awake on the strength workout with the existing `familyhub.beep.keepAwake`. Add `bluetooth-central` and reword the iOS permission text. Test locked screens on both phones. | 2 |
-| 4 | Test with the family's real strap or watch and the treadmill. | 2 |
+| 4 | Done in part: the live heart rate worked with the owner's Garmin (December 2026). A strap and the treadmill's heart rate target are still to be tried. | 2 |
 | 5 | Done 21 Dec 2026, server deployed, apps in 3.5.0: save the average and highest per exercise and run, show them in the summary and history. | 3 |
 | 6 | Chart and time in zones for a finished session. | 3 |
 | 7 | Windows transport: Plugin.BLE if its Windows support works, else `Windows.Devices.Bluetooth`. The app is unpackaged, so test whether any capability entry is needed. | 3 |
-| 8 | Health Connect summaries on Android. | 4 |
-| 9 | HealthKit summaries on iPhone, after the signing test. | 4 |
+| 8 | Done 31 Dec 2026, not released yet: heart rate from Health Connect after a workout, for average, highest and the line. Record: [watch-heart-rate-2026-12-31](../verification/watch-heart-rate-2026-12-31/README.md), guide: [HEART_RATE.md](../HEART_RATE.md). Still to be tried with a real watch's app. | 4 |
+| 9 | HealthKit summaries on iPhone, after the signing test. `WatchHeart.cs` does the work already; the iPhone needs an `IHealthStore` of its own. | 4 |
 | 10 | Wear OS companion app. | 5 |
 | 11 | Apple Watch companion app. | 5 |
 

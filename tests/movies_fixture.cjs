@@ -78,7 +78,7 @@ async function useMovieBridge(page) {
                     return JSON.stringify({result: body ? JSON.parse(body) : null});
                 }
             }, {...viewer, server: base});
-            return {restoreNavigation: movie.restoreNavigation, stepBack: movie.stepBack, async close() {
+            return {restoreNavigation: movie.restoreNavigation, stepBack: movie.stepBack, joinWatch: movie.joinWatch, async close() {
                 await movie.close();
                 try { await send("Sessions/Logout", "", {}); } catch {}
             }};

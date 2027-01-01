@@ -3,10 +3,10 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from flask import g, jsonify, request
+from . import special_days
 from . import word_explanations
 from . import wordle_history
 from ..leaderboards.leaderboard_periods import PERIODS, first_day
-from ..state import state_path
 from .wordle_collection import GuessedWords
 from .wordle_practice import GAME_ID as PRACTICE_GAME, PracticeGames
 
@@ -129,7 +129,8 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         if g.user not in workspace["ADMIN_USERS"]:
             raise api_error("Only an administrator can choose the daily word.", 403)
 
-    word_explanations.register(app, workspace, puzzles, require_family, require_admin, api_error, lambda: W.current_day())
+    word_explanations.register(app, workspace, puzzles, require_family, api_error, lambda: W.current_day())
+    special_days.register(app, workspace, puzzles, require_admin, body, api_error, lambda: W.current_day())
 
     @app.post("/api/wordle/preview")
     def wordle_preview():
@@ -208,39 +209,6 @@ def register(app, workspace, require_family, profiles, body, api_error, daily_an
         response = jsonify(practice.summary(g.user))
         response.cache_control.no_store = True
         return response
-
-    @app.get("/api/wordle/overrides")
-    def wordle_overrides():
-        require_admin()
-        return jsonify(overrides=puzzles.overrides())
-
-    @app.put("/api/wordle/overrides")
-    def wordle_set_override():
-        require_admin()
-        data = body(limit=16 * 1024)
-        chosen_day = word_explanations.iso_day(data.get("date"))
-        word = data.get("word")
-        if chosen_day is None or chosen_day < W.current_day():
-            raise api_error("Choose today or a later day.")
-        if word is not None and (not isinstance(word, str) or not re.fullmatch("[A-Za-z]{5}", word.strip())):
-            raise api_error("Enter a five-letter English word, or leave it empty to go back to the normal word.")
-        word = word.strip().lower() if word else None
-        details = {}
-        for field in word_explanations.TEXT_FIELDS:
-            value = data.get(field)
-            if value is not None:
-                if not isinstance(value, str) or len(value) > 400:
-                    raise api_error("Use up to 400 characters for each explanation field.")
-                if value.strip():
-                    details[field] = value.strip()
-        if data.get("picture") is not None:
-            folder = state_path(workspace, ".wordle-pictures")
-            if not word_explanations.picture_path(folder, data["picture"]):
-                raise api_error("Upload a Wordle picture or choose an existing picture file.")
-            details["picture"] = data["picture"]
-        if word and details:
-            word = dict(word=word, **details)
-        return jsonify(overrides=puzzles.set_override(chosen_day, word))
 
     @app.get("/api/wordle/stats")
     def wordle_stats():

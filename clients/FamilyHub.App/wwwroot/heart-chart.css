@@ -32,11 +32,12 @@
 /* A finished or past workout scrolls, so its line has a height of its own. */
 .fit-summary > .hr-chart, .fit-history .hr-chart { height:clamp(210px, 32dvh, 300px); flex:none; padding-block:var(--fh-space-2); }
 /* A past run's line opens under its row, above the row's own stretched button. */
-.fit-list .hr-chart { grid-column:1 / -1; position:relative; z-index:1; animation:hr-open .3s ease backwards; }
+.fit-list .hr-chart { grid-column:1 / -1; position:relative; z-index:1; }
+.fit-list .hr-chart, .fit-summary > .hr-chart { animation:hr-open .3s ease backwards; }
 .fit-list li .hr-chart .hr-head, .fit-list li .hr-chart .hr-times { display:flex; }
 .fit-list li .hr-chart :is(.hr-plot, .hr-area) { display:block; }
 .fit-page .fit-list button.fit-run-open { display:inline-flex; align-items:center; gap:var(--fh-space-1); }
 .fit-list li .fit-run-open .icon { width:18px; height:18px; flex:none; color:var(--fh-muted); transition:rotate .25s ease; }
 .fit-list .fit-run-open[aria-expanded="true"] .icon { rotate:180deg; }
 @keyframes hr-open { from { opacity:0; translate:0 -8px; } }
-@media (prefers-reduced-motion:reduce) { .fit-list .hr-chart { animation:none; } .fit-list li .fit-run-open .icon { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .fit-list .hr-chart, .fit-summary > .hr-chart { animation:none; } .fit-list li .fit-run-open .icon { transition:none; } }

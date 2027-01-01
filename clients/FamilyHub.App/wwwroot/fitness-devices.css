@@ -31,14 +31,17 @@
 .fit-dev-plus svg { width:var(--fh-icon-md); height:var(--fh-icon-md); fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
 .fit-page button.fit-dev-add[aria-expanded="true"] { border-color:color-mix(in srgb, var(--fh-ink) 50%, transparent); color:var(--fh-ink); }
 .fit-dev-found { width:100%; max-width:560px; margin:0 auto; }
-.fit-dev-scan { margin:0 0 var(--fh-space-2); color:var(--fh-muted); font-size:var(--fh-text-md); text-align:center; }
+.fit-dev-found:not([hidden]) { display:grid; gap:var(--fh-space-2); }
+.fit-dev-scan { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-2); width:100%; max-width:560px; margin:0 auto var(--fh-space-2); color:var(--fh-muted); font-size:var(--fh-text-md); line-height:1.4; text-align:center; }
+/* Kept for screen readers while it says nothing, without taking a row. */
+.fit-dev-scan:empty { position:absolute; }
 .fit-dev-found ul { display:grid; gap:var(--fh-space-2); margin:0; padding:0; list-style:none; }
 .fit-page .fit-dev-found button { display:grid; grid-template-columns:72px minmax(0, 1fr); align-items:center; gap:var(--fh-space-3); width:100%; min-height:64px; padding:var(--fh-space-1) var(--fh-space-3) var(--fh-space-1) var(--fh-space-1); border:0; border-radius:var(--fh-radius-lg);
     background:var(--fh-surface); color:var(--fh-ink); font:inherit; text-align:left; cursor:pointer; }
 .fit-dev-found img { width:72px; height:48px; object-fit:contain; mix-blend-mode:screen; border-radius:var(--fh-radius-md); }
 .fit-dev-found button span { display:grid; gap:2px; min-width:0; }
 .fit-dev-found button small { color:var(--fh-faint); font-size:var(--fh-text-sm); }
-.fit-dev-error { margin:0; color:#ff9a9a; text-align:center; }
+.fit-dev-error { width:100%; max-width:560px; margin:0 auto; color:#ff9a9a; line-height:1.4; text-align:center; }
 @media (prefers-reduced-motion: reduce) { .fit-dev-card[data-state="connecting"], .fit-page .fit-dev-card, .fit-dev-found li { animation:none; } .fit-page .fit-dev-card, .fit-page button.fit-dev-toggle { transition:none; } }
 /* The live heart rate of a connected strap or watch, over the bottom of its picture. */
 .fit-dev-bpm { grid-column:1; grid-row:2; justify-self:start; align-self:end; z-index:1; display:flex; align-items:baseline; gap:var(--fh-space-1); margin:0 0 var(--fh-space-1) var(--fh-space-1); padding:var(--fh-space-1) var(--fh-space-2); border-radius:var(--fh-radius-pill); background:color-mix(in srgb, var(--fh-bg) 70%, transparent); font-size:var(--fh-text-lg); font-weight:800; font-variant-numeric:tabular-nums; }

@@ -129,7 +129,7 @@ html[data-movie-play="accent"] {
 }
 .movie-library .movie-title-actions .movie-continue-remove > svg { position: relative; width: var(--fh-icon-md); height: var(--fh-icon-md); }
 
-/* Ratings: a gold star for IMDb, a red tomato for Rotten Tomatoes, a green badge for Metacritic. Year and age stay neutral. */
+/* Ratings: a gold star for IMDb, a red tomato for Rotten Tomatoes, a green badge for Metacritic, a heart for the family. Year and age stay neutral. */
 .movie-title-ratings { display: inline-flex; flex-wrap: wrap; align-items: center; gap: inherit; }
 .movie-library .movie-title-facts .movie-chip.movie-rating-chip { border: 1px solid color-mix(in srgb, var(--fh-ink) 12%, transparent); }
 .movie-library .movie-title-facts .movie-chip.movie-rating-imdb { border-color: #ffc83d59; }
@@ -138,6 +138,8 @@ html[data-movie-play="accent"] {
 .movie-library .movie-title-facts .movie-rating-tomatoes .movie-icon { color: #ff5b4d; }
 .movie-library .movie-title-facts .movie-chip.movie-rating-metacritic { border-color: #55d68a66; }
 .movie-library .movie-title-facts .movie-rating-metacritic .movie-icon { color: #55d68a; }
+.movie-library .movie-title-facts .movie-chip.movie-rating-family { border-color: color-mix(in srgb, var(--fh-heart) 40%, transparent); }
+.movie-library .movie-title-facts .movie-rating-family .movie-icon { color: var(--fh-heart); fill: currentColor; }
 
 /* Description: slightly larger and brighter, with a thin amber line on its left. */
 .movie-library .movie-film-detail .movie-film-description { border-inline-start: 2px solid var(--fh-warning); padding-inline-start: var(--fh-space-4); }

@@ -33,6 +33,8 @@ internal static class MovieTitlesFixture
         var query = HttpUtility.ParseQueryString(payload["query"]?.GetValue<string>() ?? "");
         JsonNode[] films = [.. titles["films"]!.AsArray()!], series = [.. titles["series"]!.AsArray()!], episodes = [.. titles["episodes"]!.AsArray()!];
         var all = films.Concat(series).Concat(episodes);
+        if (resource.EndsWith("/PlaybackInfo", StringComparison.Ordinal))
+            return """{"result":{"PlaySessionId":"fixture","MediaSources":[{"Id":"source","Container":"mp4","SupportsDirectPlay":true,"RunTimeTicks":54000000000,"DefaultSubtitleStreamIndex":-1,"MediaStreams":[{"Type":"Audio","Index":1,"Language":"eng"}]}]}}""";
         if (resource.StartsWith("Items/", StringComparison.Ordinal) && all.FirstOrDefault(item => resource == "Items/" + Text(item, "Id")) is { } single)
             return new JsonObject { ["result"] = single.DeepClone() }.ToJsonString();
         if (resource.StartsWith("Shows/", StringComparison.Ordinal)) return Items(episodes);

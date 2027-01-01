@@ -106,6 +106,11 @@ const [deviceKind, deviceName] = /iPad/.test(ua) || (/Macintosh/.test(ua) && nav
   : /Windows/.test(ua) ? ["windows", "Windows browser"]
   : /Macintosh/.test(ua) ? ["mac", "Mac browser"] : ["other", "Web browser"];
 const onlineSeconds = 15;
+// What other devices may change here. A phone keeps its own volume buttons, as in the app.
+const takesVolume = !["android", "iphone", "ipad"].includes(deviceKind);
+const accepts = [...(takesVolume ? ["volume"] : []), "shuffle", "repeat", "stop"];
+// Stopped from another device: the song and its queue stay here, and nothing counts as playing until it plays again.
+let stoppedRemotely = false;
 let playbackEpoch = 0, sentQueueRev = 0, sentQueueIds = null, queueSnapshot = null;
 let compactQueue = true, lastCheckIn = 0, lastReportedPlaying = false, reportHandoffResult = false, heartbeatTimer;
 let checkingIn = false, checkInQueued = false, localPlayPending = null, localPlay = null, stalled = false;
@@ -133,12 +138,13 @@ function queuePlaybackCheckIn() {
   queueMicrotask(checkIn);
 }
 function markPlaybackStarted() {
+  stoppedRemotely = false;
   if (localPlayPending !== null) localPlay = localPlayPending;
   localPlayPending = null;
   queuePlaybackCheckIn();
 }
 function capturePlaybackQueue(stage = null) {
-  const currentId = sourceKey(stage ? stage.track : currentTrack);
+  const currentId = stage ? sourceKey(stage.track) : stoppedRemotely ? "" : sourceKey(currentTrack);
   const upcomingTracks = stage ? stage.queue : queue;
   const previousTracks = stage ? stage.history : history;
   const after = [], before = [];
@@ -168,7 +174,7 @@ function capturePlaybackQueue(stage = null) {
 }
 function playbackSnapshot() {
   const stage = handoff?.stage, player = stage?.player || decks[deckIndex];
-  const recording = stage ? (stage.loaded && stage.positioned && !player.seeking && player.readyState >= 2 ? stage.track : null) : currentTrack;
+  const recording = stage ? (stage.loaded && stage.positioned && !player.seeking && player.readyState >= 2 ? stage.track : null) : stoppedRemotely ? null : currentTrack;
   const currentId = sourceKey(recording);
   const status = player.paused || player.ended ? "paused"
     : (!stage && stalled) || player.seeking || player.readyState < 3 ? "buffering" : "playing";
@@ -182,7 +188,8 @@ function playbackSnapshot() {
     position:track ? Math.min(86400, Math.max(0, player.currentTime)) : null,
     device_info:{
       name:deviceName, kind:deviceKind, sequence:++sequence, epoch:localPlay ?? playbackEpoch,
-      local_play:!handoff && localPlay !== null && status !== "paused", status, queue_rev:queueRev,
+      local_play:!handoff && localPlay !== null && status !== "paused", status, queue_rev:queueRev, accepts,
+      ...(takesVolume ? {volume:Number($("volume").value)} : {}),
       ...(Number.isFinite(total) && total > 0 ? {duration:Math.min(86400, total)} : {}),
       ...(queueSnapshot && queueRev !== sentQueueRev ? {queue:compactQueue && sentQueueIds === queueSnapshot.track_ids
         ? {index:queueSnapshot.index} : queueSnapshot} : {}),
@@ -267,7 +274,7 @@ function pauseDevicePlayback() {
   });
 }
 
-async function applyPlaybackControl({action, position}) {
+async function applyPlaybackControl({action, position, value}) {
   if (action === "play") playHere(false);
   else if (action === "pause") pauseDevicePlayback();
   else if (action === "next") await advance(true, false);
@@ -275,8 +282,14 @@ async function applyPlaybackControl({action, position}) {
   else if (action === "seek" && Number.isFinite(position)) {
     startPosition = Math.max(0, position);
     startPlayback(decks[deckIndex]);
-  }
+  } else if (action === "volume" && takesVolume) {
+    $("volume").value = value;
+    for (const type of ["input", "change"]) $("volume").dispatchEvent(new Event(type));
+  } else if (action === "shuffle" && value !== ($("queue-mode").value === "shuffle")) $("shuffle-toggle").click();
+  else if (action === "repeat") { repeatMode = value; prepare(); }
+  else if (action === "stop") { pauseDevicePlayback(); stoppedRemotely = true; }
 }
+for (const id of ["volume", "queue-mode"]) $(id).addEventListener("change", queuePlaybackCheckIn);
 
 function applyPlaybackPause(command) {
   ++outputRevision;

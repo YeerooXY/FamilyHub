@@ -144,6 +144,25 @@ internal static class HistoryChecks
         for (var wait = 0; wait < 100 && !restarted.Connected; wait++) await Task.Delay(100);
         await restarted.SyncHistoryAsync();
         Check(batchSizes.SequenceEqual([100, 5]), "Upload batches must be bounded to 100 events");
+        // A virus scanner holds the file for a moment, just as a song ends: nothing gets lost and the player goes on.
+        online = false;
+        restarted.QueueListeningEvent(Track("pending0001"), now, 3, 100, 3, "stopped", "library", restarted.HistoryOwner);
+        async Task HoldAsync(int milliseconds)
+        {
+            using var held = new FileStream(pendingFile, FileMode.Open, FileAccess.Read, FileShare.None);
+            var release = Task.Run(async () => { await Task.Delay(milliseconds); held.Dispose(); });
+            restarted.QueueListeningEvent(Track("pending0001"), now, 4, 100, 4, "stopped", "library", restarted.HistoryOwner);
+            await release;
+        }
+        List<double> Waiting() => JsonSerializer.Deserialize<List<ListeningEvent>>(File.ReadAllText(pendingFile))!.Select(e => e.ListenedSeconds).ToList();
+        await HoldAsync(60);
+        Check(Waiting().SequenceEqual([3, 4]), "A held file lost a listening event");
+        await HoldAsync(1500);
+        Check(Waiting().SequenceEqual([3, 4]), "A file held for longer lost the events that were waiting");
+        online = true;
+        for (var wait = 0; wait < 100 && !restarted.Connected; wait++) await Task.Delay(100);
+        await restarted.SyncHistoryAsync();
+        Check(Waiting().Count == 0, "Events kept during a held file were not sent");
         var beforeWrongOwner = posts;
         restarted.QueueListeningEvent(Track("pending0001"), now, 1, 100, 1, "stopped", "library", "another-profile");
         await restarted.SyncHistoryAsync();

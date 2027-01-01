@@ -10,6 +10,7 @@ public partial class MainPage : ContentPage
     private readonly Services.MusicSession session;
     private readonly Services.MusicPlayer player;
     private readonly PlaybackDevicePoll devices;
+    private readonly PlaybackLink link;
     private readonly Services.MovieSaves saves;
 #if WINDOWS
     private readonly Services.DiscordPresence discord;
@@ -72,7 +73,7 @@ public partial class MainPage : ContentPage
             web.EvaluateJavascript("window.familyhub?.setNativeActive(" + (active ? "true" : "false") + ")", null);
 #endif
         devices.Update(); UpdateTimers();
-        if (active) _ = CheckInPlaybackAsync(force: true);
+        if (active) _ = link.CheckInAsync(force: true);
         refreshTimer ??= CreateRefreshTimer();
         if (!active) { session.FlushListening(); if (player.Playing || Math.Abs(player.Position - lastPlaybackPosition) > .25) SavePlayback(); refreshTimer.Stop(); return; }
         refreshTimer.Start();
@@ -122,51 +123,24 @@ public partial class MainPage : ContentPage
         lastUserPlaybackRevision = player.UserPlaybackRevision;
         var force = lastActivityControlRevision != player.ControlRevision || lastActivitySeekRevision != player.SeekRevision;
         lastActivityControlRevision = player.ControlRevision; lastActivitySeekRevision = player.SeekRevision;
-        _ = CheckInPlaybackAsync(background, force);
+        _ = link.CheckInAsync(background, force);
         SavePlayback(background);
     }
-    private Task CheckInPlaybackAsync(bool background = true, bool force = false)
-    {
-        if (player.ReportingHandoff is { } loaded)
-            return session.ReportPlaybackActivityAsync(loaded.Deck.Playing, loaded.Deck.Position, background: background,
-                status: loaded.Deck.Opening ? "buffering" : loaded.Deck.Playing ? "playing" : "paused", duration: loaded.Deck.Duration,
-                track: loaded.Track, queue: loaded.Queue, queueIndex: loaded.Index, force: force,
-                shuffle: loaded.State.Shuffle, repeatMode: loaded.State.RepeatMode, autoplay: loaded.State.Autoplay, radio: loaded.State.Radio, queued: loaded.Queued);
-        if (!session.UiActive && !player.Playing && !session.HandoffPending || player.Seeking && !force) return Task.CompletedTask;
-        var local = !player.RemoteActive && !player.FollowingHost;
-        var track = local ? player.Current : null;
-        var playing = !player.RemoteActive && player.Playing;
-        var status = !player.PlaybackRequested ? "paused" : player.Preparing || !playing ? "buffering" : "playing";
-        var duration = player.Duration > 0 ? player.Duration : track?.Duration;
-        if (duration is not (> 0 and <= 86400)) duration = null;
-        return session.ReportPlaybackActivityAsync(playing, track is null ? null : player.Position, player.FollowingHost, player.RemoteDeviceId, background,
-            status, track is null ? null : duration, track, local ? player.QueueSnapshot : [], local ? player.QueueIndex : -1, force,
-            local ? player.Shuffle : null, local ? player.RepeatMode : null, local ? player.Autoplay : null, local && player.QueueIdentity.Radio,
-            local ? player.QueuedSongs : null);
-    }
-    // While this device's music plays elsewhere, mirror that device's song, position and state.
-    private int remoteMisses;
     private readonly IDispatcherTimer remoteTimer;
-    private void FollowRemote(List<PlaybackDevice> rows)
-    {
-        if (!player.RemoteActive || session.HandoffPending) return;
-        var device = rows.FirstOrDefault(d => d.Id == player.RemoteDeviceId);
-        if (device is null) { if (++remoteMisses >= 3) player.LeaveRemote(); return; }
-        remoteMisses = 0;
-        player.ApplyRemoteState(device.Track?.Id ?? "", device.IsPlaying, device.PositionAt(0), device.Age, device.Duration, device.Track);
-    }
 
     private void UpdateTimers()
     {
-        if (player.RemoteActive && session.UiActive) devices.Watch(FollowRemote);
-        else { devices.Unwatch(FollowRemote); remoteMisses = 0; }
+        link.Update();
+#if ANDROID
+        PlaybackControls.Current?.SyncLocks();
+#endif
         if (session.UiActive && player.RemoteActive && player.RemotePlaying && player.SeekBarVisible)
         { if (!remoteTimer.IsRunning) remoteTimer.Start(); }
         else if (remoteTimer.IsRunning) remoteTimer.Stop();
 
         if ((player.PlaybackRequested || player.RemotePlaying || session.HandoffPending) && activityTimer.Interval.TotalSeconds != 5)
             activityTimer.Interval = TimeSpan.FromSeconds(5);
-        if (session.UiActive || player.Playing || session.HandoffPending)
+        if (link.Reachable)
         {
             if (!activityTimer.IsRunning) activityTimer.Start();
         }
@@ -179,12 +153,19 @@ public partial class MainPage : ContentPage
         var playingOrConnecting = player.PlaybackRequested || player.RemotePlaying || session.HandoffPending;
         UpdatePlaybackNetwork();
         session.FlushPlaybackDiagnostics();
-        session.IdleHeartbeatSeconds = !playingOrConnecting && MeteredConnection() ? 10 : 5;
-        var interval = TimeSpan.FromSeconds(session.IdleHeartbeatSeconds);
+        session.MeteredNetwork = MeteredConnection();
+        session.IdleHeartbeatSeconds = !playingOrConnecting && (session.MeteredNetwork || !session.UiActive) ? 10 : 5;
+        var interval = playingOrConnecting ? TimeSpan.FromSeconds(5) : session.NextCheckIn;
         if (activityTimer.Interval != interval) activityTimer.Interval = interval;
+        if (!session.UiActive)
+        {
+            // The network may have become a metered one. Nobody looks at this window, so it also finds the server again by itself.
+            UpdateTimers();
+            if (session.StaysReachable && session.OutOfTouch && DateTime.UtcNow - lastRefresh > TimeSpan.FromMinutes(1)) _ = RefreshLibrary();
+        }
         SavePlayback();
         session.ObserveListening(player.Preparing || player.Seeking ? null : player.Current, player.QueueIndex, player.Position, player.Playing);
-        _ = CheckInPlaybackAsync();
+        _ = link.CheckInAsync();
     }
 #if IOS || MACCATALYST
     private readonly Network.NWPathMonitor pathMonitor = new();
@@ -373,7 +354,7 @@ public partial class MainPage : ContentPage
 #endif
     }
 
-	public MainPage(Services.MusicPlayer player, Services.MusicSession session, PlaybackConnection connection, PlaybackDevicePoll devices, Services.MovieSaves saves
+	public MainPage(Services.MusicPlayer player, Services.MusicSession session, PlaybackConnection connection, PlaybackDevicePoll devices, PlaybackLink link, Services.MovieSaves saves
 #if WINDOWS
         , Services.DiscordPresence discord
 #endif
@@ -387,7 +368,7 @@ public partial class MainPage : ContentPage
         this.saves = saves;
         this.session = session;
         this.player = player;
-        player.ResumeRemoteHere = from => connection.ChooseAsync(from, session.DeviceId, startPlaying: true);
+        this.link = link;
 #if WINDOWS || MACCATALYST
         BackgroundColor = Colors.Black;
 #endif
@@ -442,29 +423,6 @@ public partial class MainPage : ContentPage
         NowPlayingControls.Start(player, session);
 #endif
         player.Changed += PlaybackChanged; session.Changed += RestorePlayback;
-        session.PlaybackCheckInRequested += () => MainThread.InvokeOnMainThreadAsync(() => CheckInPlaybackAsync(force: true));
-        session.RemoteControlReceived += control =>
-        {
-            var activation = session.PlaybackActivation; var api = session.Api;
-            Dispatcher.Dispatch(async () =>
-            {
-                if (activation != session.PlaybackActivation || !ReferenceEquals(api, session.Api)) return;
-                // A dispatched handler has no caller: an escaping error (a 404 for the next song) would end the app.
-                try
-                {
-                    if (control.TrackIds.Any(id => id.StartsWith("local-", StringComparison.Ordinal) && session.ResolveRecording(id) is null))
-                        await session.RefreshAsync(background: true);
-                    await player.ApplyRemoteControlAsync(control);
-                }
-                catch (Exception error) when (error is InvalidOperationException or IOException) { }
-                catch (Exception) { session.SetMessage("The next song could not start. Choose a song from the queue.", "error"); }
-            });
-        };
-        session.PlaybackHandedOver += handover =>
-        {
-            var activation = session.PlaybackActivation;
-            if (session.Api is { } api) Dispatcher.Dispatch(async () => await connection.ReceiveAsync(handover, api, activation));
-        };
 	}
     protected override bool OnBackButtonPressed()
     {

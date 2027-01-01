@@ -8,13 +8,15 @@ namespace FamilyHub.App.Services;
 
 public sealed partial class MusicSession
 {
-    private T ReadHistory<T>(string suffix, T fallback)
+    /// <param name="toChange">The value is written back: a file that cannot be read right now is an error then, not an empty list.</param>
+    private T ReadHistory<T>(string suffix, T fallback, bool toChange = false)
     {
         lock (historyStorageLock)
         {
             if (Offline is null) return fallback;
-            try { return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(Offline.RootDirectory, "history" + suffix.Replace(":", "-") + ".json"))) ?? fallback; }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException) { return fallback; }
+            try { return JsonSerializer.Deserialize<T>(HeldFile.ReadAllText(Path.Combine(Offline.RootDirectory, "history" + suffix.Replace(":", "-") + ".json"))) ?? fallback; }
+            catch (Exception error) when (error is JsonException or FileNotFoundException or DirectoryNotFoundException
+                || !toChange && error is IOException or UnauthorizedAccessException) { return fallback; }
         }
     }
 
@@ -26,7 +28,7 @@ public sealed partial class MusicSession
             var target = Path.Combine(Offline.RootDirectory, "history" + suffix.Replace(":", "-") + ".json");
             var temporary = target + ".tmp";
             File.WriteAllText(temporary, JsonSerializer.Serialize(value));
-            File.Move(temporary, target, true);
+            HeldFile.Replace(temporary, target);
         }
     }
 
@@ -58,16 +60,21 @@ public sealed partial class MusicSession
     {
         if (owner != HistoryOwner || string.IsNullOrEmpty(User) || PlaybackPreferences.ListeningHistoryPaused || !double.IsFinite(seconds) || !double.IsFinite(duration) || !double.IsFinite(position) || (seconds <= 0 && outcome == "stopped") || duration <= 0 || duration > 86400) return;
         static string Tag(string value) => string.Concat(value.Where(c => c >= ' ').Take(200)).Trim();
-        lock (historyStorageLock)
+        // A song that ends must not stop the player because its event could not be kept.
+        try
         {
-            var pending = ReadHistory<List<ListeningEvent>>(":pending", []);
-            pending.Add(new() { RecordingId = track.Id, StartedAt = started, ListenedSeconds = Math.Clamp(seconds, 0, duration),
-                Duration = duration, Position = Math.Clamp(position, 0, duration), Outcome = outcome, Source = source,
-                DeviceKind = DeviceInfo.Current.Platform == DevicePlatform.WinUI ? "windows" : DeviceInfo.Current.Platform == DevicePlatform.Android ? "android" : "iphone",
-                Track = new() { ["title"] = Tag(track.Title), ["channel"] = Tag(track.Channel),
-                    ["library_album"] = Tag(track.LibraryAlbum), ["genre"] = Tag(track.Genre) } });
-            WriteHistory(":pending", pending.TakeLast(2000).ToList());
+            lock (historyStorageLock)
+            {
+                var pending = ReadHistory<List<ListeningEvent>>(":pending", [], toChange: true);
+                pending.Add(new() { RecordingId = track.Id, StartedAt = started, ListenedSeconds = Math.Clamp(seconds, 0, duration),
+                    Duration = duration, Position = Math.Clamp(position, 0, duration), Outcome = outcome, Source = source,
+                    DeviceKind = DeviceInfo.Current.Platform == DevicePlatform.WinUI ? "windows" : DeviceInfo.Current.Platform == DevicePlatform.Android ? "android" : "iphone",
+                    Track = new() { ["title"] = Tag(track.Title), ["channel"] = Tag(track.Channel),
+                        ["library_album"] = Tag(track.LibraryAlbum), ["genre"] = Tag(track.Genre) } });
+                WriteHistory(":pending", pending.TakeLast(2000).ToList());
+            }
         }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Report("music", "history_not_kept", error); }
         _ = SyncHistoryAsync();
     }
 
@@ -97,7 +104,7 @@ public sealed partial class MusicSession
                 if (!batch.All(e => ids.Contains(e.EventId))) return;
                 lock (historyStorageLock)
                 {
-                    var pending = ReadHistory<List<ListeningEvent>>(":pending", []).Where(e => !ids.Contains(e.EventId)).ToList();
+                    var pending = ReadHistory<List<ListeningEvent>>(":pending", [], toChange: true).Where(e => !ids.Contains(e.EventId)).ToList();
                     WriteHistory(":pending", pending);
                 }
             }

@@ -34,7 +34,7 @@ builder.Services.AddSingleton(_ => new PublicAppReleases(new HttpClient(new Fixt
 builder.Services.AddScoped(service => {
     var player = new MusicPlayer(service.GetRequiredService<MusicSession>());
     typeof(MusicPlayer).GetMethod("AttachDecks", BindingFlags.Instance | BindingFlags.NonPublic)!
-        .Invoke(player, new object?[] { service.GetRequiredService<FixtureDeck>(), null });
+        .Invoke(player, new object?[] { service.GetRequiredService<FixtureDeck>(), FixtureApi.PlaybackServer is null ? null : new FixtureDeck() });
     if (FixtureApi.Startup == "outage-lyrics")
         typeof(MusicPlayer).GetProperty("Current")!.SetValue(player, service.GetRequiredService<MusicSession>().Library[0]);
     if (FixtureApi.Startup == "better-quality")
@@ -48,13 +48,18 @@ builder.Services.AddScoped<UploadQueue>();
 builder.Services.AddScoped<MovieSaves>();
 builder.Services.AddScoped<PlaylistSaves>();
 builder.Services.AddScoped<PlaybackConnection>();
+builder.Services.AddScoped<RemoteControls>();
 builder.Services.AddScoped<PlaybackDevicePoll>();
+builder.Services.AddScoped<PlaybackBell>();
+builder.Services.AddScoped<PlaybackLink>();
+if (PlatformStubs.Kind == "android") builder.Services.AddSingleton<PhoneVolume, MusicPopupHost.PhoneVolumeFixture>();
 builder.Services.AddScoped<MusicPopupHost.FitnessFixture>();
 builder.Services.AddSingleton<IBeepClock>(new RealBeepClock(60));
 builder.Services.AddScoped<ITreadmillTransport>(services => services.GetRequiredService<MusicPopupHost.FitnessFixture>());
 builder.Services.AddScoped(services => new TreadmillSession(services.GetRequiredService<ITreadmillTransport>(), TimeSpan.FromMilliseconds(600)));
 builder.Services.AddScoped<IHeartRateTransport, MusicPopupHost.HeartRateFixture>();
 builder.Services.AddScoped(services => new HeartRateSession(services.GetRequiredService<IHeartRateTransport>()));
+builder.Services.AddScoped(_ => MusicPopupHost.HealthStoreFixture.Find()!);
 typeof(Preferences).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
     .Single(f => f.FieldType == typeof(IPreferences)).SetValue(null, new MemoryPreferences());
 typeof(SecureStorage).GetFields(BindingFlags.Static | BindingFlags.NonPublic)
@@ -70,6 +75,12 @@ patcher.Patch(AccessTools.PropertyGetter(typeof(MainThread), "PlatformIsMainThre
 patcher.Patch(AccessTools.Method(typeof(MusicPlayer), "PrepareFile"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.CachedFile)));
 patcher.Patch(AccessTools.Method(typeof(MusicSession), "OfflineError"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.LogOfflineError)));
 patcher.Patch(AccessTools.PropertyGetter(typeof(MusicSession), "DeviceName"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.DeviceName)));
+// DEVICE_KIND: this host is a phone, or another computer, next to other hosts on one PLAYBACK_SERVER.
+if (PlatformStubs.Kind is not null)
+{
+    patcher.Patch(AccessTools.PropertyGetter(typeof(MusicSession), "DeviceKind"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.DeviceKind)));
+    patcher.Patch(AccessTools.PropertyGetter(typeof(MusicPlayer), "KeepsOwnVolume"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.KeepsOwnVolume)));
+}
 patcher.Patch(AccessTools.Method(typeof(AudioOutputs), nameof(AudioOutputs.ListAsync)), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.ListAudioOutputs)));
 patcher.Patch(AccessTools.Method(typeof(FamilyHubApi), "DefaultHandler"), prefix: new HarmonyMethod(typeof(PlatformStubs), nameof(PlatformStubs.DefaultHttpHandler)));
 var app = builder.Build();
@@ -242,6 +253,10 @@ app.MapPost("/fixture/fitness/weigh/{days:int}/{kg:double}", (int days, double k
     "{\"kind\":\"weighin\",\"at\":" + DateTimeOffset.UtcNow.AddDays(-days).ToUnixTimeSeconds() + ",\"data\":{\"kg\":" + kg.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}}"));
 app.MapPost("/fixture/fitness/mode/{mode}", (string mode) => { MusicPopupHost.FitnessFixture.Mode = mode; });
 app.MapPost("/fixture/fitness/lose", () => MusicPopupHost.FitnessFixture.Current?.Lose());
+app.MapPost("/fixture/fitness/health", (MusicPopupHost.HealthStoreFixture.State state) => MusicPopupHost.HealthStoreFixture.Set(state));
+app.MapGet("/fixture/fitness/health", MusicPopupHost.HealthStoreFixture.Counts);
+// The app goes behind another one, or comes back to the front.
+app.MapPost("/fixture/window/{place}", (string place) => { if (FixtureApi.LatestSession is { } session) session.UiActive = place == "front"; });
 app.MapGet("/fixture/fitness/state", () => MusicPopupHost.FitnessFixture.Current?.State);
 MusicPopupHost.WorkoutFixture.Map(app);
 MusicPopupHost.CardioFixture.Map(app);
@@ -259,6 +274,9 @@ app.MapPost("/fixture/wordle-member/{count:int}/{submitted:bool}", (int count, b
 {
     FixtureApi.WordleMember = (count, submitted);
 });
+app.MapPost("/fixture/special-days/{trouble}", (string trouble) => { MusicPopupHost.SpecialDaysFixture.Trouble = trouble; });
+// The phone's Back, the way MainPage hands it to the app. Says whether the app used it.
+app.MapPost("/fixture/back", async () => BackNavigation.Handler is { } back && await back());
 app.MapGet("/fixture/wordle-activity", () => Results.Text(FixtureApi.WordleActivity, "application/json"));
 app.MapGet("/fixture/wordle-explanation-calls", () => Volatile.Read(ref FixtureApi.WordleExplanationCalls));
 app.MapGet("/fixture/feedback-submission", () => Results.Text(FixtureApi.FeedbackSubmission, "application/json"));
@@ -443,7 +461,10 @@ static class PlatformStubs
         await Task.Delay(TimeSpan.FromSeconds(15), token);
         return "fixture.mp3";
     }
-    public static bool DeviceName(ref string __result) { __result = "This computer"; return false; }
+    internal static readonly string? Kind = Environment.GetEnvironmentVariable("DEVICE_KIND");
+    public static bool DeviceName(ref string __result) { __result = Environment.GetEnvironmentVariable("DEVICE_NAME") ?? "This computer"; return false; }
+    public static bool DeviceKind(ref string __result) { __result = Kind!; return false; }
+    public static bool KeepsOwnVolume(ref bool __result) { __result = Kind is "android" or "iphone" or "ipad"; return false; }
     public static bool DefaultHttpHandler(ref HttpMessageHandler __result) { __result = new FixtureApi([]); return false; }
     public static bool ListAudioOutputs(ref Task<List<AudioOutput>> __result)
     {
@@ -464,7 +485,14 @@ sealed class FixtureDeck : IAudioDeck
     public bool Opening => false;
     public bool PlaybackRequested => Playing;
     public bool Playing { get; private set; }
-    public double Position { get; private set; }
+    // With other devices on a real server the song runs, so that they can show where it is.
+    private long since;
+    private double at;
+    public double Position
+    {
+        get => at + (Playing && FixtureApi.PlaybackServer is not null ? System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalSeconds : 0);
+        private set { at = value; since = System.Diagnostics.Stopwatch.GetTimestamp(); }
+    }
     public double Duration { get; } = FixtureApi.Startup == "seek-localized" ? 317.5 : 203;
     public double Volume { get; set; }
     public bool TransportEnabled { private get; set; }
@@ -474,7 +502,7 @@ sealed class FixtureDeck : IAudioDeck
         Opens++;
         SetPlaying(play);
     }
-    public void SetPlaying(bool play) { Playing = play; Changed?.Invoke(); }
+    public void SetPlaying(bool play) { Position = Position; Playing = play; Changed?.Invoke(); }
     public void RefreshPosition() { }
     public Task SeekAsync(double seconds) { Position = seconds; return Task.CompletedTask; }
     public void Stop() { Playing = false; Position = 0; }
@@ -529,6 +557,8 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
     private readonly string user = NextUser;
     public static volatile bool ListenRequest;
     public static volatile bool RemotePlaying;
+    /// <summary>The server's own device list and presses (tests/support/playback_server.py): this host is one of several devices.</summary>
+    internal static readonly string? PlaybackServer = Environment.GetEnvironmentVariable("PLAYBACK_SERVER");
     // Home activity: the online list the test sets, and how many times the app asked for it.
     public const string DefaultOnline = """
         {"members":[{"id":"fixture","name":"Alex","kind":"listening","title":"Station Lights","subtitle":"North Atlas","cover":"Station0001"},
@@ -605,12 +635,17 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
         if (path.StartsWith("/api/food", StringComparison.Ordinal)) return await MusicPopupHost.FoodFixture.Reply(request, token);
         if (path.StartsWith("/api/groceries", StringComparison.Ordinal) || path.StartsWith("/api/recipes", StringComparison.Ordinal) || path.StartsWith("/api/plan", StringComparison.Ordinal))
             return await MusicPopupHost.GroceriesFixture.Reply(request, token);
+        if (path == "/api/trakt/status") return new(HttpStatusCode.OK) { Content = new StringContent("{\"linked\":false}", Encoding.UTF8, "application/json") };
         if (path.StartsWith("/api/phone-notices", StringComparison.Ordinal))
             return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Post ? """{"sent":true}""" : """{"available":true,"server":"https://home.example.test:8448","channel":"fh-0123456789abcdef01234567"}""", System.Text.Encoding.UTF8, "application/json") };
         if (path.StartsWith("/api/fitness", StringComparison.Ordinal))
             return await MusicPopupHost.FitnessStoreFixture.Reply(request, token);
         if (path.StartsWith("/api/sudoku/together", StringComparison.Ordinal))
             return await MusicPopupHost.SudokuTogetherFixture.Reply(request, user, token);
+        if ((path.StartsWith("/api/watch/", StringComparison.Ordinal) || path == "/api/movies/ratings") && MusicPopupHost.SudokuTogetherFixture.WatchServer is { } watchServer)
+            return await MusicPopupHost.SudokuTogetherFixture.Forward(watchServer, request, user, token);
+        if (PlaybackServer is not null && (path.StartsWith("/api/playback/", StringComparison.Ordinal) || path.StartsWith("/api/access-keys", StringComparison.Ordinal)) && path != "/api/playback/diagnostics")
+            return await MusicPopupHost.SudokuTogetherFixture.Forward(PlaybackServer, request, user, token);
         if (path.StartsWith("/api/game-inbox/", StringComparison.Ordinal))
             return await MusicPopupHost.GameInboxFixture.Reply(request, token);
         if (path == "/api/leaderboard")
@@ -1039,6 +1074,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             art.Headers.ContentType = new("image/png");
             return new(HttpStatusCode.OK) { Content = art };
         }
+        if (MusicPopupHost.SpecialDaysFixture.Owns(request.RequestUri!)) return await MusicPopupHost.SpecialDaysFixture.Reply(request, user, token);
         if (path is "/api/wordle/history" or "/api/wordle/family" or "/api/wordle/collection" && WordlePastFixture.Reply(path, request.RequestUri!, DateTimeOffset.UtcNow >= WordleReset ? "2026-11-22" : "2026-11-21") is { } past)
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(past), Encoding.UTF8, "application/json") };
         if (path is "/api/wordle/today" or "/api/wordle/guess" or "/api/wordle/stats" or "/api/wordle/family" or "/api/wordle/recap" or "/api/wordle/explanation" or "/api/wordle/explanation/word" or "/api/wordle/preview" or "/api/wordle/random" or "/api/wordle/practice-review" or "/api/wordle/practice-stats")
@@ -1342,7 +1378,7 @@ sealed class FixtureApi(List<MusicTrack> library) : HttpMessageHandler
             "/api/listening/pokes" when ListenRequest => """{"requests":[{"id":"invite-1","sender":"june","name":"June","kind":"invite","room_id":"fixture-room"}]}""",
             "/api/listening/pokes" => """{"requests":[]}""",
             "/api/discovery/follow" => """{"artists":[]}""",
-            "/api/playback/devices" when RemotePlaying => """{"devices":[{"id":"phone","name":"June's phone","kind":"android","playing":true,"status":"playing","duration":241,"position":62,"queue_rev":3,"age":1,"active":true,"track":{"id":"00000000001","title":"First Light","channel":"North Atlas"}}]}""",
+            "/api/playback/devices" when RemotePlaying => """{"devices":[{"id":"phone","name":"June's phone","kind":"android","playing":true,"status":"playing","duration":241,"position":62,"queue_rev":3,"age":1,"active":true,"accepts":["shuffle","repeat","stop"],"shuffle":false,"repeat_mode":"off","track":{"id":"00000000001","title":"First Light","channel":"North Atlas"}}]}""",
             "/api/playback/devices" => """{"devices":[{"id":"other","name":"Living room PC","kind":"windows"},{"id":"phone","name":"June’s phone","kind":"android"}]}""",
             "/api/catalogue/reports" when request.Method == HttpMethod.Get =>
                 $$"""{"reports":[{"key":"fixture:00000000001","id":"00000000001","title":"First Light","artist":"North Atlas","profile":"june","reason":"wrong_recording","replacing":{{(reportReplacing ? "true" : "false")}}}]}""",

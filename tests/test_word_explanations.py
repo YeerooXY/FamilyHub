@@ -371,7 +371,7 @@ class WordExplanationTests(Base):
         uploaded = self.upload(admin, token, DAY, png(1000, 700))
         self.assertEqual(uploaded.status_code, 200)
         filename = uploaded.json["picture"]
-        self.assertEqual(filename, f"{DAY}.jpg")
+        self.assertRegex(filename, rf"^{DAY}-[0-9a-f]{{8}}\.jpg$")
         self.assertEqual(self.put(admin, token, date=DAY.isoformat(), word="lunda", picture=filename).status_code, 200)
         self.assertEqual(self.guess(player, player_token, "lunda", count=0).json["status"], "won")
         photo = self.go(player, "GET", self.explain(player, DAY).json["picture"]["url"])

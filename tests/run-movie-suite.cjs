@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const tests = ['movies_web', 'movies_player', 'movies_visual', 'movies_episodes', 'movies_audio_tracks', 'movies_downloads',
   'movies_releases', 'movies_subtitles', 'movies_sound', 'movies_autosubtitles', 'movies_data_saver', 'movies_tracks',
-  'movies_typing', 'movies_genre_shelves', 'movies_youtube', 'music_popup_unification'];
+  'movies_typing', 'movies_search_speed', 'movies_genre_shelves', 'movies_youtube', 'movies_watch', 'movies_watch_end', 'watch_invite', 'music_popup_unification'];
 const failed = [];
 for (const name of tests) {
   const started = Date.now();

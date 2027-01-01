@@ -32,5 +32,6 @@ try:
     serve(app, host="127.0.0.1", port=8765, _dispatcher=dispatcher, _server=body_limited_server,
           connection_limit=200, max_request_body_size=app.config["MAX_CONTENT_LENGTH"] + (1 << 20))
 finally:
+    app.extensions["playback_bell"].close()
     dispatcher.shutdown()
     state.close_state()

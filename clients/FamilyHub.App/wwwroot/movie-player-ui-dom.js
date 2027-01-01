@@ -39,6 +39,33 @@ export function make(tag, className, text) {
     return node;
 }
 
+/** On phones a sheet follows a finger that pulls it down, and closes when it was pulled far enough. */
+export function pullToClose(sheet, close, signal) {
+    let from = null, down = 0;
+    const end = far => {
+        if (from === null) return;
+        from = null;
+        sheet.style.translate = "";
+        if (far) close();
+    };
+    sheet.addEventListener("touchstart", event => {
+        end(false);
+        if (event.touches.length > 1 || sheet.scrollTop > 0 || event.target.closest("input, select") || !matchMedia("(max-width: 599px)").matches) return;
+        from = event.touches[0].clientY;
+        down = 0;
+    }, {passive: true, signal});
+    sheet.addEventListener("touchmove", event => {
+        if (from === null) return;
+        const far = event.touches[0].clientY - from;
+        if (far < 0 && down <= 6) return end(false);
+        if (event.cancelable) event.preventDefault();
+        down = Math.max(0, far);
+        if (down > 6) sheet.style.translate = `0 ${down}px`;
+    }, {passive: false, signal});
+    sheet.addEventListener("touchend", () => end(down > 70), {signal});
+    sheet.addEventListener("touchcancel", () => end(false), {signal});
+}
+
 export function icon(shape, { flip = false, label = "" } = {}) {
     const svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");

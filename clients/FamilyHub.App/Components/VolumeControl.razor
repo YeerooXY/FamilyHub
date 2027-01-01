@@ -1,0 +1,36 @@
+@inject IJSRuntime JS
+@* Mute and volume in a player bar, of this device or of the one it controls. A device that takes no volume from here leaves its
+   place drawn, and the button says why. *@
+<button id="@MuteId" class="quiet" @onclick="ToggleMute" aria-disabled="@(off is null ? "false" : "true")" data-off="@off"
+        aria-label="@Label" title="@(off ?? Label)" aria-pressed="@(off is null && Value == 0 ? "true" : "false")"><MusicIcon Name="@(off is null && Value == 0 ? "volume-off" : "volume")" /></button>
+<span class="volume-meter @(off is null ? "" : "is-off")" style="--volume-level:@Level">
+    <span class="volume-bars" aria-hidden="true"><span></span></span>
+    @if (off is null)
+    {
+        <VolumeSlider Id="@Id" Value="Value" Changed="Changed" Settled="Settled" />
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string MuteId { get; set; } = "";
+    [Parameter] public double Value { get; set; }
+    /// <summary>Why the volume cannot be set from here; null while it can.</summary>
+    [Parameter] public string? Off { get; set; }
+    [Parameter] public EventCallback ToggleMute { get; set; }
+    [Parameter] public EventCallback<double> Changed { get; set; }
+    [Parameter] public EventCallback Settled { get; set; }
+
+    private string? off;
+    private bool drawn;
+    protected override void OnAfterRender(bool firstRender) => drawn = true;
+    protected override async Task OnParametersSetAsync()
+    {
+        // The slider goes away: first its focus moves to the button that says why.
+        if (drawn && off is null && Off is not null) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#" + Id, MuteId);
+        off = Off;
+    }
+
+    private string Label => L[off is not null ? "Volume" : Value == 0 ? "Unmute" : "Mute"].Value;
+    private string Level => off is not null ? "0%" : (Value * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}

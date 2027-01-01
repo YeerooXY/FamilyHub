@@ -1841,7 +1841,6 @@
   <data name="Listening to music" xml:space="preserve"><value>Zenét hallgat</value></data>
   <data name="Watching {0}" xml:space="preserve"><value>Ezt nézi: {0}</value></data>
   <data name="Watching a film" xml:space="preserve"><value>Filmet néz</value></data>
-  <data name="{0} is watching a film. Watching together is not available yet." xml:space="preserve"><value>{0} filmet néz. A közös nézés még nem érhető el.</value></data>
   <data name="Playing Wordle" xml:space="preserve"><value>Wordle-t játszik</value></data>
   <data name="Today's puzzle" xml:space="preserve"><value>A mai feladvány</value></data>
   <data name="Could not load who is online." xml:space="preserve"><value>Nem sikerült betölteni, ki van online.</value></data>
@@ -5764,4 +5763,165 @@
   <data name="The foods could not be separated. Try again." xml:space="preserve"><value>Az ételeket nem sikerült szétválasztani. Próbáld újra.</value></data>
   <data name="Foods" xml:space="preserve"><value>Ételek</value></data>
   <data name="Choose at most 12 foods." xml:space="preserve"><value>Legfeljebb 12 ételt válassz.</value></data>
+  <data name="Watch together" xml:space="preserve"><value>Közös nézés</value></data>
+  <data name="Invite someone" xml:space="preserve"><value>Valaki meghívása</value></data>
+  <data name="Take a break" xml:space="preserve"><value>Szünetet kérek</value></data>
+  <data name="Write a message" xml:space="preserve"><value>Üzenet írása</value></data>
+  <data name="Watching with you: {0}. Invite someone" xml:space="preserve"><value>Veled nézi: {0}. Valaki meghívása</value></data>
+  <data name="Close watch together" xml:space="preserve"><value>Közös nézés bezárása</value></data>
+  <data name="Stop watching together" xml:space="preserve"><value>Kilépés a közös nézésből</value></data>
+  <data name="Watching now" xml:space="preserve"><value>Most nézi</value></data>
+  <data name="On a break" xml:space="preserve"><value>Szünetet tart</value></data>
+  <data name="Ready" xml:space="preserve"><value>Kész</value></data>
+  <data name="No connection" xml:space="preserve"><value>Nincs kapcsolat</value></data>
+  <data name="The family could not be loaded. Close this list and open it again." xml:space="preserve"><value>A családot nem sikerült betölteni. Zárd be ezt a listát, és nyisd meg újra.</value></data>
+  <data name="{0} is invited" xml:space="preserve"><value>{0} meghívva</value></data>
+  <data name="Invited" xml:space="preserve"><value>Meghívva</value></data>
+  <data name="Break" xml:space="preserve"><value>Szünet</value></data>
+  <data name="I'm back" xml:space="preserve"><value>Itt vagyok</value></data>
+  <data name="I need a break too" xml:space="preserve"><value>Nekem is kell szünet</value></data>
+  <data name="{0} is on a break" xml:space="preserve"><value>{0} szünetet tart</value></data>
+  <data name="On a break: {0}" xml:space="preserve"><value>Szünetet tart: {0}</value></data>
+  <data name="{0} has no connection" xml:space="preserve"><value>{0} kapcsolata megszakadt</value></data>
+  <data name="{0} is ready" xml:space="preserve"><value>{0} készen áll</value></data>
+  <data name="Messages" xml:space="preserve"><value>Üzenetek</value></data>
+  <data name="Message to everyone" xml:space="preserve"><value>Üzenet mindenkinek</value></data>
+  <data name="Send" xml:space="preserve"><value>Küldés</value></data>
+  <data name="{0} is watching with you." xml:space="preserve"><value>{0} veled nézi.</value></data>
+  <data name="{0} lost the connection." xml:space="preserve"><value>{0} kapcsolata megszakadt.</value></data>
+  <data name="{0} left." xml:space="preserve"><value>{0} kilépett.</value></data>
+  <data name="Everyone is back." xml:space="preserve"><value>Mindenki visszaért.</value></data>
+  <data name="{0} paused." xml:space="preserve"><value>{0} megállította a lejátszást.</value></data>
+  <data name="{0} went to {1}." xml:space="preserve"><value>{0} ide ugrott: {1}.</value></data>
+  <data name="It goes on when everyone is ready." xml:space="preserve"><value>Akkor megy tovább, ha mindenki kész.</value></data>
+  <data name="The connection is back." xml:space="preserve"><value>Helyreállt a kapcsolat.</value></data>
+  <data name="No connection to the others. You are watching on your own for now." xml:space="preserve"><value>Nincs kapcsolat a többiekkel. Addig egyedül nézed.</value></data>
+  <data name="No connection to the others. Press play to go on without them." xml:space="preserve"><value>Nincs kapcsolat a többiekkel. A lejátszás gombbal nélkülük is folytathatod.</value></data>
+  <data name="Watching together has ended. You are watching on your own now." xml:space="preserve"><value>A közös nézés véget ért. Innen egyedül nézed.</value></data>
+  <data name="This invitation has ended. Ask for a new one." xml:space="preserve"><value>Ez a meghívás már lejárt. Kérj egy újat.</value></data>
+  <data name="{0} chose {1}." xml:space="preserve"><value>{0} ezt választotta: {1}.</value></data>
+  <data name="{0} could not be opened here. You are watching on your own now." xml:space="preserve"><value>Itt nem sikerült megnyitni: {0}. Innen egyedül nézel tovább.</value></data>
+  <data name="{0} could not be opened here." xml:space="preserve"><value>Itt nem sikerült megnyitni: {0}.</value></data>
+  <data name="{0} invites you to watch {1}" xml:space="preserve"><value>{0} közös nézésre hív: {1}</value></data>
+  <data name="{0} is still watching {1}" xml:space="preserve"><value>{0} még nézi: {1}</value></data>
+  <data name="Join again" xml:space="preserve"><value>Visszatérek</value></data>
+  <data name="{0} is watching a film and can invite you from the film screen." xml:space="preserve"><value>{0} filmet néz, és a film képernyőjéről meghívhat téged.</value></data>
+  <data name="This watch room is unavailable." xml:space="preserve"><value>Ez a közös nézés már nem érhető el.</value></data>
+  <data name="Leave your current watch room first." xml:space="preserve"><value>Előbb lépj ki a mostani közös nézésből.</value></data>
+  <data name="This profile is already in the watch room." xml:space="preserve"><value>Ő már veletek nézi.</value></data>
+  <data name="Enter a message of 1 to 300 characters." xml:space="preserve"><value>Írj egy 1–300 karakteres üzenetet.</value></data>
+  <data name="Wait a few seconds before sending another message." xml:space="preserve"><value>Várj néhány másodpercet a következő üzenet előtt.</value></data>
+  <data name="Wait a minute before sending another request to this profile." xml:space="preserve"><value>Várj egy percet, mielőtt újra meghívod.</value></data>
+  <data name="Too many pending requests. Try again shortly." xml:space="preserve"><value>Túl sok a függőben lévő kérés. Próbáld újra egy kicsit később.</value></data>
+  <data name="The room changed. Use the latest state and try again." xml:space="preserve"><value>Közben változott valami. Próbáld újra.</value></data>
+  <data name="What next?" xml:space="preserve"><value>Mi legyen a következő?</value></data>
+  <data name="Leave" xml:space="preserve"><value>Kilépés</value></data>
+  <data name="Rate the film" xml:space="preserve"><value>Értékeld a filmet</value></data>
+  <data name="Rate the series" xml:space="preserve"><value>Értékeld a sorozatot</value></data>
+  <data name="Back to the film" xml:space="preserve"><value>Vissza a filmhez</value></data>
+  <data name="Back to the episode" xml:space="preserve"><value>Vissza az epizódhoz</value></data>
+  <data name="{0} of 5 hearts" xml:space="preserve"><value>{0} szív az 5-ből</value></data>
+  <data name="{0}, {1} of 5 hearts" xml:space="preserve"><value>{0}, {1} szív az 5-ből</value></data>
+  <data name="Pick another film" xml:space="preserve"><value>Válassz másik filmet</value></data>
+  <data name="Pick something else" xml:space="preserve"><value>Válassz valami mást</value></data>
+  <data name="Choosing now: {0}" xml:space="preserve"><value>Most választ: {0}</value></data>
+  <data name="It starts for everyone" xml:space="preserve"><value>Mindenkinél elindul</value></data>
+  <data name="The others stay" xml:space="preserve"><value>A többiek maradnak</value></data>
+  <data name="Your hearts were not saved. Try again." xml:space="preserve"><value>A szíveidet nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="Choosing for {0}" xml:space="preserve"><value>Filmválasztás nekik: {0}</value></data>
+  <data name="Stop choosing" xml:space="preserve"><value>Választás befejezése</value></data>
+  <data name="Choose for everyone" xml:space="preserve"><value>Válassz mindenkinek</value></data>
+  <data name="No connection to the others." xml:space="preserve"><value>Nincs kapcsolat a többiekkel.</value></data>
+  <data name="Choosing the next film" xml:space="preserve"><value>A következő filmet választja</value></data>
+  <data name="Watching together has ended." xml:space="preserve"><value>A közös nézés véget ért.</value></data>
+  <data name="The others have left." xml:space="preserve"><value>A többiek kiléptek.</value></data>
+  <data name="The family gave it {0} of 5 hearts" xml:space="preserve"><value>A család {0} szívet adott az 5-ből</value></data>
+  <data name="Send true or false for choosing." xml:space="preserve"><value>A választáshoz igaz vagy hamis értéket küldj.</value></data>
+  <data name="Give a film or a series one to five hearts." xml:space="preserve"><value>Egy filmnek vagy sorozatnak egytől öt szívig adhatsz.</value></data>
+  <data name="Choose a title from the library." xml:space="preserve"><value>Válassz egy címet a könyvtárból.</value></data>
+  <data name="Special days" xml:space="preserve"><value>Különleges napok</value></data>
+  <data name="Loading the special days" xml:space="preserve"><value>A különleges napok betöltése</value></data>
+  <data name="Could not load the special days. Try again." xml:space="preserve"><value>Nem sikerült betölteni a különleges napokat. Próbáld újra.</value></data>
+  <data name="Back to special days" xml:space="preserve"><value>Vissza a különleges napokhoz</value></data>
+  <data name="The word of an earlier day stays." xml:space="preserve"><value>Egy korábbi nap szava már nem változik.</value></data>
+  <data name="Choose a day to give it a word of its own." xml:space="preserve"><value>Válassz egy napot, amelynek saját szót adsz.</value></data>
+  <data name="{0}, special day" xml:space="preserve"><value>{0}, különleges nap</value></data>
+  <data name="{0}, not saved yet" xml:space="preserve"><value>{0}, még nincs mentve</value></data>
+  <data name="{0}, the word is {1}" xml:space="preserve"><value>{0}, a szó: {1}</value></data>
+  <data name="{0}, the word is {1}, not saved yet" xml:space="preserve"><value>{0}, a szó: {1}, még nincs mentve</value></data>
+  <data name="The day's word" xml:space="preserve"><value>A nap szava</value></data>
+  <data name="The word needs five letters." xml:space="preserve"><value>A szónak öt betűből kell állnia.</value></data>
+  <data name="The game does not know this word. Check the spelling." xml:space="preserve"><value>A játék nem ismeri ezt a szót. Ellenőrizd a helyesírását.</value></data>
+  <data name="Shown after the puzzle. Without a text, the dictionary explains the word if it knows it." xml:space="preserve"><value>A feladvány után jelenik meg. Szöveg nélkül a szótár magyarázza el a szót, ha ismeri.</value></data>
+  <data name="Pronunciation" xml:space="preserve"><value>Kiejtés</value></data>
+  <data name="Text in English" xml:space="preserve"><value>Szöveg angolul</value></data>
+  <data name="Text in Hungarian" xml:space="preserve"><value>Szöveg magyarul</value></data>
+  <data name="The picture could not be shown." xml:space="preserve"><value>A képet nem sikerült megjeleníteni.</value></data>
+  <data name="Go back to the normal word" xml:space="preserve"><value>Vissza a szokásos szóhoz</value></data>
+  <data name="This day has its normal word again." xml:space="preserve"><value>Ennek a napnak újra a szokásos szava van.</value></data>
+  <data name="The day could not be saved. Try again." xml:space="preserve"><value>A napot nem sikerült menteni. Próbáld újra.</value></data>
+  <data name="The day could not be changed. Try again." xml:space="preserve"><value>A napot nem sikerült módosítani. Próbáld újra.</value></data>
+  <data name="Choose today or a later day." xml:space="preserve"><value>Válaszd a mai vagy egy későbbi napot.</value></data>
+  <data name="That day's puzzle has already started. Choose a later day." xml:space="preserve"><value>Annak a napnak a feladványát már elkezdte valaki. Válassz későbbi napot.</value></data>
+  <data name="Enter a five-letter English word, or leave it empty to go back to the normal word." xml:space="preserve"><value>Írj be egy ötbetűs angol szót, vagy hagyd üresen, és visszajön a szokásos szó.</value></data>
+  <data name="Use up to 400 characters for each explanation field." xml:space="preserve"><value>Egy szöveg legfeljebb 400 karakter lehet.</value></data>
+  <data name="Upload a Wordle picture or choose an existing picture file." xml:space="preserve"><value>Tölts fel egy képet, vagy válassz egy meglévőt.</value></data>
+  <data name="Use an image of up to 3 MB." xml:space="preserve"><value>A kép legfeljebb 3 MB lehet.</value></data>
+  <data name="Picture conversion is unavailable on the server." xml:space="preserve"><value>A szerver most nem tud képet átalakítani.</value></data>
+  <data name="The Wordle pictures folder is unavailable." xml:space="preserve"><value>A Wordle képeinek mappája nem érhető el.</value></data>
+  <data name="Only an administrator can choose the daily word." xml:space="preserve"><value>A napi szót csak adminisztrátor választhatja ki.</value></data>
+  <data name="Picture not found." xml:space="preserve"><value>A kép nem található.</value></data>
+  <data name="Use a valid JPEG or PNG image." xml:space="preserve"><value>Érvényes JPEG- vagy PNG-képet válassz.</value></data>
+  <data name="Use an image of up to 16 megapixels." xml:space="preserve"><value>A kép legfeljebb 16 megapixeles lehet.</value></data>
+  <data name="Use a valid JPEG or PNG image of up to 16 megapixels." xml:space="preserve"><value>Érvényes, legfeljebb 16 megapixeles JPEG- vagy PNG-képet válassz.</value></data>
+  <data name="The image could not be converted to JPEG." xml:space="preserve"><value>A képet nem sikerült JPEG formátumba alakítani.</value></data>
+  <data name="{0} uses its own volume buttons." xml:space="preserve"><value>{0}: a hangerőt a készülék saját gombjaival állíthatod.</value></data>
+  <data name="Update FamilyHub on {0} to change this from here." xml:space="preserve"><value>Ha innen szeretnéd módosítani, frissítsd a FamilyHubot ezen az eszközön: {0}.</value></data>
+  <data name="The change did not reach {0}. Check that FamilyHub is open there and try again." xml:space="preserve"><value>A módosítás nem jutott el ide: {0}. Ellenőrizd, hogy ott meg van-e nyitva a FamilyHub, és próbáld újra.</value></data>
+  <data name="Stop playback on {0}" xml:space="preserve"><value>Leállítás itt: {0}</value></data>
+  <data name="Stopped on {0}." xml:space="preserve"><value>Leállítva itt: {0}.</value></data>
+  <data name="Access keys" xml:space="preserve"><value>Hozzáférési kulcsok</value></data>
+  <data name="Home Assistant, a Siri shortcut or another program can control your music with a key of its own." xml:space="preserve"><value>A Home Assistant, egy Siri-parancs vagy más program saját kulccsal vezérelheti a zenédet.</value></data>
+  <data name="Load the keys again" xml:space="preserve"><value>Kulcsok újratöltése</value></data>
+  <data name="New key" xml:space="preserve"><value>Új kulcs</value></data>
+  <data name="New access key" xml:space="preserve"><value>Új hozzáférési kulcs</value></data>
+  <data name="Key for {0}" xml:space="preserve"><value>Kulcs ehhez: {0}</value></data>
+  <data name="Close new access key" xml:space="preserve"><value>Új hozzáférési kulcs bezárása</value></data>
+  <data name="Make the key" xml:space="preserve"><value>Kulcs létrehozása</value></data>
+  <data name="Copy the key into the program now. FamilyHub shows it only once." xml:space="preserve"><value>Másold be a kulcsot most a programba. A FamilyHub csak egyszer mutatja meg.</value></data>
+  <data name="Key copied" xml:space="preserve"><value>Kulcs másolva</value></data>
+  <data name="Copy the key" xml:space="preserve"><value>Kulcs másolása</value></data>
+  <data name="The program also asks for the address of your server." xml:space="preserve"><value>A program a szervered címét is kéri.</value></data>
+  <data name="Address copied" xml:space="preserve"><value>Cím másolva</value></data>
+  <data name="Remove this key?" xml:space="preserve"><value>Eltávolítod ezt a kulcsot?</value></data>
+  <data name="Close remove key" xml:space="preserve"><value>Kulcs eltávolításának bezárása</value></data>
+  <data name="{0} can no longer control your music." xml:space="preserve"><value>{0}: ez a program többé nem vezérelheti a zenédet.</value></data>
+  <data name="Remove the key" xml:space="preserve"><value>Kulcs eltávolítása</value></data>
+  <data name="Not used yet" xml:space="preserve"><value>Még nem használták</value></data>
+  <data name="Used today" xml:space="preserve"><value>Ma használták</value></data>
+  <data name="Last used {0}" xml:space="preserve"><value>Utoljára használták: {0}</value></data>
+  <data name="Connect to the server first." xml:space="preserve"><value>Előbb csatlakozz a szerverhez.</value></data>
+  <data name="Enter the name of the program." xml:space="preserve"><value>Írd be a program nevét.</value></data>
+  <data name="Name the key in 1 to 40 characters." xml:space="preserve"><value>A kulcs neve 1–40 karakter legyen.</value></data>
+  <data name="You can have up to 10 access keys. Remove one first." xml:space="preserve"><value>Legfeljebb 10 hozzáférési kulcsod lehet. Előbb távolíts el egyet.</value></data>
+  <data name="You already have a key with this name." xml:space="preserve"><value>Már van ilyen nevű kulcsod.</value></data>
+  <data name="This access key was already removed." xml:space="preserve"><value>Ezt a hozzáférési kulcsot már eltávolították.</value></data>
+  <data name="Wait a little before making more keys." xml:space="preserve"><value>Várj egy kicsit, mielőtt újabb kulcsokat készítesz.</value></data>
+  <data name="Home Assistant,Siri,shortcut,API,token,voice" xml:space="preserve"><value>Home Assistant,Siri,parancs,API,token,hang,kulcs</value></data>
+  <data name="The music you asked for could not start. Ask for it again." xml:space="preserve"><value>A kért zene nem tudott elindulni. Kérd újra.</value></data>
+  <data name="Heart rate from your watch, after the workout" xml:space="preserve"><value>Az óra által mért pulzus, edzés után</value></data>
+  <data name="Heart rate added to {0} workout." xml:space="preserve"><value>Pulzus hozzáadva {0} edzéshez.</value></data>
+  <data name="Heart rate added to {0} workouts." xml:space="preserve"><value>Pulzus hozzáadva {0} edzéshez.</value></data>
+  <data name="Health Connect has no heart rate for {0} of your workouts. Let your watch's app, such as Garmin Connect, share it there." xml:space="preserve"><value>A Health Connectben {0} edzésedhez nincs pulzus. Engedélyezd az órád alkalmazásában, például a Garmin Connectben, hogy ott megossza.</value></data>
+  <data name="Your next workouts get the heart rate your watch measures." xml:space="preserve"><value>A következő edzéseid megkapják az óra által mért pulzust.</value></data>
+  <data name="FamilyHub may not read your heart rate yet. Tap Connect and allow it." xml:space="preserve"><value>A FamilyHub még nem olvashatja a pulzusodat. Koppints a Csatlakozás gombra, és engedélyezd.</value></data>
+  <data name="Health Connect did not answer. Try again." xml:space="preserve"><value>A Health Connect nem válaszolt. Próbáld újra.</value></data>
+  <data name="Garmin: turn on Broadcast heart rate on the watch. For other watches add Health Connect: their heart rate joins the workout afterwards." xml:space="preserve"><value>Garmin: kapcsold be az órán a pulzus közvetítését (Broadcast heart rate). Más órákhoz add hozzá a Health Connectet: a pulzusuk az edzés után kerül be.</value></data>
+  <data name="Heart rate added" xml:space="preserve"><value>Pulzus hozzáadva</value></data>
+  <data name="FamilyHub reads the heart rate your watch measured during your workouts and saves it with them. It uses no other times and no other health data." xml:space="preserve"><value>A FamilyHub azt a pulzust olvassa be, amelyet az órád az edzéseid közben mért, és az edzéssel együtt menti el. Más időpontokat és más egészségügyi adatot nem használ.</value></data>
+  <data name="In the app only you can see it. It is kept on your family's server." xml:space="preserve"><value>Az alkalmazásban csak te látod. A családod szerverén tárolódik.</value></data>
+  <data name="To stop, open Fitness, Settings, Devices and disconnect Health Connect." xml:space="preserve"><value>Ha nem szeretnéd tovább, nyisd meg az Edzés, Beállítások, Eszközök oldalt, és bontsd a Health Connect kapcsolatát.</value></data>
+  <data name="Looking up the heart rate of your workouts" xml:space="preserve"><value>Az edzéseid pulzusának lekérése</value></data>
+  <data name="The heart rate of your workouts could not be looked up. Fitness tries again when you open it." xml:space="preserve"><value>Az edzéseid pulzusát most nem sikerült lekérni. Az Edzés a megnyitásakor újra megpróbálja.</value></data>
+  <data name="Android no longer asks. Tap Connect to open Health Connect. There choose App permissions, then FamilyHub, and turn on Heart rate." xml:space="preserve"><value>Az Android már nem kérdez rá. Koppints a Csatlakozás gombra, és megnyílik a Health Connect. Ott válaszd az Alkalmazásengedélyeket, majd a FamilyHubot, és kapcsold be a Pulzusszámot.</value></data>
 </root>

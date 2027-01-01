@@ -316,3 +316,5 @@ def register(app, body, allow, library_tracks, store, preparation, lock, visible
             if failure:
                 return failure
             return jsonify(playlist=visible(store.read(g.user, playlist["id"]), g.user))
+
+    return catalogue.lookup

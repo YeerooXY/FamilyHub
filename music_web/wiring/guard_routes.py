@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import gzip, hashlib, hmac, re, secrets, urllib.error, urllib.parse, urllib.request
 from collections import deque
 from flask import abort, g, redirect, request, session
+from .. import access_keys
 from ..profiles import ProfileError
 from ..resources import background_activity
 from ..http_limits import body_limit
@@ -14,6 +15,16 @@ from .app_errors import ApiError
 def register(app, ctx):
     time = ctx.time
     STREAM_SECONDS, cfg, family_mode, hits, host, is_protected_profile, library_index_now, lock, origin, password_hashes, profile_store, require_profile_passwords, resources, session_lock, sessions = ctx.STREAM_SECONDS, ctx.cfg, ctx.family_mode, ctx.hits, ctx.host, ctx.is_protected_profile, ctx.library_index_now, ctx.lock, ctx.origin, ctx.password_hashes, ctx.profile_store, ctx.require_profile_passwords, ctx.resources, ctx.session_lock, ctx.sessions
+
+    keys = access_keys.open_store(cfg)
+
+    def key_may_act_for(user):
+        if not family_mode or require_profile_passwords and user not in password_hashes:
+            return False
+        try:
+            return bool(profile_store.get(user))
+        except ProfileError:
+            return False
 
     def allow(key, limit, window):
         now = time.monotonic()
@@ -28,6 +39,12 @@ def register(app, ctx):
                 return False
             q.append(now)
             return True
+
+    def give_back(*keys):
+        with lock:
+            for key in keys:
+                if hits.get(key):
+                    hits[key].pop()
 
     def current():
         sid = session.get("sid")
@@ -64,6 +81,7 @@ def register(app, ctx):
         if (not cfg["BROWSER_PLAYER"] and not request.path.startswith("/api/") and request.endpoint not in ("admin_page", "admin_asset")
                 and request.path not in ("/static/share.css", "/static/play.js")):
             return app.response_class("Open the FamilyHub app.\n", status=410, mimetype="text/plain")
+        key = access_keys.sent_key()
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             limit = body_limit(request.method, request.path)
             if limit is not None:
@@ -71,9 +89,11 @@ def register(app, ctx):
                 if (request.content_length or 0) > request.max_content_length:
                     abort(413)
             sent, ref = request.headers.get("Origin"), request.headers.get("Referer", "")
-            if not (sent == origin if sent is not None else ref == origin or ref.startswith(origin + "/")):
+            if key is None and not (sent == origin if sent is not None else ref == origin or ref.startswith(origin + "/")):
                 app.logger.warning("Rejected request: invalid origin")
                 abort(403)
+        if key is not None:
+            return access_keys.admit(keys, key, key_may_act_for)
         if request.endpoint in ("admin_page", "admin_asset", "login", "static", "family_connect", "create_family_profile", "select_family_profile", "set_first_family_password", "app_update_manifest", "app_update_package", "profile_image", "share_landing", "share_download", "game_link", "movie_media", "announce_restart"):
             return
         # Audio players cannot send the sign-in cookie, so a stream link carries a signed ticket.
@@ -111,7 +131,8 @@ def register(app, ctx):
 
     @app.before_request
     def request_presence():
-        if not getattr(g, "user", None) or request.method in ("HEAD", "OPTIONS"):
+        # A program with an access key is nobody who is online.
+        if not getattr(g, "user", None) or hasattr(g, "key_device") or request.method in ("HEAD", "OPTIONS"):
             return
         sid = listener_identity()[1]
         background = background_activity()
@@ -179,4 +200,4 @@ def register(app, ctx):
                 resp.headers["Vary"] = "Accept-Encoding"
         return resp
 
-    return SimpleNamespace(allow=allow, current=current, listener_identity=listener_identity, stream_url=stream_url)
+    return SimpleNamespace(access_keys=keys, allow=allow, current=current, give_back=give_back, listener_identity=listener_identity, stream_url=stream_url)

@@ -148,9 +148,17 @@ export function buildPlayerUi(ctx) {
         root.classList.toggle("movie-paused", paused);
         show();
     };
+    let buffering = !spinner.hidden, held = false;
     const busy = (on, label = t("Buffering")) => {
-        spinner.hidden = !on;
-        if (on && spinnerLabel.textContent !== label) spinnerLabel.textContent = label;
+        buffering = on;
+        spinner.hidden = !on && !held;
+        if (on && !held && spinnerLabel.textContent !== label) spinnerLabel.textContent = label;
+    };
+    /** Watching together: the spinner stays while somebody is still loading, whatever this device has ready. Null ends it. */
+    const hold = text => {
+        held = text != null;
+        spinner.hidden = !buffering && !held;
+        if (held) spinnerLabel.textContent = text;
     };
     const sheetsUi = createPlayerSheets({ctx, root, button, bottom, mid, playPause, tracksButton, styleButton, episodesButton, sound,
         sync, show, updatePlaybackOverlays, refreshCueTiming: () => captions.refreshCueTiming(), redrawCues: () => captions.redrawCues()});
@@ -220,6 +228,9 @@ export function buildPlayerUi(ctx) {
         },
         openSheetName: getOpenSheet,
         reopenSheet: sheetsUi.reopenSheet,
+        // What movie-watch-ui.js builds on.
+        together: {top, spinnerRoot, button, sheets: sheetsUi, closers: input.closers, layerKeys: input.layerKeys, hold, show,
+            credits: overlays.credits, next: () => overlays.next, playNext: overlays.playNext},
         dispose() { root.remove(); }
     };
 }

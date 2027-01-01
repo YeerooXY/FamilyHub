@@ -37,7 +37,8 @@ public sealed partial class FamilyHubApi : IDisposable
         const System.Net.DecompressionMethods compression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Brotli;
         if (OperatingSystem.IsIOS() || OperatingSystem.IsMacCatalyst())
             return new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = compression };
-        return new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = compression };
+        var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, AutomaticDecompression = compression };
+        return OperatingSystem.IsAndroid() ? new QuietCloseHandler(handler) : handler;
     }
 
     // Supplied handlers must not follow redirects: each destination is checked before sending credentials.
@@ -156,7 +157,20 @@ public sealed partial class FamilyHubApi : IDisposable
         return (await RequestJsonAsync<PreferencesResponse>(HttpMethod.Patch, "/api/profile/preferences", new { listening_history_paused = preferences.ListeningHistoryPaused, volume_level = preferences.VolumeLevel, volume = preferences.Volume, shuffle = preferences.Shuffle, auto_dj = preferences.AutoDj, crossfade_seconds = preferences.CrossfadeSeconds, repeat_mode = preferences.RepeatMode }, cancellationToken, background)).Preferences;
     }
 
-    public async Task<T> RequestJsonAsync<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default, bool background = false)
+    public Task<T> RequestJsonAsync<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellationToken = default, bool background = false) =>
+        EndCancelledAsync(RequestAnswerAsync<T>(method, path, body, cancellationToken, background), cancellationToken);
+
+    // Android ends a cancelled request with a network error of its own. On every device it ends as cancelled.
+    private static async Task<T> EndCancelledAsync<T>(Task<T> request, CancellationToken cancellationToken)
+    {
+        try { return await request; }
+        catch (Exception error) when (cancellationToken.IsCancellationRequested && error is not OperationCanceledException)
+        {
+            throw new OperationCanceledException(error.Message, error, cancellationToken);
+        }
+    }
+
+    private async Task<T> RequestAnswerAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken, bool background)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var cache = ScreenCache;
@@ -192,7 +206,8 @@ public sealed partial class FamilyHubApi : IDisposable
     }
 
     private async Task<HttpResponseMessage> SendCoreAsync(HttpMethod method, string path, HttpContent? content,
-        CancellationToken cancellationToken, long rangeStart, string? etag, string? ifNoneMatch, bool background, RequestMeasurement? measurement)
+        CancellationToken cancellationToken, long rangeStart, string? etag, string? ifNoneMatch, bool background, RequestMeasurement? measurement,
+        bool reportFailure = true)
     {
         var uri = ResolveUri(path);
         for (var redirects = 0; redirects < 6; redirects++)
@@ -214,10 +229,10 @@ public sealed partial class FamilyHubApi : IDisposable
                 request.Headers.IfRange = new System.Net.Http.Headers.RangeConditionHeaderValue(new System.Net.Http.Headers.EntityTagHeaderValue('"' + etag + '"'));
             }
             HttpResponseMessage response;
-            try { response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken); }
+            try { response = await EndCancelledAsync(http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken), cancellationToken); }
             catch (HttpRequestException error)
             {
-                ServerRequestFailed?.Invoke(this, error);
+                if (reportFailure) ServerRequestFailed?.Invoke(this, error);
                 throw;
             }
             finally { if (measurement is not null) measurement.BytesSent += ContentLength(content) ?? 0; }
@@ -227,7 +242,7 @@ public sealed partial class FamilyHubApi : IDisposable
                 measurement.ResponseLength = ContentLength(response.Content);
             }
             // Flask identifies its own responses, including errors from a single upstream service.
-            if (response.StatusCode is (HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
+            if (reportFailure && response.StatusCode is (HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
                 && !response.Headers.Contains("X-Content-Type-Options"))
                 ServerRequestFailed?.Invoke(this, new HttpRequestException("The server did not respond.", null, response.StatusCode));
             if (response.RequestMessage?.RequestUri is { } actual) ResolveUri(actual.AbsoluteUri);

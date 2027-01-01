@@ -4,8 +4,9 @@ body:has(.workspace[data-bar="home"]) :is(#open-hub, .view-history),
 body:has(.workspace:is([data-bar="title"], [data-bar="search"])) :is(#open-hub, #header-forward),
 body:has(.workspace:is([data-bar="title"], [data-bar="low"], [data-bar="search"], [data-bar="music"])):not(:has(.entry-screen)) :is(.sidebar-account > .app-update, #profile-toggle) { display:none; }
 
-/* A film, a series and a person have their own arrow at the same place: one arrow at a time. */
-body:has(.workspace[data-bar="search"] :is(.movie-film-detail, .movie-show-detail, .movie-person-page):not([hidden])) #header-back { visibility:hidden; }
+/* A film, a series, a person and the pages inside Wordle have their own arrow at the same place: one arrow at a time. */
+body:has(.workspace[data-bar="search"] :is(.movie-film-detail, .movie-show-detail, .movie-person-page):not([hidden])) #header-back,
+body:has(.workspace[data-app-view="Wordle"] .dw-past) #header-back { visibility:hidden; }
 
 @media (min-width:721px) {
   /* A low strip: the arrow, and on Windows the window's own buttons. It is the height of a standard title bar. */

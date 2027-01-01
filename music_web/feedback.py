@@ -27,9 +27,12 @@ KEYS = {"Enter", "Escape", "Space", "Tab", "Backspace", "Delete", "Home", "End",
 # Endpoints a client polls while a view is open. The activity log keeps the first request and then one
 # summary per window, so the interesting rows stay readable.
 POLLING = {"playback_activity", "listening_pokes", "sudoku_together_invites", "sudoku_together_board", "playback_devices", "get_job", "job_media", "prepare_playlist",
-           "artwork", "playback_audio", "playback_diagnostic_events", "listening_summary"}
+           "artwork", "playback_audio", "playback_diagnostic_events", "listening_summary", "wait_for_press",
+           "watch_together.pending_invites", "watch_together.state"}
 POLL_WINDOW = 30
 SONG_WINDOW = 60
+# A program with an access key asks around the clock.
+PROGRAM_WINDOW = 3600
 ACTIVITY_DAYS = 14
 TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9_./#-]{0,119}\Z")
 URL_TEXT = re.compile(r"(?i)\b(?:https?|wss?)://\S+")
@@ -86,10 +89,11 @@ def register(app, workspace, body, api_error, profiles, is_admin):
                 row["error"] = log_text(error, 200)
         if endpoint in POLLING and response.status_code < 400:
             # A new song always gets its own row; the same song is summarized once a minute.
-            key = (owner, endpoint, row.get("song"))
+            program = getattr(g, "key_device", None)
+            key = (owner, endpoint, row.get("song"), program)
             now = time.monotonic()
             last = polled.get(key)
-            if last and now - last[0] < (SONG_WINDOW if "song" in row else POLL_WINDOW):
+            if last and now - last[0] < (PROGRAM_WINDOW if program else SONG_WINDOW if "song" in row else POLL_WINDOW):
                 polled[key] = (last[0], last[1] + 1)
                 return
             if last and last[1]:

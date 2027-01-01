@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect FamilyHub",
+        "description": "In FamilyHub, open Settings, Accounts, Access keys and press New key. The window shows the key and the address.",
+        "data": {
+          "url": "Address of the server",
+          "api_key": "Access key"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New access key",
+        "description": "The key of {person} was removed. Make a new one in FamilyHub, under Settings, Accounts, Access keys.",
+        "data": {
+          "api_key": "Access key"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "This connection belongs to {person}.",
+        "data": {
+          "url": "Address of the server",
+          "api_key": "Access key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "FamilyHub does not answer. Check the address, and that Home Assistant is in the same Tailscale network as the server.",
+      "invalid_address": "Copy the address from the window that shows the key.",
+      "invalid_key": "This key does not work. Make a new one in FamilyHub.",
+      "other_person": "This key belongs to {other}.",
+      "refused": "FamilyHub refused: {reason}",
+      "wrong_address": "FamilyHub answers here, but it expects another address. Copy it from the window that shows the key."
+    },
+    "abort": {
+      "already_configured": "This person is already connected. To change the key, open the connection and choose Reconfigure.",
+      "reauth_successful": "The new key works.",
+      "reconfigure_successful": "The connection was changed."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "FamilyHub does not answer."
+    },
+    "no_queue": {
+      "message": "FamilyHub cannot add music to the end of the list from here. Play it instead."
+    },
+    "own_music": {
+      "message": "FamilyHub plays its own music only. Give the name of a song, an artist, an album, a playlist or a genre."
+    }
+  }
+}

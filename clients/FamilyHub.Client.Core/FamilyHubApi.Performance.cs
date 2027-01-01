@@ -88,38 +88,27 @@ public sealed partial class FamilyHubApi
             if (content.Headers.ContentType is { } type) counted.Headers.ContentType = type;
             return await counted.ReadFromJsonAsync<T>(JsonOptions, token);
         }
-        catch
+        catch (Exception error)
         {
             if (measurement is not null) measurement.Failed = true;
+            // A connection lost in the middle of an answer is the same to every screen as one lost before it.
+            if (error is IOException) throw new HttpRequestException(HttpRequestError.ResponseEnded, error.Message, error);
             throw;
         }
     }
 
-    private sealed class MeasuredStream(Stream stream, RequestMeasurement measurement) : Stream
+    private sealed class MeasuredStream(Stream source, RequestMeasurement measurement) : PassThroughStream(source)
     {
-        public override bool CanRead => stream.CanRead;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
         public override int Read(byte[] buffer, int offset, int count)
         {
-            var read = stream.Read(buffer, offset, count);
+            var read = base.Read(buffer, offset, count);
             measurement.BytesRead += read;
             return read;
         }
 
-        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token) =>
-            ReadAsync(buffer.AsMemory(offset, count), token).AsTask();
-
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default)
         {
-            var read = await stream.ReadAsync(buffer, token);
+            var read = await Source.ReadAsync(buffer, token);
             measurement.BytesRead += read;
             return read;
         }

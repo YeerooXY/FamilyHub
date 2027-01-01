@@ -296,6 +296,11 @@ internal static class SessionChecks
             var radioQueue = activityReports[^1].GetProperty("queue");
             Check(radioQueue.GetProperty("track_ids").GetArrayLength() == 2 && radioQueue.GetProperty("index").GetInt32() == 1,
                 "A radio with songs still to be found reported no queue, so another device could not take it over");
+            await session.ReportPlaybackActivityAsync(false, queue: [recording, suggestion], queueIndex: 1,
+                shuffle: true, repeatMode: "one", autoplay: true, radio: true);
+            var suggested = activityReports[^1].GetProperty("queue");
+            Check(suggested.GetProperty("track_ids").GetArrayLength() == 0 && suggested.GetProperty("shuffle").GetBoolean() && suggested.GetProperty("repeat_mode").GetString() == "one",
+                "Shuffle and repeat showed as off on the other devices while a suggestion loaded");
             await session.ReportPlaybackActivityAsync(false, queue: [recording, recording], queueIndex: 0,
                 shuffle: true, repeatMode: "one", autoplay: false, radio: true);
             rejectCompact = true;
@@ -390,6 +395,8 @@ internal static class SessionChecks
             var device = new PlaybackDevice { Status = "playing", Position = 10, Age = 13, Duration = 24 };
             Check(device.PositionAt(1) == 24 && device.PositionAt(3) == 10 && (device with { Status = "paused" }).PositionAt(1) == 10,
                 "Remote position advanced while paused or stale, or went past duration");
+            Check((device with { Status = "buffering" }) is { IsPlaying: true, Loading: true } loads && loads.PositionAt(1) == 10 && device with { Status = "paused" } is { IsPlaying: false },
+                "A song that still loads on another device shows as paused, or its position moves");
             await session.SavePlaybackAsync(new() { TrackIds = [recording.Id], Index = 0, Position = 17 });
             await session.SavePlaybackAsync(new() { TrackIds = [recording.Id], Index = 0, Position = 18 });
             Check(checkpointCount == 1 && remotePlayback?.Position == 18, "Repeated saves did not use position checkpoints");

@@ -132,7 +132,8 @@
     box-shadow: 0 0 5px color-mix(in srgb, var(--fh-bg) 53%, transparent);
     transition: width 350ms ease-in-out, height 350ms ease-in-out, opacity 350ms ease-in-out, background-color 350ms ease-in-out;
 }
-.movie-library .movie-hero-pager button[aria-current="true"] { width: 32px; }
+/* The bar keeps the same 10 px on both sides as the dots: equal gaps, and the row stays centred at its first and last one. */
+.movie-library .movie-hero-pager button[aria-current="true"] { width: 48px; }
 .movie-hero-pager [aria-current="true"] .movie-hero-dot { width: 28px; height: 6px; opacity: 1; background: color-mix(in srgb, var(--fh-ink) 40%, transparent); }
 .movie-hero-dot-fill {
     display: block;
@@ -232,10 +233,12 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
 /* Touch: always shown, but a small circle in the corner; the 44 px hit area stays. */
 @media (pointer: coarse) {
     .movie-library button.movie-continue-menu-button {
+        /* The circle and its dots move toward the corner by the same length. */
+        --corner: calc(.12 * var(--movie-target));
         inset-block-start: 0; inset-inline-end: 0;
-        background: radial-gradient(circle at 62% 38%, color-mix(in srgb, var(--fh-surface) 80%, transparent) 0 .9rem, transparent calc(.9rem + 1px));
+        background: radial-gradient(circle at calc(50% + var(--corner)) calc(50% - var(--corner)), color-mix(in srgb, var(--fh-surface) 80%, transparent) 0 .9rem, transparent calc(.9rem + 1px));
     }
-    .movie-library button.movie-continue-menu-button svg { width: var(--fh-icon-sm); height: var(--fh-icon-sm); translate: 11% -11%; }
+    .movie-library button.movie-continue-menu-button svg { width: var(--fh-icon-sm); height: var(--fh-icon-sm); translate: var(--corner) calc(-1 * var(--corner)); }
 }
 /* Continue watching: the whole tile grows, so the card and its options button move together
    and hovering the button keeps the card raised. */

@@ -1,0 +1,88 @@
+@using FamilyHub.Client.Core
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@* "June invites you to watch a film", on whatever screen is open (30 Dec 2026). It also leads back to a film that goes on without this device. *@
+
+@if (Session.Connected && invite is not null && invited == Session.User)
+{
+    <aside id="watch-invite" class="popup-panel listening-poke is-open" aria-labelledby="watch-invite-heading">
+        <div class="dialog-heading"><h2 id="watch-invite-heading">@(Returning ? L["{0} is still watching {1}", Sender, invite.Title] : L["{0} invites you to watch {1}", Sender, invite.Title])</h2><button id="watch-invite-close" class="quiet" aria-label="@L["Close the invitation"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
+        <div class="actions"><button id="watch-invite-join" class="primary" @onclick="Join">@(Returning ? L["Join again"] : L["Watch together"])</button></div>
+    </aside>
+}
+
+@code {
+    private sealed record Invitation(
+        [property: System.Text.Json.Serialization.JsonPropertyName("id")] string Id,
+        [property: System.Text.Json.Serialization.JsonPropertyName("room_id")] string Room,
+        [property: System.Text.Json.Serialization.JsonPropertyName("kind")] string Kind,
+        [property: System.Text.Json.Serialization.JsonPropertyName("sender")] string From,
+        [property: System.Text.Json.Serialization.JsonPropertyName("name")] string Name,
+        [property: System.Text.Json.Serialization.JsonPropertyName("title")] string Title);
+    private sealed record Invitations([property: System.Text.Json.Serialization.JsonPropertyName("requests")] List<Invitation>? Requests);
+
+    [Parameter, EditorRequired] public Func<string, Task> Open { get; set; } = default!;
+
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly HashSet<string> closed = [];
+    private Invitation? invite;
+    private string invited = "";
+    private bool Returning => invite?.Kind == "return";
+    private string Sender => Session.Profiles.FirstOrDefault(profile => profile.Id == invite?.From)?.Name ?? invite?.Name ?? "";
+
+    protected override void OnInitialized() => _ = Poll(lifetime.Token);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session.UiActive && invite is not null) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.bindPopupSheet", "watch-invite", "watch-invite-close");
+    }
+
+    private async Task Poll(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                if (Session is { UiActive: true, Connected: true, Api: { } api, User: { Length: > 0 } user })
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeout.CancelAfter(TimeSpan.FromSeconds(8));
+                    var answer = await api.RequestJsonAsync<Invitations>(HttpMethod.Get, "/api/watch/invites", cancellationToken: timeout.Token, background: true);
+                    var next = (answer.Requests ?? []).FirstOrDefault(entry => !closed.Contains(entry.Id));
+                    if (next != invite || invited != user)
+                    {
+                        if (next is null) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#watch-invite", "content");
+                        (invite, invited) = (next, user);
+                        StateHasChanged();
+                    }
+                }
+            }
+            catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException or InvalidDataException or System.Text.Json.JsonException) { }
+            try { await Task.Delay(5000, token); } catch (OperationCanceledException) { return; }
+        }
+    }
+
+    private async Task Join()
+    {
+        if (invite is not { } taken) return;
+        invite = null;
+        // The button leaves with the popup, and the film takes a moment to open.
+        await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusVisible", "view-title", "content");
+        await Open(taken.Room);
+    }
+
+    private async Task Close()
+    {
+        if (invite is not { } seen) return;
+        closed.Add(seen.Id);
+        invite = null;
+        await JS.InvokeVoidAsync("familyhub.focusVisible", "view-title", "content");
+        // The person's other devices stop asking too.
+        if (seen.Kind == "return" || Session.Api is not { } api) return;
+        try { await api.RequestJsonAsync<System.Text.Json.JsonElement>(HttpMethod.Delete, "/api/watch/invites/" + Uri.EscapeDataString(seen.Id), cancellationToken: lifetime.Token); }
+        catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException) { }
+    }
+
+    public void Dispose() { lifetime.Cancel(); lifetime.Dispose(); }
+}

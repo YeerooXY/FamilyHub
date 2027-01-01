@@ -31,8 +31,8 @@ public sealed partial class MusicSession
 #endif
     }
 
-    /// <summary>Reports a failure in <paramref name="area"/> (fitness, treadmill, wordle, files, sudoku, games, movies,
-    /// music, app). Safe to call from any thread and in any catch block: it never throws.</summary>
+    /// <summary>Reports a failure in <paramref name="area"/>, one of AREAS in music_web/listening/app_reports.py: the server
+    /// refuses any other, and the report is lost. Safe to call from any thread and in any catch block: it never throws.</summary>
     public void Report(string area, string @event, Exception? error = null)
     {
         // A network failure while the app already knows it is offline says nothing new; the network log covers it.

@@ -1,0 +1,23 @@
+@using System.Globalization
+@* A volume as a slider. Its value is bound: a redraw for an earlier step leaves a slider alone that has moved on since, so a fast
+   drag or a row of key presses never jumps back. *@
+<input id="@Id" type="range" min="0" max="1" step="0.01" aria-label="@L["Volume"].Value" @bind:get="Text" @bind:set="SetAsync" @bind:event="oninput" @onchange="Settled" />
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public double Value { get; set; }
+    [Parameter] public EventCallback<double> Changed { get; set; }
+    /// <summary>The slider was let go.</summary>
+    [Parameter] public EventCallback Settled { get; set; }
+
+    private double shown;
+    private string Text => shown.ToString("0.##", CultureInfo.InvariantCulture);
+    protected override void OnParametersSet() => shown = Value;
+
+    private async Task SetAsync(string text)
+    {
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) return;
+        shown = value;
+        await Changed.InvokeAsync(value);
+    }
+}

@@ -30,6 +30,13 @@ static class FitnessLocal
     public static FitnessOutbox BeepTests(MusicSession session) => Open("fitness-outbox-" + Regex.Replace(session.User, "[^A-Za-z0-9_-]", "_") + ".json");
     public static FitnessOutbox[] Outboxes(MusicSession session) => [Lifts(session), Runs(session), Changes(session), BeepTests(session)];
 
+    /// <summary>Whether this person's workouts take the heart rate from the phone's health store; null before they added it. Everyone
+    /// decides for themselves, because the heart rates in a phone are its owner's.</summary>
+    public static bool? TakesWatchHeart(MusicSession session) => Preferences.Default.Get("fitness-health-" + Owner(session), "") switch { "on" => true, "off" => false, _ => null };
+    public static void KeepWatchHeart(MusicSession session, bool? on) => Preferences.Default.Set("fitness-health-" + Owner(session), on switch { true => "on", false => "off", _ => "" });
+    /// <summary>Whether a workout done now gets its heart rate from there afterwards.</summary>
+    public static bool WatchHeartComes(IServiceProvider services, MusicSession session) => services.GetService(typeof(IHealthStore)) is IHealthStore { Allowed: true } && TakesWatchHeart(session) == true;
+
     /// <summary>The workout chosen for today and the ones not saved yet.</summary>
     public static WorkoutMemory Memory(MusicSession session) => WorkoutMemory.Load(Path.Combine(Folder(), $"workout-memory-{Owner(session)}.json"), DateOnly.FromDateTime(DateTime.Now));
 

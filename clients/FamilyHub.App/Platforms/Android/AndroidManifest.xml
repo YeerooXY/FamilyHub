@@ -21,6 +21,8 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <!-- The heart rate a watch measured during a workout, from Health Connect (Android 14 and newer). HealthUseActivity says what it is for. -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <!-- Record photos: the camera opens from the app (MediaPicker), which also needs to find the camera app. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />

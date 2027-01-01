@@ -136,6 +136,7 @@ public partial class DailyWordle
             module = await JS.InvokeAsync<IJSObjectReference>("import", "./daily-wordle.js");
             if (disposed) { await module.DisposeAsync(); return; }
             await module.InvokeVoidAsync("bind", surface, keyboardReference);
+            if (earlyTap is { } tap) { earlyTap = null; await tap(); }
         }
         // A redraw while the script still loads has nothing to call yet; the first render goes on with what is due.
         if (module is null) return;

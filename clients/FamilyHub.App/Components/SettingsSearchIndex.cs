@@ -60,6 +60,7 @@ internal static class SettingsSearchIndex
         new("data", "Movies & TV streamed on mobile data", "#movie-data-used", "usage,cellular,this month"),
         new("accounts", "Link or disconnect Trakt", "#trakt-link,#trakt-disconnect,#trakt-retry", "account,connect,unlink"),
         new("accounts", "Send what I watch", "#trakt-send,#trakt-link,#trakt-retry", "Trakt,scrobble,watch history"),
+        new("accounts", "Access keys", "#access-key-new,#access-keys-retry", "Home Assistant,Siri,shortcut,API,token,voice"),
         new("wordle", "Results appear when everyone has finished.", "#wordle-settings-title", "Wordle,spoilers,privacy,boards"),
         new("storage", "Downloads", "#downloads-quality", "offline,audio quality,bitrate"),
         new("storage", "Music cache", "#cache-limit", "storage,space,cache size"),

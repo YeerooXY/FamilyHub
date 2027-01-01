@@ -98,6 +98,13 @@ export function keepBackspace(dialog) {
 
 export const dialogOpen = () => document.querySelector('dialog[open]') !== null;
 
+// The phone's Back and the header's arrow leave a page inside Wordle first. Returns true when there was one.
+window.wordleBack = () => {
+    const control = document.querySelector('.daily-wordle [data-dw-back]');
+    control?.click();
+    return Boolean(control);
+};
+
 export function closePuzzleDialog(dialog, surface) {
     if (!dialog?.open) return restoreBoard(surface);
     dialog.addEventListener('close', () => restoreBoard(surface), {once: true});

@@ -84,6 +84,11 @@ internal static class HeartRateChecks
         CardioRun Ran(int after) => new(began.AddMinutes(after), "Hills", 600, 90, 78, false, new(150, 172), [new(0, 130), new(600, 172)]);
         var joined = HeartTrace.Joined([Measured(9, 120), saved], [FitnessRecords.Cardio(Ran(20)).ToEntry().ToCardioRun(), Ran(300)])!;
         Check(joined.Seconds == 1800 && joined.Peak == new HeartPoint(1800, 172) && joined.Points.Count == 8 && joined.Stats.Average == 128, $"a day's line, got {joined.Seconds}, {joined.Peak}, {joined.Stats}");
+        // The summary of a second workout waits for its own heart rate instead of showing the first one's.
+        LiftLog Later(HeartStats? heart) => Measured(200, 140) with { Heart = heart, HeartLine = heart is null ? null : Measured(200, 140).HeartLine };
+        Check(HeartTrace.Joined([saved, Later(null)], [Ran(20)], latest: true) is null && HeartTrace.Joined([saved, Later(null)], [Ran(20)]) is not null, "a second workout without a heart rate");
+        Check(HeartTrace.Joined([saved, Later(new(140, 149))], [], latest: true) is { Stats.Average: 140, Points.Count: 3 }, "a second workout with its own");
+        Check(HeartTrace.Joined([Measured(9, 120), saved], [Ran(20)], latest: true)!.Points.SequenceEqual(joined.Points), "one workout and the run right after it");
         Check(HeartTrace.Joined([], [Ran(0)]) is null && HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }], []) is null, "one average is no line");
         var averages = HeartTrace.Joined([Measured(0, 110) with { HeartLine = null }, Measured(9, 120) with { HeartLine = null }, Measured(18, 130)], [])!;
         Check(averages.Points.Take(3).SequenceEqual([new(0, 110), new(540, 120, true), new(1080, 130, true)]) && averages.Peak is { Bpm: 139 }, "exercises with only an average join by it, with dotted lines");

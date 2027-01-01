@@ -55,7 +55,7 @@
                                 {
                                     <p class="dw-explanation-part" lang="en">@meaning.PartOfSpeech</p>
                                 }
-                                <p lang="en">@meaning.DefinitionEn</p>
+                                <p lang="@(meaning.Language ?? "en")">@meaning.DefinitionEn</p>
                                 @if (!string.IsNullOrWhiteSpace(meaning.DefinitionHu))
                                 {
                                     <p class="dw-explanation-muted" lang="hu">@meaning.DefinitionHu</p>
@@ -82,10 +82,16 @@
     private sealed record Meaning(
         [property: JsonPropertyName("part_of_speech")] string PartOfSpeech,
         [property: JsonPropertyName("definition_en")] string DefinitionEn,
-        [property: JsonPropertyName("definition_hu")] string? DefinitionHu);
+        [property: JsonPropertyName("definition_hu")] string? DefinitionHu,
+        string? Language = null); // of the first text: a special day can have a text in Hungarian alone
     private sealed record Picture(string Url, string Credit);
     private sealed record Explanation(string Date, string Word, string? Phonetic, Meaning[] Meanings,
-        Picture? Picture, bool Pending, string[]? Hungarian = null);
+        Picture? Picture, bool Pending, string[]? Hungarian = null, bool Special = false)
+    {
+        // A special day with its word alone has nothing to add to it.
+        [JsonIgnore] public bool Blank => Special && !Pending && Meanings.Length == 0 && Picture is null
+            && string.IsNullOrWhiteSpace(Phonetic) && Hungarian is not { Length: > 0 };
+    }
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
     private readonly CancellationTokenSource lifetime = new();
@@ -93,7 +99,8 @@
     private string? picture;
     private bool exhausted;
     private string HeadingId => $"dw-explanation-{Date}";
-    private string? StatusText => exhausted || explanation is { Pending: false, Meanings.Length: 0 }
+    // A special day may have no text at all: a name, or only a picture.
+    private string? StatusText => exhausted || explanation is { Pending: false, Meanings.Length: 0, Special: false }
         ? "The meaning is not available yet."
         : explanation is { Pending: true } ? "Looking up the word..." : null;
 
@@ -124,7 +131,7 @@
 
                 if (explanation is null || !result.Pending)
                 {
-                    explanation = result;
+                    explanation = result.Blank ? null : result;
                     StateHasChanged();
                 }
                 if (!result.Pending) break;

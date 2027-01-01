@@ -232,7 +232,6 @@ public sealed partial class MusicPlayer
     private async Task NextSkippingUnavailableAsync(Func<Task>? advance = null)
     {
         advance ??= NextWhenServerAnswersAsync;
-        var wanted = PlaybackRequested;
         for (var skipped = 0; ; skipped++)
         {
             unavailableNext = null;
@@ -245,7 +244,8 @@ public sealed partial class MusicPlayer
                 if (ReferenceEquals(preparedTrack, gone) || ReferenceEquals(failedNext, gone)) { failedNext = null; CancelUpcoming(); }
                 Changed?.Invoke();
                 if (index + 1 >= queue.Count && (RepeatMode != "all" || queue.Count <= 1)) throw;
-                PlaybackRequested = wanted;
+                // Play, Pause or Stop, pressed while the missing song was looked for, counts for the next one.
+                PlaybackRequested = unavailableWanted;
             }
         }
     }

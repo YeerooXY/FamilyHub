@@ -1,0 +1,319 @@
+@* Special days (31 Dec 2026): an administrator gives a day its own word, with a text and a picture for the page after the puzzle.
+   The month and the coming days stand on the left and the chosen day on the right, as in Past words. The day's fields stand in
+   the order in which the family sees them. What is typed stays on this device until it is saved. *@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@using System.Globalization
+@using static FamilyHub.App.Components.WordleModels
+
+<section @ref="page" class="dw-past dw-plan" data-view="@(chosen is null ? "list" : "detail")" aria-labelledby="dw-plan-title">
+    <header class="dw-past-head">
+        <button id="dw-plan-back" class="dw-icon" type="button" data-dw-back aria-label="@BackLabel" title="@BackLabel" @onclick="Back"><MusicIcon Name="back" /></button>
+        <h2 id="dw-plan-title" tabindex="-1">@L["Special days"]</h2>
+    </header>
+    <div class="dw-past-grid">
+        <div class="dw-past-days">
+            @if (days.First is not { } first)
+            {
+                <div role="status">
+                    @if (problem is null) { <Notice Level="wait" Message="@L["Loading the special days"].Value" /> }
+                    else { <Notice Level="error" Message="@L[problem].Value" ActionLabel="@L["Retry"].Value" Action="Load" /> }
+                </div>
+            }
+            else
+            {
+                <div class="dw-plan-turn">
+                    <button id="dw-plan-before" class="dw-icon" type="button" aria-label="@L["The month before"].Value" data-end="@(month <= first ? "" : null)" @onclick="() => Turn(-1)"><MusicIcon Name="back" /></button>
+                    <h3 id="dw-plan-month" aria-live="polite">@month.ToString("Y", Language.Culture)</h3>
+                    <button id="dw-plan-after" class="dw-icon" type="button" aria-label="@L["The month after"].Value" @onclick="() => Turn(1)"><MusicIcon Name="forward" /></button>
+                </div>
+                <div class="dw-plan-month" role="group" aria-labelledby="dw-plan-month">
+                    @for (var column = 0; column < 7; column++) { <span class="dw-plan-weekday" aria-hidden="true">@Monday.AddDays(column).ToString("ddd", Language.Culture)</span> }
+                    @for (var each = month; each.Month == month.Month; each = each.AddDays(1))
+                    {
+                        var day = each;
+                        var place = day.Day == 1 ? $"grid-column-start:{Column(day)}" : null;
+                        if (day < first) { <span class="dw-plan-gone" style="@place" data-today="@(day == Today ? "" : null)" aria-hidden="true">@day.Day</span> }
+                        else
+                        {
+                            <button @key="day" id="@CellId(day)" type="button" style="@place" tabindex="@(day == Reached ? 0 : -1)" data-state="@State(day)" data-today="@(day == Today ? "" : null)"
+                                    aria-pressed="@(day == chosen ? "true" : "false")" aria-label="@CellLabel(day)" @onclick="() => Choose(day, CellId(day))">@day.Day</button>
+                        }
+                    }
+                </div>
+                <p class="dw-note dw-plan-passed" role="status">@(passed ? L["The word of an earlier day stays."].Value : null)</p>
+                <ol>
+                    @foreach (var each in days.Coming.ToArray())
+                    {
+                        var day = each;
+                        var word = days[day].Word.ToUpperInvariant();
+                        <li @key="day">
+                            <button id="@RowId(day)" class="dw-past-day" type="button" aria-current="@(day == chosen ? "true" : null)" aria-label="@RowLabel(day, word)" @onclick="() => Choose(day, RowId(day))">
+                                <span class="dw-past-date">@ShortDay(day)@if (days.Draft(day) is not null) { <small>@L["Not saved yet"]</small> }</span>
+                                <span class="dw-past-word" data-state="@State(day)" aria-hidden="true">@for (var i = 0; i < 5; i++) { <i>@Letter(word, i)</i> }</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+        <div class="dw-past-detail">
+            @if (chosen is { } open)
+            {
+                var now = days[open];
+                <form @key="open" class="dw-plan-form" @onsubmit="() => Save(open)" @onsubmit:preventDefault @onfocusout="days.Keep" aria-labelledby="dw-plan-day">
+                    <h3 id="dw-plan-day" class="dw-past-day-title" tabindex="-1">@LongDay(open)</h3>
+                    <div class="dw-plan-word" data-invalid="@(Short(now) ? "" : null)">
+                        @for (var i = 0; i < 5; i++) { <span class="dw-tile @(Letter(now.Word, i).Length == 0 ? "" : days.Draft(open) is null ? "correct" : "present")" aria-hidden="true">@Letter(now.Word.ToUpperInvariant(), i)</span> }
+                        <span class="dw-plan-type"><input id="dw-plan-word" type="text" data-dw-word aria-label="@L["The day's word"].Value" @bind:get="now.Word" @bind:set="@(text => Change(open, old => old with { Word = text ?? "" }))" @bind:event="oninput"
+                               maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-invalid="@(Short(now) ? "true" : null)" aria-describedby="dw-plan-word-note" /></span>
+                    </div>
+                    <p id="dw-plan-word-note" class="dw-note" data-problem="@(Short(now) ? "" : null)" role="status">@WordNote(now)</p>
+                    <h3 class="dw-past-section">@L["About the word"]</h3>
+                    <p class="dw-note">@L["Shown after the puzzle. Without a text, the dictionary explains the word if it knows it."]</p>
+                    <div class="dw-plan-card">
+                        <div class="dw-plan-side">
+                            <label class="dw-plan-picture" data-empty="@(now.Picture.Length == 0 ? "" : null)">
+                                @if (pictures.GetValueOrDefault(now.Picture) is { Length: > 0 } picture) { <img src="@picture" alt="@L["Illustration of {0}", now.Word.ToUpperInvariant()].Value" /> }
+                                <span class="dw-plan-picture-text">
+                                    @if (uploading == open) { <span class="fh-spinner" aria-hidden="true"></span> } else { <MusicIcon Name="image" /> }
+                                    <span>@L[uploading == open ? "Saving the picture..." : now.Picture.Length > 0 ? "Change picture" : "Add a picture"]</span>
+                                </span>
+                                <InputFile id="dw-plan-picture" accept="image/jpeg,image/png,image/webp" OnChange="@(args => Pick(open, args))" aria-describedby="dw-plan-picture-problem" />
+                            </label>
+                            <p id="dw-plan-picture-problem" class="dw-note" data-problem role="alert">@PictureNote(open, now)</p>
+                            @if (now.Picture.Length > 0 && uploading != open) { <button id="dw-plan-picture-off" class="dw-plan-quiet" type="button" @onclick="() => DropPicture(open)">@L["Remove picture"]</button> }
+                        </div>
+                        <div class="dw-plan-texts">
+                            <label for="dw-plan-phonetic">@L["Pronunciation"]</label>
+                            <input id="dw-plan-phonetic" type="text" @bind:get="now.Phonetic" @bind:set="@(text => Change(open, old => old with { Phonetic = text ?? "" }))" @bind:event="oninput" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                            <label for="dw-plan-english">@L["Text in English"]</label>
+                            <textarea id="dw-plan-english" lang="en" rows="3" @bind:get="now.English" @bind:set="@(text => Change(open, old => old with { English = text ?? "" }))" @bind:event="oninput" maxlength="400"></textarea>
+                            <label for="dw-plan-hungarian">@L["Text in Hungarian"]</label>
+                            <textarea id="dw-plan-hungarian" lang="hu" rows="3" @bind:get="now.Hungarian" @bind:set="@(text => Change(open, old => old with { Hungarian = text ?? "" }))" @bind:event="oninput" maxlength="400"></textarea>
+                        </div>
+                    </div>
+                    <div class="dw-plan-foot"><div class="dw-plan-actions">
+                        @if (result is { Problem: true } failed && failed.Day == open) { <Notice Id="dw-plan-problem" Level="error" Message="@L[failed.Text].Value" /> }
+                        <button id="dw-plan-save" class="dw-plan-main" type="submit" aria-disabled="@(working.Contains(open) || uploading == open ? "true" : null)">
+                            @if (working.Contains(open)) { <span class="fh-spinner" aria-hidden="true"></span> }<span>@L["Save"]</span>
+                        </button>
+                        @if (days.Draft(open) is not null) { <button id="dw-plan-discard" class="dw-plan-quiet" type="button" @onclick="() => Discard(open)">@L["Discard changes"]</button> }
+                        <p id="dw-plan-result" class="dw-plan-result" role="status" tabindex="-1">@(result is { Problem: false } done && done.Day == open ? L[done.Text].Value : null)</p>
+                        @if (removed is { } gone && gone.Day == open && days[open] == SpecialDay.None) { <button id="dw-plan-undo" class="dw-plan-quiet" type="button" @onclick="() => Undo(gone)">@L["Undo"]</button> }
+                    </div>
+                    @if (days.Saved(open) is not null) { <button id="dw-plan-remove" class="dw-plan-quiet dw-plan-remove" type="button" @onclick="() => Remove(open)">@L["Go back to the normal word"]</button> }</div>
+                </form>
+            }
+            else if (days.First is not null) { <p class="dw-note dw-past-pick">@L["Choose a day to give it a word of its own."]</p> }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public EventCallback Closed { get; set; }
+
+    private sealed record Result(DateOnly Day, string Text, bool Problem = false);
+    private sealed record Removed(DateOnly Day, SpecialDay Before, SpecialDay? Draft);
+
+    private static readonly DateOnly Monday = new(2026, 12, 28);
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly HashSet<DateOnly> working = [];
+    private readonly Dictionary<string, string> pictures = []; // by name; an empty text says that it cannot be shown
+    private ElementReference page;
+    private SpecialDays days = default!;
+    private DateOnly month;
+    private DateOnly? chosen, uploading, tried;
+    private Result? result;
+    private Removed? removed;
+    private string? problem, pictureProblem, focusTarget = "dw-plan-title", opener;
+    private bool narrow, passed;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+    private static int Column(DateOnly day) => ((int)day.DayOfWeek + 6) % 7 + 1;
+    private static string CellId(DateOnly day) => "dw-plan-" + SpecialDays.Key(day);
+    private static string RowId(DateOnly day) => "dw-plan-row-" + SpecialDays.Key(day);
+    private static string Letter(string word, int place) => place < word.Length ? word[place].ToString() : "";
+    // One day of the month takes part in Tab; the arrow keys go on from there (daily-wordle.js).
+    private DateOnly Reached => chosen is { } day && day.Year == month.Year && day.Month == month.Month ? day : month > days.First ? month : days.First!.Value;
+    private string BackLabel => L[chosen is not null && narrow ? "Back to special days" : "Back to Wordle"].Value;
+
+    protected override void OnInitialized() => days = new(Session);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            narrow = await JS.InvokeAsync<bool>("familyhub.isPhone");
+            await using (var script = await JS.InvokeAsync<IJSObjectReference>("import", "./wordle-special-days.js")) await script.InvokeVoidAsync("bind", page);
+            await Load();
+            StateHasChanged();
+        }
+        if (focusTarget is { } target)
+        {
+            focusTarget = null;
+            await JS.InvokeVoidAsync("familyhub.focus", target);
+        }
+    }
+
+    private async Task Load()
+    {
+        if (problem is not null) focusTarget = "dw-plan-title"; // Retry leaves the page
+        problem = null;
+        try
+        {
+            await days.Load(lifetime.Token);
+            var next = days.Coming.Cast<DateOnly?>().FirstOrDefault();
+            if (next is { } day && !narrow) await Choose(day, null);
+            else month = FirstOfMonth(next ?? days.First!.Value);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception error) when (IsRequestError(error)) { problem = NoticeText.Error(error, "Could not load the special days. Try again."); }
+    }
+
+    private static DateOnly FirstOfMonth(DateOnly day) => new(day.Year, day.Month, 1);
+
+    private void Turn(int months)
+    {
+        passed = months < 0 && month <= days.First;
+        if (!passed) month = month.AddMonths(months);
+    }
+
+    private async Task Choose(DateOnly day, string? from)
+    {
+        chosen = day; month = FirstOfMonth(day);
+        tried = null; pictureProblem = null; passed = false;
+        if (from is not null) (opener, focusTarget) = (from, "dw-plan-day");
+        await ShowPicture(days[day].Picture);
+    }
+
+    // A message leaves with the next letter.
+    private void Change(DateOnly day, Func<SpecialDay, SpecialDay> change)
+    {
+        days.Change(day, change(days[day]));
+        tried = null;
+        if (result?.Day == day) result = null;
+    }
+
+    // The picture comes back from the server, so this is what the family will see.
+    private async Task ShowPicture(string name)
+    {
+        if (name.Length == 0 || pictures.GetValueOrDefault(name) is { Length: > 0 } || Session.Api is not { } api) return;
+        try { pictures[name] = await api.GetImageAsync("/api/wordle/overrides/picture?name=" + Uri.EscapeDataString(name), lifetime.Token); }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return; }
+        catch (Exception error) when (IsRequestError(error)) { pictures[name] = ""; }
+        StateHasChanged();
+    }
+
+    private async Task Pick(DateOnly day, InputFileChangeEventArgs args)
+    {
+        if (uploading is not null) return;
+        (uploading, pictureProblem, focusTarget) = (day, null, "dw-plan-picture");
+        try
+        {
+            var small = await args.File.RequestImageFileAsync("image/jpeg", 1280, 1280);
+            await using var input = small.OpenReadStream(3 * 1024 * 1024, lifetime.Token);
+            using var jpeg = new MemoryStream();
+            await input.CopyToAsync(jpeg, lifetime.Token);
+            var api = Session.Api ?? throw new HttpRequestException("There is no connection.");
+            var name = await api.SaveWordlePictureAsync(day, jpeg.ToArray(), lifetime.Token);
+            Change(day, now => now with { Picture = name });
+            days.Keep();
+            await ShowPicture(name);
+        }
+        catch (Exception) when (lifetime.IsCancellationRequested) { }
+        catch (Exception error) { pictureProblem = NoticeText.Error(error, "The picture could not be saved. Try again, or choose another one."); }
+        finally { uploading = null; }
+    }
+
+    private void DropPicture(DateOnly day)
+    {
+        Change(day, now => now with { Picture = "" });
+        days.Keep();
+        focusTarget = "dw-plan-picture";
+    }
+
+    private async Task Save(DateOnly day)
+    {
+        if (working.Contains(day) || uploading == day) return;
+        tried = day;
+        var sent = days[day].Clean();
+        if (sent.Word.Length < 5) { focusTarget = "dw-plan-word"; return; }
+        if (narrow) focusTarget = "dw-plan-save"; // "Done" on a phone's keyboard: the keyboard leaves, so the answer can be seen
+        if (!await Work(day, () => days.Save(day, sent, lifetime.Token), "The day could not be saved. Try again.") || days.Draft(day) is not null) return;
+        result = new(day, "Saved");
+        await PassFocus("dw-plan-discard");
+    }
+
+    // The normal word comes back. Undo puts the word, its texts and its picture in place again.
+    private async Task Remove(DateOnly day)
+    {
+        if (days.Saved(day) is not { } before) return;
+        var draft = days.Draft(day);
+        if (!await Work(day, () => days.Remove(day, lifetime.Token), "The day could not be changed. Try again.")) return;
+        (removed, tried, result) = (new(day, before, draft), null, new(day, "This day has its normal word again."));
+        await PassFocus("dw-plan-remove");
+    }
+
+    // Before a pressed button leaves, the line with the result takes its focus. Focus that has moved on stays where it is.
+    private ValueTask PassFocus(string from) => JS.InvokeVoidAsync("familyhub.focusIfWithin", "#" + from, "dw-plan-result");
+
+    private async Task Undo(Removed gone)
+    {
+        if (!await Work(gone.Day, () => days.Save(gone.Day, gone.Before, lifetime.Token), "The day could not be saved. Try again.")) return;
+        if (gone.Draft is { } draft) days.Change(gone.Day, draft);
+        (removed, result) = (null, new(gone.Day, "Saved"));
+        await PassFocus("dw-plan-undo");
+        await ShowPicture(days[gone.Day].Picture);
+    }
+
+    private async Task Discard(DateOnly day)
+    {
+        await PassFocus("dw-plan-discard");
+        days.Change(day, days.Saved(day) ?? SpecialDay.None);
+        days.Keep();
+        (tried, result, pictureProblem) = (null, null, null);
+        await ShowPicture(days[day].Picture);
+    }
+
+    private async Task<bool> Work(DateOnly day, Func<Task> work, string fallback)
+    {
+        if (!working.Add(day)) return false;
+        result = null;
+        try { await work(); return true; }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return false; }
+        catch (Exception error) when (IsRequestError(error)) { result = new(day, NoticeText.Error(error, fallback), true); return false; }
+        finally { working.Remove(day); }
+    }
+
+    private async Task Back()
+    {
+        narrow = await JS.InvokeAsync<bool>("familyhub.isPhone"); // a phone can have been turned since the page opened
+        if (chosen is { } day && narrow) (chosen, focusTarget) = (null, opener == RowId(day) && days.Coming.Contains(day) ? opener : CellId(day));
+        else await Closed.InvokeAsync();
+    }
+
+    // The message leaves with the fifth letter. A word that the game does not know may be a name, so it only asks for a second look.
+    private bool Short(SpecialDay now) => tried == chosen && now.Word.Length < 5;
+    private string? WordNote(SpecialDay now) => Short(now) ? L["The word needs five letters."].Value
+        : now.Word.Length == 5 && !DailyWordle.Knows(now.Word) ? L["The game does not know this word. Check the spelling."].Value : null;
+
+    private string? PictureNote(DateOnly day, SpecialDay now) => pictureProblem is { } text ? L[text].Value
+        : now.Picture.Length > 0 && uploading != day && pictures.GetValueOrDefault(now.Picture) == "" ? L["The picture could not be shown."].Value : null;
+
+    private string? State(DateOnly day) => days.Draft(day) is not null ? "draft" : days.Saved(day) is not null ? "saved" : null;
+    // A day of another year names it.
+    private static bool ThisYear(DateOnly day) => day.Year == Today.Year;
+    private string LongDay(DateOnly day) => day.ToString(Language.Hungarian ? "D" : ThisYear(day) ? "dddd, d MMMM" : "dddd, d MMMM yyyy", Language.Culture);
+    private string ShortDay(DateOnly day) => day == Today ? L["Today"].Value
+        : day.ToString((Language.Hungarian, ThisYear(day)) switch { (true, true) => "MMM d., ddd", (true, false) => "yyyy. MMM d., ddd", (false, true) => "ddd d MMM", _ => "ddd d MMM yyyy" }, Language.Culture);
+    private string CellLabel(DateOnly day) => days.Draft(day) is not null ? L["{0}, not saved yet", LongDay(day)].Value : days.Saved(day) is not null ? L["{0}, special day", LongDay(day)].Value : LongDay(day);
+    private string RowLabel(DateOnly day, string word) => word.Length == 0 ? CellLabel(day) : L[days.Draft(day) is null ? "{0}, the word is {1}" : "{0}, the word is {1}, not saved yet", LongDay(day), word].Value;
+
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        if (days.First is not null) days.Keep();
+    }
+}

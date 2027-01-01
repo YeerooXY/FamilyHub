@@ -163,13 +163,11 @@ async function touchDismiss(page, engine, header) {
     }
 }
 
-async function runWithFixture(run) {
-    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
-    const ready = () => fetch(origin + '/fixture/update-check', {signal: AbortSignal.timeout(500), redirect: 'error'})
-        .then(response => response.ok, () => false);
-    if (await ready()) return run();
-    // POPUP_START=1: start a host on that address too, so several tests can run side by side.
-    assert.ok(!process.env.POPUP_URL || process.env.POPUP_START, `Popup fixture did not respond at ${origin}`);
+const ready = address => fetch(address + '/fixture/update-check', {signal: AbortSignal.timeout(500), redirect: 'error'})
+    .then(response => response.ok, () => false);
+
+/** Starts a host on an address and returns how to stop it. */
+async function startHost(address, env = {}) {
     const executable = path.join(root, 'tests/fixtures/music-popup-host/bin/Debug/net10.0-windows10.0.19041.0/MusicPopupHost.exe');
     assert.ok(fs.existsSync(executable), 'Build the existing Windows music popup fixture before running its browser checks');
     if (!before) {
@@ -184,31 +182,41 @@ async function runWithFixture(run) {
         }
     }
     // Hosts side by side share the app data folder otherwise, and one test sends the changes another keeps waiting.
-    const ownData = process.env.POPUP_START && !process.env.FAMILYHUB_FIXTURE_DATA
+    const ownData = (process.env.POPUP_START || address !== origin) && !process.env.FAMILYHUB_FIXTURE_DATA
         ? {FAMILYHUB_FIXTURE_DATA: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'familyhub-fixture-'))} : {};
     const host = spawn(executable, {
-        cwd: root, windowsHide: true, stdio: 'inherit', env: {...process.env, POPUP_URL: origin, ...ownData}
+        cwd: root, windowsHide: true, stdio: 'inherit', env: {...process.env, POPUP_URL: address, ...ownData, ...env}
     });
     let startupError;
     host.on('error', error => { startupError = error; });
-    try {
-        const deadline = Date.now() + 15000;
-        while (!await ready()) {
-            if (startupError) throw startupError;
-            if (host.exitCode !== null || Date.now() >= deadline)
-                throw Error(`MusicPopupHost did not start at ${origin}`);
-            await delay(200);
-        }
-        await run();
-    } finally {
+    const stop = async () => {
         host.kill();
         if (ownData.FAMILYHUB_FIXTURE_DATA) await fs.promises.rm(ownData.FAMILYHUB_FIXTURE_DATA, {recursive: true, force: true, maxRetries: 10}).catch(() => {});
-    }
+    };
+    try {
+        const deadline = Date.now() + 15000;
+        while (!await ready(address)) {
+            if (startupError) throw startupError;
+            if (host.exitCode !== null || Date.now() >= deadline)
+                throw Error(`MusicPopupHost did not start at ${address}`);
+            await delay(200);
+        }
+    } catch (error) { await stop(); throw error; }
+    return stop;
 }
 
-async function fixturePage(browser, options) {
+async function runWithFixture(run) {
+    setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+    if (await ready(origin)) return run();
+    // POPUP_START=1: start a host on that address too, so several tests can run side by side.
+    assert.ok(!process.env.POPUP_URL || process.env.POPUP_START, `Popup fixture did not respond at ${origin}`);
+    const stop = await startHost(origin);
+    try { await run(); } finally { await stop(); }
+}
+
+async function fixturePage(browser, options, address = origin) {
     const page = await browser.newPage({...options, serviceWorkers: 'block'});
-    await page.route('**/*', route => new URL(route.request().url()).origin === origin
+    await page.route('**/*', route => new URL(route.request().url()).origin === address
         ? route.continue() : route.abort());
     return page;
 }
@@ -276,5 +284,5 @@ async function playbackRecovery() {
     }
 }
 
-module.exports = {origin, runWithFixture, fixturePage, touchDismiss, artwork, geometry, checkGeometry, before, output, playbackRecovery};
+module.exports = {origin, runWithFixture, startHost, fixturePage, touchDismiss, artwork, geometry, checkGeometry, before, output, playbackRecovery};
 

@@ -192,6 +192,31 @@ class OnlineEndpoint(Base):
         self.go(alice, 'GET', '/api/activity/online')
         self.assertEqual(set(self.app.extensions['activity'].seen_until), {'sample-a'})
 
+    def test_a_computer_waiting_in_the_background_can_be_reached_and_puts_nobody_online(self):
+        alice, _ = self.select()
+        bob, token = self.select('sample-b')
+        online = lambda: 'sample-b' in self.members(alice)
+        song = dict(id='abcdefghijk', title='Song', channel='Artist')
+        sequence = iter(range(1, 99))
+        def check_in(playing=False, **info):
+            answer = self.go(bob, 'POST', '/api/playback/activity', headers={'X-CSRFToken': token, 'X-FamilyHub-Activity': 'background'},
+                             json=dict(device_id='b' * 32, playing=playing, track=song if playing else None,
+                                       device_info=dict(name='Desk PC', kind='windows', sequence=next(sequence), **info)))
+            self.assertEqual(answer.status_code, 200)
+            self.assertTrue(answer.json['in_background'], 'the app may go on reporting without its window')
+            return [device['name'] for device in self.go(bob, 'GET', '/api/playback/devices', headers={'X-FamilyHub-Activity': 'background'}).json['devices']]
+        leases = self.app.extensions['music'].resources.leases
+        leases.clear()
+        self.assertEqual(check_in(in_background=True), ['Desk PC'])
+        self.assertFalse(online())
+        self.assertEqual(check_in(playing=True, in_background=True), ['Desk PC'])
+        self.assertTrue(online(), 'music in the background is somebody listening')
+        leases.clear()
+        self.assertEqual(check_in(in_background=True), ['Desk PC'])
+        self.assertFalse(online())
+        check_in()
+        self.assertTrue(online(), 'the window is in use')
+
 
 if __name__ == '__main__':
     unittest.main()

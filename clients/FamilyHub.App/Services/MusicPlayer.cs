@@ -122,7 +122,7 @@ public sealed partial class MusicPlayer(MusicSession session)
             remoteDuration > 0 ? remoteDuration : Current?.Duration is > 0 and var length ? length : double.MaxValue) : saved
         : sourceReady ? deck?.Position ?? 0 : 0;
     // A preview plays while the server still writes it, so the deck knows only the length written so far.
-    public double Duration => preparing || !sourceReady || deck?.Opening == true ? Current?.Duration ?? 0
+    public double Duration => RemoteActive && remoteDuration > 0 ? remoteDuration : preparing || !sourceReady || deck?.Opening == true ? Current?.Duration ?? 0
         : Current?.PlaybackVersion is "preview-hls" or "preview-source" ? Math.Max(deck?.Duration ?? 0, Current.Duration) : deck?.Duration ?? 0;
     private long? seekingVersion;
     public bool Seeking => seekingVersion == requestVersion;

@@ -15,6 +15,9 @@ Guides:
 - [Private iPhone installation](docs/IOS_PRIVATE_INSTALL.md): the unsigned build and how to install it.
 - [Music server](docs/MOBILE_MUSIC.md): configuration and the server API.
 - [Music intake](docs/MUSIC_INTAKE.md): the administrator's command line for downloads, local files and trimming.
+- [Music by voice, and from other programs](docs/VOICE.md): access keys, Siri, and the requests any program can send.
+- [Home Assistant](docs/HOME_ASSISTANT.md): the family's devices as media players, with music by name, voice and automations.
+- [Heart rate from a watch or a strap](docs/HEART_RATE.md): which watches work, live and after the workout.
 - [Windows app](docs/DESKTOP_MUSIC.md) and the [shared effects package](docs/SHARED_EFFECTS.md).
 
 Releases are on the [GitHub releases page](https://github.com/YeerooXY/FamilyHub/releases). `scripts/publish-native-release.ps1` packages the apps, publishes the release and updates the server; `scripts/deploy-native-updates.py` installs the server code.

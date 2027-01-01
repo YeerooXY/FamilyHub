@@ -220,6 +220,17 @@ class ProfileStore:
             del entries[old]
         self.write(data)
 
+    def movie_hearts(self, title, profile_id=None, hearts=None):
+        """What the family gave a film or a series: one to five hearts each. With a profile, that person's answer is saved first."""
+        if profile_id is not None:
+            data = self.read()
+            self._find(profile_id, data)
+            data.setdefault("movie_hearts", {}).setdefault(title, {})[profile_id] = hearts
+            self.write(data)
+        data = self._load()
+        given = data.get("movie_hearts", {}).get(title, {})
+        return [dict(profile_id=p["id"], name=p["name"], hearts=given[p["id"]]) for p in data["profiles"] if p["id"] in given]
+
     def playback(self, profile_id, value=None):
         self.get(profile_id)
         path = self.playback_dir / (hashlib.sha256(profile_id.encode()).hexdigest() + '.json')

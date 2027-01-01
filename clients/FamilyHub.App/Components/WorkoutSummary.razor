@@ -27,8 +27,10 @@
         @* A day of body-weight exercises lifts no weight to add up, so it has no kg tile. *@
         @if ((Day?.VolumeKg ?? 0) > 0) { <div><dd>@VolumeText</dd><dt>kg</dt></div> }
         <div><dd>@KcalText</dd><dt>kcal</dt></div>
-        <HeartTiles Heart="trace is null ? Day?.Heart : null" />
+        @* A second workout shows no heart rate until its own has come. *@
+        <HeartTiles Heart="trace is null && Day?.Exercises[^1].Log.Heart is not null ? Day.Heart : null" />
     </dl>
+    <p class="fit-visually-hidden" role="status">@(came ? L["Heart rate added"].Value : null)</p>
     @if (trace is not null) { <HeartChart Trace="trace" Id="fit-summary-heart" /> }
     @if (Day is { } shown)
     {
@@ -64,18 +66,23 @@
     IReadOnlyList<WorkoutDay> days = [];
     WorkoutDay? Day => days.FirstOrDefault(day => day.Date == Date);
     string? photo;
-    /// <summary>The heart rate from the day's first entry to now, as this device measured it, or as it was saved after the app was reopened.</summary>
-    HeartTrace? trace;
+    /// <summary>The heart rate from the day's first entry to now as this device measured it, or else as it is saved. A watch's can still come
+    /// while the summary is open, and the status line says so.</summary>
+    HeartTrace? measured, trace;
+    bool came, opened;
+
+    List<FitnessEntry> Today => Entries.Where(entry => entry.Kind is "lift" or "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date).ToList();
 
     protected override void OnInitialized()
     {
-        var today = Entries.Where(entry => entry.Kind is "lift" or "cardio" && DateOnly.FromDateTime(entry.When.LocalDateTime) == Date).ToList();
-        if (today.Count > 0) trace = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(today.Min(entry => entry.When), DateTimeOffset.UtcNow)
-            ?? HeartTrace.Joined(today.Where(entry => entry.Kind == "lift").Select(entry => entry.ToLiftLog()), today.Where(entry => entry.Kind == "cardio").Select(entry => entry.ToCardioRun()));
+        if (Today is { Count: > 0 } today) measured = (Services.GetService(typeof(HeartRateSession)) as HeartRateSession)?.Trace(today.Min(entry => entry.When), DateTimeOffset.UtcNow);
     }
 
     protected override async Task OnParametersSetAsync()
     {
+        var saved = measured ?? HeartTrace.Joined(Today.Where(entry => entry.Kind == "lift").Select(entry => entry.ToLiftLog()), Today.Where(entry => entry.Kind == "cardio").Select(entry => entry.ToCardioRun()), latest: true);
+        came |= opened && trace is null && saved is not null;
+        (trace, opened) = (saved, true);
         days = WorkoutDays.Group(Entries.Where(entry => entry.Kind == "lift"));
         if (Record is not { } record) return;
         var photos = new RecordPhotos(Session);

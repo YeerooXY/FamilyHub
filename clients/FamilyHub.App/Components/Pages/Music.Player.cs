@@ -80,25 +80,52 @@ public partial class Music
     });
     private double unmutedVolume = 1;
     private MusicTrack? NextTrack => Player.QueueIndex + 1 < Player.Queue.Count ? Player.Queue[Player.QueueIndex + 1] : null;
-    private Task VolumeChanged(ChangeEventArgs args)
+    private async Task VolumeChanged(double value)
     {
-        if (!double.TryParse(args.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)) return Task.CompletedTask;
+        if (await ChangeThere(RemoteControls.Volume, device => Controls.SetVolumeAsync(device, value))) return;
         if (value > 0) unmutedVolume = value;
-        return Player.SetVolumeAsync(value);
+        await Player.SetVolumeAsync(value);
     }
     private async Task ToggleMute()
     {
+        if (await ChangeThere(RemoteControls.Volume, Controls.ToggleMuteAsync)) return;
         if (Player.Volume > 0) { unmutedVolume = Player.Volume; await Player.SetVolumeAsync(0); }
         else await Player.SetVolumeAsync(unmutedVolume);
         await SavePlaybackPreferences();
     }
-    private async Task ToggleRepeat() { Player.RepeatMode = Player.RepeatMode switch { "off" => "all", "all" => "one", _ => "off" }; await SavePlaybackPreferences(); }
-    private async Task ToggleShuffle() { Player.ToggleShuffle(); await SavePlaybackPreferences(); }
-    // Phones hide the volume slider and use the hardware buttons, so the profile volume set on a PC
-    // is not applied there, and a phone does not overwrite it.
-    private static bool PhoneVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
-    private double SavedVolume => PhoneVolume ? Session.PlaybackPreferences.Volume : Player.Volume;
-    private Task SavePlaybackPreferences() => Session.SavePreferencesAsync(SavedVolume, Player.FollowingHost ? Session.PlaybackPreferences.Shuffle : Player.Shuffle, repeatMode: Player.RepeatMode);
+    private async Task ToggleRepeat()
+    {
+        if (await ChangeThere(RemoteControls.Repeat, Controls.ToggleRepeatAsync)) return;
+        Player.RepeatMode = QueueSongs.NextRepeat(Player.RepeatMode); await SavePlaybackPreferences();
+    }
+    private async Task ToggleShuffle()
+    {
+        if (await ChangeThere(RemoteControls.Shuffle, Controls.ToggleShuffleAsync)) return;
+        Player.ToggleShuffle(); await SavePlaybackPreferences();
+    }
+    // While this device controls another one, volume, shuffle and repeat are that device's: true when the press was for it.
+    private async Task<bool> ChangeThere(string what, Func<PlaybackDevice, Task<bool>> change)
+    {
+        if (!Player.RemoteActive) return false;
+        if (Player.RemoteDevice is not { } device) return true;
+        if (!device.Takes(what)) await JS.InvokeVoidAsync("FamilyHubNotices.toast", L[RemoteControls.WhyNot(device, what), device.Name].Value);
+        else if (!await change(device)) Unreached(device.Name);
+        return true;
+    }
+    private string? unreached;
+    private void Unreached(string device)
+    {
+        error = unreached = L["The change did not reach {0}. Check that FamilyHub is open there and try again.", device].Value;
+        StateHasChanged();
+    }
+    // The next press was taken: the message about the one before it is out of date.
+    private void PressTaken(string device) => _ = InvokeAsync(() => { if (unreached is null || error != unreached) return; error = unreached = null; StateHasChanged(); });
+    // The server took the press, and the device went quiet before it collected it. Connect says so itself while it is open.
+    private void PressLost(string device) { if (connect?.IsOpen != true) _ = InvokeAsync(() => Unreached(device)); }
+    private AudioOutputPicker? connect;
+    private Task OpenConnect(string opener) => connect?.OpenAsync(opener) ?? Task.CompletedTask;
+    private double SavedVolume => MusicPlayer.KeepsOwnVolume ? Session.PlaybackPreferences.Volume : Player.Volume;
+    private Task SavePlaybackPreferences() => Player.RemoteActive ? Task.CompletedTask : Player.SavePreferencesAsync();
     private (string Server, string User, long Revision)? historyKey;
     private bool hasListeningHistory;
     private bool QuickPlayHasHistory

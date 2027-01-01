@@ -1,7 +1,8 @@
 @* Devices: a card per paired device (heart rate strap, watch, treadmill) in its own meshed colour, with a line drawing, the
    connection state, the battery level when the device reports one, and Connect or Disconnect. A connected strap or watch
    shows the live heart rate with a beating pulse line. Below the cards a grey dashed row with a plus looks for devices
-   nearby; it is the only row before anything is paired. Paired devices are remembered on this phone. *@
+   nearby; it is the only row before anything is paired. Paired devices are remembered on this phone. A phone with Health
+   Connect offers that there too: a watch that sends no live heart rate leaves it there, and it joins the workout afterwards. *@
 @using System.Globalization
 @implements IDisposable
 @inject FamilyHub.App.Services.MusicSession Session
@@ -17,7 +18,7 @@
         </div>
     }
     <ul class="fit-dev-list">
-        @foreach (var device in paired.Where(item => !HeartOnly || item.Kind != "treadmill"))
+        @foreach (var device in Cards)
         {
             var state = StateOf(device);
             var key = device.Id;
@@ -25,7 +26,7 @@
                 <span class="fit-dev-pic" aria-hidden="true"><img src="@($"fitness-icons/device-card-{device.Kind}.webp")" alt="" draggable="false" /></span>
                 <b class="fit-dev-name" id="@($"fit-dev-{key}-name")">@device.Name</b>
                 <span class="fit-visually-hidden">@L[StateName(state)]</span>
-                @if (state == "connected" && device.Kind != "treadmill" && heart?.FreshBpm is { } bpm)
+                @if (heart?.DeviceId == device.Id && heart.FreshBpm is { } bpm)
                 {
                     <span class="fit-dev-bpm" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>@bpm<small>bpm</small></span>
                 }
@@ -44,43 +45,59 @@
         </li>
     </ul>
     <div id="fit-dev-found" class="fit-dev-found" hidden="@(!scanning && found is null)">
-        <p class="fit-dev-scan" role="status">@(scanning ? L["Looking for devices nearby"] : found is { Count: 0 } ? L["No devices found. Wake the device or put the strap on, then try again."] : null)</p>
-        @if (found is { Count: > 0 })
-        {
-            <ul>
-                @foreach (var item in found)
-                {
-                    <li>
-                        <button type="button" id="@($"fit-dev-found-{item.Id}")" @onclick="() => Pair(item)">
-                            <img src="@($"fitness-icons/device-card-{item.Kind}.webp")" alt="" draggable="false" /><span><b>@item.Name</b><small>@L[KindName(item.Kind)]</small></span>
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
+        @if (Offered) { @Rows([HealthConnect]) }
+        <p class="fit-dev-scan" role="status">
+            @if (scanning) { <span class="fh-spinner" aria-hidden="true"></span>@L["Looking for devices nearby"] }
+            else if (found is { Count: 0 } && error is null) { @L["No devices found. Wake the device or put the strap on, then try again."] }
+        </p>
+        @if (found is { Count: > 0 }) { @Rows(found) }
     </div>
-    <p class="fit-dev-error" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
+    <p id="fit-dev-note" class="fit-dev-scan" role="status">
+        @if (filling) { <span class="fh-spinner" aria-hidden="true"></span>@L["Looking up the heart rate of your workouts"] } else { @note }
+    </p>
+    <p id="fit-dev-error" class="fit-dev-error" role="alert" hidden="@(error is null)">@(error is null ? null : L[error].Value)</p>
 </div>
 
 @code {
     [Parameter] public EventCallback Back { get; set; }
     /// <summary>Only heart rate sources, with no title bar: the step before a workout (WorkoutHeartStep).</summary>
     [Parameter] public bool HeartOnly { get; set; }
+    /// <summary>Health Connect was added, stopped or removed.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+    /// <summary>Gives past workouts the heart rate found in Health Connect: how many got one, and how many still have none; null when that failed.</summary>
+    [Parameter] public Func<Task<(int Added, int Missing)?>>? Fill { get; set; }
 
     /// <summary>A device paired on this phone.</summary>
     public sealed record Paired(string Kind, string Id, string Name);
 
     const string Key = "fitness-devices";
+    static readonly Paired HealthConnect = new("health", "health-connect", "Health Connect");
     List<Paired> paired = [];
     List<Paired>? found;
     HeartRateSession? heart;
     TreadmillSession? treadmill;
     ITreadmillTransport? treadmillTransport;
-    bool scanning, disposed;
-    string? error, focusNext;
+    IHealthStore? health;
+    // This person's own choice (FitnessLocal.TakesWatchHeart), and whether the phone let FamilyHub read when last seen.
+    bool? taking;
+    bool allowed, asking, filling, unasked;
+    // The search that runs. A choice ends it: "No devices found" would be wrong under the new card.
+    CancellationTokenSource? search;
+    bool scanning => search is not null;
+    bool disposed;
+    string? error, note, focusNext;
+    // The line about the pressed card stands below the list, which a low window cuts off: it comes into view after a press and whenever it changes.
+    (string Id, string Text)? shown;
+    bool pressed;
+    (string Id, string Text)? Line => error is not null ? ("fit-dev-error", error) : filling ? ("fit-dev-note", "") : note is not null ? ("fit-dev-note", note) : null;
+
+    IEnumerable<Paired> Cards => [.. paired.Where(item => !HeartOnly || item.Kind != "treadmill"), .. taking is null ? [] : new[] { HealthConnect }];
+    bool Offered => health is not null && taking is null;
 
     protected override async Task OnInitializedAsync()
     {
+        health = Services.GetService<IHealthStore>();
+        if (health is not null) { (taking, allowed) = (FitnessLocal.TakesWatchHeart(Session), health.Allowed); Session.UiActiveChanged += CameBack; }
         heart = Services.GetService<HeartRateSession>();
         treadmill = Services.GetService<TreadmillSession>();
         treadmillTransport = Services.GetService<ITreadmillTransport>();
@@ -94,9 +111,15 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (focusNext is not { } target) return;
-        focusNext = null;
-        try { await JS.InvokeVoidAsync("familyhub.focus", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_devices_unexpected_1", unexpected); }
+        var (target, line) = (focusNext, Line);
+        var reveal = line is not null && (pressed || line != shown);
+        (focusNext, shown, pressed) = (null, line, pressed && line is null);
+        try
+        {
+            if (target is not null) await JS.InvokeVoidAsync("familyhub.focus", target);
+            if (reveal) await JS.InvokeVoidAsync("familyhub.reveal", line!.Value.Id);
+        }
+        catch (Exception unexpected) { Session.Report("fitness", "fitness_devices_unexpected_1", unexpected); }
     }
 
     void Refresh() { if (!disposed) _ = InvokeAsync(StateHasChanged); }
@@ -104,37 +127,101 @@
     System.Threading.Timer? staleCheck;
     protected override void OnInitialized() => staleCheck = new System.Threading.Timer(_ => { if (heart is { State: HeartRateState.Connected }) Refresh(); }, null, 3000, 3000);
 
-    string StateOf(Paired device) => device.Kind == "treadmill"
-        ? treadmill?.State switch { TreadmillState.Ready or TreadmillState.Running => "connected", TreadmillState.Connecting => "connecting", _ => "off" }
-        : heart?.DeviceId != device.Id ? "off"
-        : heart.State switch { HeartRateState.Connected => "connected", HeartRateState.Connecting => "connecting", HeartRateState.Lost => "lost", _ => "off" };
+    string StateOf(Paired device) => device.Kind switch
+    {
+        "health" => asking ? "connecting" : taking == true && health!.Allowed ? "connected" : "off",
+        "treadmill" => treadmill?.State switch { TreadmillState.Ready or TreadmillState.Running => "connected", TreadmillState.Connecting => "connecting", _ => "off" },
+        _ when heart?.DeviceId != device.Id => "off",
+        _ => heart.State switch { HeartRateState.Connected => "connected", HeartRateState.Connecting => "connecting", HeartRateState.Lost => "lost", _ => "off" }
+    };
 
     async Task Scan()
     {
         if (scanning) return;
         if (heart is null) { error = "Bluetooth devices connect in the phone app."; return; }
-        scanning = true; error = null; found = null;
+        error = note = null; found = null;
+        using var mine = search = new();
         try
         {
             var near = new List<Paired>();
-            foreach (var item in await heart.Transport.ScanAsync(TimeSpan.FromSeconds(6), CancellationToken.None))
+            foreach (var item in await heart.Transport.ScanAsync(TimeSpan.FromSeconds(6), mine.Token))
                 near.Add(new(HeartRateMath.KindOf(item.Name), item.Id, item.Name));
-            if (treadmillTransport is not null && !HeartOnly)
-                try { foreach (var item in await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), CancellationToken.None)) near.Add(new("treadmill", item.Id, item.Name)); }
+            if (treadmillTransport is not null && !HeartOnly && !mine.IsCancellationRequested)
+                try { foreach (var item in await treadmillTransport.ScanAsync(TimeSpan.FromSeconds(3), mine.Token)) near.Add(new("treadmill", item.Id, item.Name)); }
                 catch (TreadmillException) { }
-            found = near.Where(item => paired.All(known => known.Id != item.Id)).ToList();
+            if (!mine.IsCancellationRequested) found = near.Where(item => paired.All(known => known.Id != item.Id)).ToList();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or TreadmillException) { Session.Report("fitness", "device_search_failed", ex); error = ex.Message; found = null; }
-        finally { scanning = false; }
+        catch (Exception) when (mine.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is InvalidOperationException or TreadmillException) { Session.Report("fitness", "device_search_failed", ex); error = ex.Message; found = Offered ? [] : null; }
+        finally { search = null; }
     }
 
     async Task Pair(Paired item)
     {
+        found = null;
+        search?.Cancel();
+        (focusNext, pressed) = ($"fit-dev-{item.Id}-toggle", true);
+        if (item == HealthConnect) { await TakeHeart(); return; }
         paired = [.. paired.Where(known => known.Id != item.Id), item];
         Store();
-        found = null;
-        focusNext = $"fit-dev-{item.Id}-toggle";
         await Connect(item);
+    }
+
+    void Choose(bool? on)
+    {
+        (taking, error, note) = (on, null, null);
+        FitnessLocal.KeepWatchHeart(Session, on);
+    }
+
+    // The phone asks the person itself. The card stays when they say no, so Connect can ask again. A phone that no longer asks has
+    // its own page for it: the first press says what to do there, the next one opens it.
+    async Task TakeHeart()
+    {
+        Choose(true);
+        asking = true;
+        allowed = false;
+        try
+        {
+            var (answer, told) = (await health!.AskAsync(), unasked);
+            (allowed, unasked) = (answer == HealthAnswer.Allowed, answer == HealthAnswer.NotAsked);
+            if (unasked && told) health.OpenSettings();
+        }
+        catch (Exception reportError) { Session.Report("fitness", "health_permission_failed", reportError); error = "Health Connect did not answer. Try again."; }
+        finally { asking = false; }
+        await Changed.InvokeAsync();
+        if (allowed) await AddHeart();
+        else if (error is null) note = L[unasked ? "Android no longer asks. Tap Connect to open Health Connect. There choose App permissions, then FamilyHub, and turn on Heart rate."
+            : "FamilyHub may not read your heart rate yet. Tap Connect and allow it."];
+    }
+
+    // Workouts of the last 30 days get theirs at once. With none there, the watch's own app does not share its heart rate yet.
+    async Task AddHeart()
+    {
+        if (Fill is null || filling) return;
+        (filling, error, note) = (true, null, null);
+        StateHasChanged();
+        var result = await Fill();
+        filling = false;
+        // Disconnected in the meantime.
+        if (StateOf(HealthConnect) != "connected") return;
+        if (result is not { } done) { error = "The heart rate of your workouts could not be looked up. Fitness tries again when you open it."; return; }
+        note = done.Added > 0 ? L[done.Added == 1 ? "Heart rate added to {0} workout." : "Heart rate added to {0} workouts.", done.Added].Value
+            : done.Missing > 0 ? L["Health Connect has no heart rate for {0} of your workouts. Let your watch's app, such as Garmin Connect, share it there.", done.Missing].Value
+            : L["Your next workouts get the heart rate your watch measures."].Value;
+    }
+
+    // Back from the phone's settings or the watch's app: the permission may have changed, or the heart rates have come.
+    void CameBack()
+    {
+        if (disposed || !Session.UiActive || taking != true || asking) return;
+        _ = InvokeAsync(async () =>
+        {
+            var before = allowed;
+            allowed = health!.Allowed;
+            if (allowed != before) { (error, note) = (null, null); await Changed.InvokeAsync(); }
+            if (allowed) await AddHeart();
+            StateHasChanged();
+        });
     }
 
     async Task Toggle(Paired device)
@@ -142,14 +229,21 @@
         var state = StateOf(device);
         if (state == "connecting") return;
         // Set before waiting: Safari does not focus a clicked button, and focus must not drop to the page meanwhile.
-        focusNext = $"fit-dev-{device.Id}-toggle";
+        (focusNext, pressed) = ($"fit-dev-{device.Id}-toggle", true);
+        if (device == HealthConnect)
+        {
+            if (state != "connected") { await TakeHeart(); return; }
+            Choose(false);
+            await Changed.InvokeAsync();
+            return;
+        }
         if (state == "connected") { await (device.Kind == "treadmill" ? treadmill!.DisconnectAsync() : heart!.DisconnectAsync()); return; }
         await Connect(device);
     }
 
     async Task Connect(Paired device)
     {
-        error = null;
+        error = note = null;
         try
         {
             if (device.Kind != "treadmill") { if (heart is not null) await heart.ConnectAsync(device.Id); return; }
@@ -163,12 +257,17 @@
 
     async Task Forget(Paired device)
     {
-        var at = paired.IndexOf(device);
-        if (StateOf(device) == "connected") await (device.Kind == "treadmill" ? treadmill!.DisconnectAsync() : heart!.DisconnectAsync());
-        paired.Remove(device);
-        Store();
+        var at = Cards.ToList().IndexOf(device);
+        if (device == HealthConnect) { Choose(null); await Changed.InvokeAsync(); }
+        else
+        {
+            if (StateOf(device) == "connected") await (device.Kind == "treadmill" ? treadmill!.DisconnectAsync() : heart!.DisconnectAsync());
+            paired.Remove(device);
+            Store();
+        }
         // Focus moves to the card that took its place, or to Add a device.
-        focusNext = at < paired.Count ? $"fit-dev-{paired[at].Id}-forget" : at > 0 ? $"fit-dev-{paired[at - 1].Id}-forget" : "fit-dev-add";
+        var left = Cards.ToList();
+        focusNext = left.Count > 0 ? $"fit-dev-{left[Math.Min(at, left.Count - 1)].Id}-forget" : "fit-dev-add";
     }
 
     /// <summary>The devices paired on this phone, in the order they were added.</summary>
@@ -180,14 +279,30 @@
 
     void Store() => Preferences.Default.Set(Key, System.Text.Json.JsonSerializer.Serialize(paired));
 
-    static int Tone(string kind) => kind switch { "watch" => 5, "treadmill" => 3, _ => 0 };
-    static string KindName(string kind) => kind switch { "watch" => "Watch", "treadmill" => "Treadmill", _ => "Heart rate strap" };
+    RenderFragment Rows(IReadOnlyList<Paired> items) => __builder =>
+    {
+        <ul>
+            @foreach (var item in items)
+            {
+                <li>
+                    <button type="button" id="@($"fit-dev-found-{item.Id}")" @onclick="() => Pair(item)">
+                        <img src="@($"fitness-icons/device-card-{item.Kind}.webp")" alt="" draggable="false" /><span><b>@item.Name</b><small>@L[KindName(item.Kind)]</small></span>
+                    </button>
+                </li>
+            }
+        </ul>
+    };
+
+    static int Tone(string kind) => kind switch { "watch" => 5, "treadmill" => 3, "health" => 4, _ => 0 };
+    static string KindName(string kind) => kind switch { "watch" => "Watch", "treadmill" => "Treadmill", "health" => "Heart rate from your watch, after the workout", _ => "Heart rate strap" };
     static string StateName(string state) => state switch { "connected" => "Connected", "connecting" => "Connecting", "lost" => "Connection lost", _ => "Not connected" };
 
     public void Dispose()
     {
         disposed = true;
+        search?.Cancel();
         staleCheck?.Dispose();
+        Session.UiActiveChanged -= CameBack;
         if (heart is not null) heart.Changed -= Refresh;
         if (treadmill is not null) treadmill.Changed -= Refresh;
     }

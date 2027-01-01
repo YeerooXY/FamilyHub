@@ -23,6 +23,8 @@ public partial class DailyWordle
     private static readonly Lazy<HashSet<string>> EverydayWords = new(() => ReadWords("FamilyHub.Wordle.Guesses"));
     private static readonly Lazy<HashSet<string>> AllowedWords = new(() => ReadWords("FamilyHub.Wordle.Guesses", "FamilyHub.Wordle.ExtraGuesses"));
 
+    internal static bool Knows(string word) => AllowedWords.Value.Contains(word.ToLowerInvariant());
+
     private sealed record SavedGuesses(string Date, string[] Words, long?[]? Times = null);
     private sealed record SavedClock(string Date, int Row, long Milliseconds);
     private string SaveKey => $"wordle.pending:{Session.Server}:{Session.User}";

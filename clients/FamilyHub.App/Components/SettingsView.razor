@@ -158,6 +158,7 @@
     else if (Section == "accounts")
     {
         <TraktAccount @key="(Session.Server, Session.User)" />
+        <AccessKeys @key='("keys", Session.Server, Session.User)' />
     }
     else if (Section == "wordle")
     {

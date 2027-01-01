@@ -18,7 +18,8 @@ IMDB = 'https://www.imdb.com/title/{}/parentalguide/'
 IMDB_ID = re.compile(r'tt[0-9]{7,12}')
 TYPES = ('Intro', 'Recap', 'Outro', 'Preview', 'Commercial')
 CHAPTER_TYPES = {'op': 'Intro', 'opening': 'Intro', 'intro': 'Intro', 'recap': 'Recap', 'previously': 'Recap',
-                 'ed': 'Outro', 'ending': 'Outro', 'credits': 'Outro', 'end credits': 'Outro'}
+                 'ed': 'Outro', 'ending': 'Outro', 'credits': 'Outro', 'end credits': 'Outro', 'closing credits': 'Outro',
+                 'end titles': 'Outro', 'stáblista': 'Outro'}
 GUIDE_CATEGORIES = {'violence & gore': 'violence', 'profanity': 'language',
                     'frightening & intense scenes': 'frightening', 'sex & nudity': 'nudity'}
 GUIDE_RATING = re.compile(r'\b(' + '|'.join(map(re.escape, GUIDE_CATEGORIES)) +
@@ -43,10 +44,12 @@ def chapter_segments(chapters, runtime):
     cuts = sorted(starts) + [runtime]
     for start, end in zip(cuts, cuts[1:]):
         name = starts[start]
-        if isinstance(name, str) and 5 * SECOND <= end - start <= 240 * SECOND:
-            match = segment(CHAPTER_TYPES.get(name.strip().casefold()), start, end, runtime)
-            if match:
-                yield match
+        kind = CHAPTER_TYPES.get(name.strip().casefold()) if isinstance(name, str) else None
+        # The credits that end a film run for ten minutes and more. All other parts are short.
+        longest = 1200 if kind == 'Outro' and end == runtime else 240
+        match = segment(kind, start, end, runtime) if 5 * SECOND <= end - start <= longest * SECOND else None
+        if match:
+            yield match
 
 
 def merge_segments(*sources):

@@ -1,4 +1,4 @@
-"""Title ratings from MDBList and per-profile Trakt linking through the Jellyfin Trakt plugin."""
+"""Title ratings from MDBList and the family, and per-profile Trakt linking through the Jellyfin Trakt plugin."""
 import json
 import logging
 import re
@@ -118,7 +118,7 @@ def mdblist_fetch(kind, provider, ident, key):
         return json.loads(reply.read(1 << 20))
 
 
-def register(app, cfg, body, allow, base, fetch=mdblist_fetch):
+def register(app, cfg, body, allow, base, movie_hearts, fetch=mdblist_fetch):
     profiles = cfg.get('JELLYFIN_PROFILES', {})
     jellyfin_key = cfg.get('JELLYFIN_API_KEY')
     mdblist_key = cfg.get('MDBLIST_API_KEY')
@@ -194,19 +194,37 @@ def register(app, cfg, body, allow, base, fetch=mdblist_fetch):
             fail(stage, error)
             return jsonify(error='Could not reach Trakt through Jellyfin. Try again in a minute.'), 503
 
-    @app.get('/api/movies/ratings')
+    def read_title(data):
+        """The kind of a title with its IMDb and TMDB numbers; None when they name nothing."""
+        kind, imdb, tmdb = KINDS.get(str(data.get('kind'))), str(data.get('imdb') or ''), str(data.get('tmdb') or '')
+        known = re.fullmatch(r'tt[0-9]{1,10}', imdb) or re.fullmatch(r'[1-9][0-9]{0,9}', tmdb) and kind != 'episode'
+        return (kind, imdb, tmdb) if kind and known else None
+
+    @app.route('/api/movies/ratings', methods=['GET', 'POST'])
     def movie_ratings():
+        """The outside scores of a title with the family's own. A POST saves the hearts of the person who asks."""
         if g.user not in profiles:
             return jsonify(error='Movies are not set up for this profile.'), 404
-        kind = KINDS.get(request.args.get('kind', ''))
-        imdb, tmdb = request.args.get('imdb', ''), request.args.get('tmdb', '')
-        if not kind or not (re.fullmatch(r'tt[0-9]{1,10}', imdb) or re.fullmatch(r'[1-9][0-9]{0,9}', tmdb)
-                            and kind != 'episode'):
+        data = body() if request.method == 'POST' else request.args
+        title = read_title(data)
+        if not title:
             return jsonify(error='Choose a title from the library.'), 400
         if not allow('movie-ratings:' + g.user, 60, 60):
             return jsonify(error='Wait a minute before opening more titles.'), 429
-        provider, ident = ('imdb', imdb) if imdb else ('tmdb', tmdb)
-        return jsonify(ratings=store.get(kind, provider, ident) or [])
+        kind, imdb, tmdb = title
+        # The outside number outlives the file: a better copy of a film gets a new number in the library.
+        name = f'{kind}:' + (tmdb if re.fullmatch(r'[1-9][0-9]{0,9}', tmdb) else imdb)
+        if request.method == 'POST':
+            hearts = data.get('hearts')
+            if kind == 'episode' or type(hearts) is not int or not 1 <= hearts <= 5:
+                return jsonify(error='Give a film or a series one to five hearts.'), 400
+            return jsonify(family=movie_hearts(name, g.user, hearts))
+        ratings = store.get(kind, *(('imdb', imdb) if imdb else ('tmdb', tmdb))) or []
+        family = movie_hearts(name) if kind != 'episode' else []
+        if family:
+            mean = sum(row['hearts'] for row in family) / len(family)
+            ratings = [*ratings, dict(source='family', name='Family', value=f'{mean:.1f}')]
+        return jsonify(ratings=ratings, family=family)
 
     @app.get('/api/trakt/status')
     def trakt_status():

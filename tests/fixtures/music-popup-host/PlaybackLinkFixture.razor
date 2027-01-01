@@ -1,0 +1,67 @@
+@using FamilyHub.App.Services
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@implements IDisposable
+@inject MusicSession Session
+@inject MusicPlayer Player
+@inject PlaybackConnection Connection
+@inject PlaybackDevicePoll Devices
+@inject PlaybackLink Link
+@inject IServiceProvider Services
+
+@* What the app's window does (MainPage.xaml.cs): this page reports itself every five seconds and after every change, and follows the
+   device it controls. With PLAYBACK_SERVER the devices are real ones: other pages and other hosts on the same server. *@
+<div id="fixture-device" hidden data-playing="@Yes(Player.Playing)" data-song="@Player.Current?.Title" data-volume="@Player.Volume.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+     data-shuffle="@Yes(Player.Shuffle)" data-repeat="@Player.RepeatMode" data-remote="@Player.RemoteDeviceName" data-queue="@string.Join('|', Player.Queue.Select(t => t.Id))"
+     data-window="@(Session.UiActive ? "front" : "behind")" data-position="@Player.Position.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)" data-saved="@Session.PlaybackPreferences.Volume.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+     data-step="@Phone?.Now"></div>
+
+@* The window goes behind others, or back in front (MainPage.SetActive). *@
+<button id="fixture-window" hidden type="button" @onclick="SwitchWindow"></button>
+@* The volume button at the side of a phone. Nothing tells the app about it. *@
+<button id="fixture-louder" hidden type="button" @onclick="() => Phone?.Louder()"></button>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private long control = -1, seek = -1;
+    private MusicPopupHost.PhoneVolumeFixture? Phone => Services.GetService(typeof(FamilyHub.Client.Core.PhoneVolume)) as MusicPopupHost.PhoneVolumeFixture;
+    private static string Yes(bool value) => value ? "true" : "false";
+
+    protected override void OnInitialized()
+    {
+        Player.Changed += PlayerChanged; Connection.Changed += Link.Update;
+        _ = Every(TimeSpan.FromSeconds(5), () => { if (!Session.UiActive) Link.Update(); _ = Link.CheckInAsync(); });
+        _ = Every(TimeSpan.FromMilliseconds(500), () => { Player.RemoteTick(); if (Player.Playing) StateHasChanged(); });
+        Link.Update(); _ = Link.CheckInAsync(force: true);
+    }
+
+    private void SwitchWindow()
+    {
+        Session.UiActive = Player.UiActive = !Session.UiActive;
+        Devices.Update(); Link.Update();
+        if (Session.UiActive) _ = Link.CheckInAsync(force: true);
+    }
+
+    private void PlayerChanged()
+    {
+        Link.Update();
+        var force = control != Player.ControlRevision || seek != Player.SeekRevision;
+        control = Player.ControlRevision; seek = Player.SeekRevision;
+        _ = Link.CheckInAsync(force: force);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Every(TimeSpan interval, Action action)
+    {
+        using var timer = new PeriodicTimer(interval);
+        try { while (await timer.WaitForNextTickAsync(closed.Token)) await InvokeAsync(action); }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose()
+    {
+        closed.Cancel(); Player.Changed -= PlayerChanged; Connection.Changed -= Link.Update;
+        // The page is gone, as an app that was closed.
+        Session.UiActive = false; Player.UiActive = false; Link.Update(); Devices.Update();
+    }
+}

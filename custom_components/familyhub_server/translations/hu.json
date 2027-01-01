@@ -1,0 +1,53 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "FamilyHub csatlakoztatása",
+        "description": "A FamilyHubban nyisd meg a Beállítások, Fiókok, Hozzáférési kulcsok részt, és nyomd meg az Új kulcs gombot. Az ablakban ott a kulcs és a cím.",
+        "data": {
+          "url": "A szerver címe",
+          "api_key": "Hozzáférési kulcs"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Új hozzáférési kulcs",
+        "description": "{person} kulcsát törölték. Hozz létre egy újat a FamilyHubban: Beállítások, Fiókok, Hozzáférési kulcsok.",
+        "data": {
+          "api_key": "Hozzáférési kulcs"
+        }
+      },
+      "reconfigure": {
+        "title": "A kapcsolat módosítása",
+        "description": "Ez a kapcsolat {person} zenéjéhez tartozik.",
+        "data": {
+          "url": "A szerver címe",
+          "api_key": "Hozzáférési kulcs"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "A FamilyHub nem válaszol. Ellenőrizd a címet, és hogy a Home Assistant ugyanabban a Tailscale-hálózatban van-e, mint a szerver.",
+      "invalid_address": "Másold ki a címet abból az ablakból, amelyikben a kulcs van.",
+      "invalid_key": "Ez a kulcs nem működik. Hozz létre egy újat a FamilyHubban.",
+      "other_person": "Ez a kulcs {other} zenéjéhez tartozik.",
+      "refused": "A FamilyHub elutasította: {reason}",
+      "wrong_address": "Itt a FamilyHub válaszol, de más címet vár. Másold ki abból az ablakból, amelyikben a kulcs van."
+    },
+    "abort": {
+      "already_configured": "Ez a családtag már csatlakozik. A kulcs cseréjéhez nyisd meg a kapcsolatot, és válaszd az Újrakonfigurálás lehetőséget.",
+      "reauth_successful": "Az új kulcs működik.",
+      "reconfigure_successful": "A kapcsolat módosult."
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "A FamilyHub nem válaszol."
+    },
+    "no_queue": {
+      "message": "A FamilyHub innen nem tud zenét tenni a lista végére. Indítsd el helyette."
+    },
+    "own_music": {
+      "message": "A FamilyHub csak a saját zenéit játssza le. Add meg egy dal, előadó, album, lejátszási lista vagy műfaj nevét."
+    }
+  }
+}

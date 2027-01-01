@@ -20,14 +20,17 @@
 .daily-wordle button.dw-menu-item[data-colour="purple"] { --item: color-mix(in srgb, var(--fh-quick-play-deep) 72%, var(--fh-ink)); }
 .daily-wordle button.dw-menu-item[data-colour="pink"] { --item: color-mix(in srgb, var(--fh-level-pr) 82%, var(--fh-bg)); }
 .daily-wordle button.dw-menu-item[data-colour="sky"] { --item: color-mix(in srgb, var(--fh-level-warmup) 45%, var(--fh-level-moderate)); }
+.daily-wordle button.dw-menu-item[data-colour="rose"] { --item: color-mix(in srgb, var(--fh-heart) 78%, var(--fh-bg)); }
 .daily-wordle button.dw-menu-item[data-colour="gray"] { --item: var(--dw-muted); }
 .daily-wordle .dw-menu-item[data-colour="gray"] > span { color: var(--dw-paper); }
-/* Phones: tighter cards, so the fullest menu (ten) fits without scrolling. */
+/* A low window: flatter cards, so an administrator's eleven fit as well. */
+@media (max-height: 760px) { .daily-wordle button.dw-menu-item { padding-block: var(--fh-space-2); } }
+/* Phones: tighter cards, so the fullest menu (ten, or eleven from 360 x 700) fits without scrolling. */
 @media (max-width: 480px) {
   .daily-wordle button.dw-menu-item { gap: var(--fh-space-1); min-height: 80px; padding: var(--fh-space-2); }
   .daily-wordle .dw-menu-item > span { width: 36px; height: 36px; }
 }
-/* A phone on its side: three columns with the picture beside the name, so all ten fit too. */
+/* A phone on its side: three columns with the picture beside the name, so all of them fit too. */
 @media (max-height: 480px) {
   .daily-wordle .dw-dialog.dw-menu-dialog { width: min(660px, calc(100vw - 24px)); max-width: none; }
   .daily-wordle .dw-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--fh-space-2); }

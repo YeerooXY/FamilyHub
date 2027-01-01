@@ -185,11 +185,14 @@ async function check(browser, profile, options) {
     else {
         await back.focus();
         await page.keyboard.press("Tab");
+        assert.equal(await page.locator(":focus").getAttribute("aria-label"), "Watch together");
+        await page.keyboard.press("Tab");
         assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest(".movie-ui"))), true);
         const focused = page.locator(":focus");
         const label = await focused.getAttribute("aria-label");
         await page.keyboard.press("Space");
         assert.equal(await focused.getAttribute("aria-label"), label);
+        await page.keyboard.press("Shift+Tab");
         await page.keyboard.press("Shift+Tab");
         assert.equal(await back.evaluate(node => document.activeElement === node), true);
         await back.press("Enter");

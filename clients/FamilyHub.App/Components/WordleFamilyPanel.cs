@@ -38,6 +38,7 @@ public partial class DailyWordle
 
     private async Task OpenFamilyPanel()
     {
-        if (module is not null) await module.InvokeVoidAsync("open", familyPanel, "dw-family-open");
+        if (module is null) earlyTap = OpenFamilyPanel;
+        else await module.InvokeVoidAsync("open", familyPanel, "dw-family-open");
     }
 }

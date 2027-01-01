@@ -115,9 +115,9 @@ are queued.
 
 ## HTTP lanes
 
-The dispatcher defaults to **24 request threads** across dedicated lanes.
-`WAITRESS_THREADS` controls the ordinary lane and defaults to 4. A value of 16
-gives 36 total threads. Waitress logs queue depth at most once per minute across
+The dispatcher defaults to **28 request threads** across dedicated lanes, plus
+24 in the bell lane that only wait. `WAITRESS_THREADS` controls the ordinary
+lane and defaults to 4. A value of 16 gives 40 working threads. Waitress logs queue depth at most once per minute across
 all lanes.
 
 | Lane | Threads | Admission |
@@ -130,6 +130,8 @@ all lanes.
 | download | 2 | Background/lead-time `playback-info`, unsigned downloads, background audio delivery; POST uploads, library additions and playlist download/prepare/import admission |
 | watch | 4 | `watch=1` streams; never the control endpoints |
 | artwork | 2 | YouTube images, discovery covers, playlist artwork and profile-image reads |
+| movie-media | 4 | GET, HEAD and OPTIONS below `/api/movies/media/` |
+| bell | 24 | `/api/playback/wait` only. An open app waits up to 20 seconds for a press on another device; at most 20 wait at once, so the lane always answers. The waiting time stays out of the request timings |
 
 The old dispatcher had 18 threads: ordinary 6, listener 2, control 2, media 4,
 watch 4. Its "control" class held admin snapshots, while Connect used ordinary

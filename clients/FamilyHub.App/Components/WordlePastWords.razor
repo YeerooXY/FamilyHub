@@ -9,7 +9,7 @@
 
 <section class="dw-past" data-view="@(selected is null ? "list" : "detail")" aria-labelledby="dw-past-title">
     <header class="dw-past-head">
-        <button id="dw-past-back" class="dw-icon" type="button" aria-label="@BackLabel" title="@BackLabel" @onclick="Back"><MusicIcon Name="back" /></button>
+        <button id="dw-past-back" class="dw-icon" type="button" data-dw-back aria-label="@BackLabel" title="@BackLabel" @onclick="Back"><MusicIcon Name="back" /></button>
         <h2 id="dw-past-title" tabindex="-1">@L["Past words"]</h2>
     </header>
     <div class="dw-past-grid">
@@ -18,7 +18,7 @@
             {
                 <div role="status">
                     @if (loading) { <Notice Level="wait" Message="@L["Loading past words"].Value" /> }
-                    else if (error is not null) { <Notice Level="error" Message="@L[error].Value" /> <button class="dw-past-more" type="button" @onclick="() => LoadDays(null)">@L["Retry"]</button> }
+                    else if (error is not null) { <Notice Level="error" Message="@L[error].Value" /> <button class="dw-past-more" type="button" @onclick="Retry">@L["Retry"]</button> }
                     else { <Notice Level="empty" Message="@L["Past words appear after the first day you play."].Value" /> }
                 </div>
             }
@@ -151,6 +151,13 @@
         finally { loading = false; }
     }
 
+    // The button leaves while the days load.
+    private Task Retry()
+    {
+        focusTarget = "dw-past-title";
+        return LoadDays(null);
+    }
+
     private async Task LoadOlder()
     {
         if (loading || days.Count == 0) return;
@@ -179,14 +186,14 @@
         StateHasChanged();
     }
 
-    private Task Back()
+    private async Task Back()
     {
+        narrow = await JS.InvokeAsync<bool>("familyhub.isPhone"); // a phone can have been turned since the page opened
         if (selected is { } day && narrow)
         {
             selected = null; boards = null; focusTarget = "dw-day-" + day.Date;
-            return Task.CompletedTask;
         }
-        return Closed.InvokeAsync();
+        else await Closed.InvokeAsync();
     }
 
     private void Toggle(string id) => expanded = expanded == id ? null : id;

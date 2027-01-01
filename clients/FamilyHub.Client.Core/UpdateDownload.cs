@@ -21,7 +21,8 @@ public static class UpdateDownload
     {
         if (!PublicAppReleases.ValidPackage(release.Sha256, release.Size)) throw new InvalidDataException("The update download has an unexpected size.");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(partial))!);
-        await using var output = new FileStream(partial, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true);
+        // Taking over from the download in the background opens the file right after it was written.
+        await using var output = HeldFile.Again(() => new FileStream(partial, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true));
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
         var have = output.Length > release.Size ? 0 : output.Length;

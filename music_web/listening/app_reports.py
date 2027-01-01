@@ -11,7 +11,8 @@ import time
 
 log = logging.getLogger("music_web.reports")
 
-AREAS = frozenset({"app", "network", "music", "movies", "fitness", "treadmill", "wordle", "files", "sudoku", "games"})
+AREAS = frozenset({"app", "network", "music", "playback", "movies", "fitness", "treadmill", "wordle", "files", "sudoku", "games",
+                   "food", "groceries", "phone-notices", "access-keys"})
 # Network changes are expected; everything else is a failure and is logged as a warning.
 INFO_AREAS = frozenset({"network"})
 EVENT = re.compile(r"[a-z][a-z0-9_]{0,47}\Z")

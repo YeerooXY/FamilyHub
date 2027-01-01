@@ -50,8 +50,8 @@ export function createDownloadsUi(ctx) {
         downloadTray.style.setProperty("--movie-tray-player", playerInset + "px");
         downloadTray.style.removeProperty("--movie-tray-clearance");
         const rect = downloadToggle.getBoundingClientRect();
-        // Leave room for the focused card and shelf arrows before the arrows fade in.
-        const blockers = [...ctx.catalogue.querySelectorAll('.movie-shelf-arrow[aria-disabled="false"]')];
+        // Leave room for the focused card and shelf arrows before the arrows fade in, and for the bar while somebody picks a film for others.
+        const blockers = [...ctx.catalogue.querySelectorAll('.movie-shelf-arrow[aria-disabled="false"]'), ...host.querySelectorAll(".movie-choosing:not([hidden])")];
         if (document.activeElement?.matches(".movie-card")) blockers.push(document.activeElement);
         const overlaps = blockers.map(node => node.getBoundingClientRect()).filter(box =>
             box.width && box.height && box.left < rect.right + 12 && box.right > rect.left - 12)

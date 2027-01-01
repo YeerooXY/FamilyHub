@@ -70,9 +70,9 @@
   .player-bar { margin-inline:-8px; padding:var(--fh-space-3) var(--fh-space-5) 3px; }
 }
 
-#mute-toggle { display:grid; place-items:center; width:36px; min-width:36px; min-height:44px; flex-shrink:0; }
-#mute-toggle .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
-#mute-toggle[aria-pressed=true] { color:var(--muted); }
+:is(#mute-toggle,#remote-mute) { display:grid; place-items:center; width:36px; min-width:36px; min-height:44px; flex-shrink:0; }
+:is(#mute-toggle,#remote-mute) .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
+:is(#mute-toggle,#remote-mute)[aria-pressed=true] { color:var(--muted); }
 .player-tools:not(.popup-menu) #listen-together { display:grid; place-items:center; width:44px; min-width:44px; min-height:44px; padding:var(--fh-space-2); flex-shrink:0; }
 .player-tools:not(.popup-menu) #listen-together .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
 @media(max-width:720px) {
@@ -161,11 +161,11 @@
 #connect-device.is-remote { color:var(--fh-accent); }
 .connect-body { display:flex; flex-direction:column; flex:1; min-height:100%; padding-bottom:var(--fh-space-2); }
 .connect-devices,.connect-outputs { display:grid; gap:0; padding:0 var(--fh-space-2); }
-.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "volume volume"; align-items:center; column-gap:var(--fh-space-4); min-height:64px; padding:var(--fh-space-2) var(--fh-space-4); border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-accent); }
+.connect-current { display:grid; grid-template-columns:24px minmax(0,1fr); grid-template-areas:"icon text" "note note" "volume volume" "stop stop"; align-items:center; column-gap:var(--fh-space-4); min-height:64px; padding:var(--fh-space-2) var(--fh-space-4); border-radius:var(--fh-radius-md); background:var(--fh-raised); color:var(--fh-accent); }
 .connect-current-icon { grid-area:icon; display:grid; place-items:center; color:var(--fh-accent); }
 .connect-current-icon .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
 .connect-current-text { grid-area:text; display:grid; gap:2px; min-width:0; }
-.connect-current-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fh-text-md); font-weight:400; line-height:1.4; color:var(--fh-accent); }
+.connect-current-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-size:var(--fh-text-md); font-weight:400; line-height:1.4; color:var(--fh-accent); }
 .connect-current-song { display:flex; align-items:center; gap:var(--fh-space-1); min-width:0; font-size:var(--fh-text-sm); color:var(--fh-accent); }
 .connect-current-song>span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .connect-volume { grid-area:volume; display:grid; grid-template-columns:16px minmax(0,1fr) 16px; align-items:center; gap:var(--fh-space-3); margin-top:var(--fh-space-2); color:var(--fh-muted); }
@@ -198,7 +198,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .connect-help-row .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); flex-shrink:0; color:var(--fh-muted); transition:transform .2s ease; }
 .connect-help-row[aria-expanded=true] .icon { transform:rotate(180deg); }
 .connect-help-text { margin:0 var(--fh-space-3) var(--fh-space-2); font-size:var(--fh-text-sm); line-height:1.5; color:var(--fh-muted); }
-.connect-bluetooth { display:flex; align-items:center; gap:var(--fh-space-4); margin:0 var(--fh-space-2); min-height:56px; padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); font-size:var(--fh-text-md); font-weight:700; color:var(--fh-ink); background:transparent; }
+.connect-bluetooth { display:flex; align-items:center; gap:var(--fh-space-4); text-align:left; margin:0 var(--fh-space-2); min-height:56px; padding:0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); font-size:var(--fh-text-md); font-weight:700; color:var(--fh-ink); background:transparent; }
 .connect-bluetooth:hover { background:var(--fh-raised); transform:none; }
 .connect-bluetooth .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); flex-shrink:0; }
 .device-playing { display:flex; align-items:flex-end; gap:2px; width:13px; height:12px; flex-shrink:0; }
@@ -208,7 +208,7 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 @media(max-width:720px) {
  .connect-body { padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
  .connect-devices,.connect-outputs,.connect-help { padding:0 var(--fh-space-2); }
- .connect-current { grid-template-columns:minmax(0,1fr) 56px; grid-template-areas:"text icon" "volume volume"; column-gap:var(--fh-space-3); min-height:0; padding:var(--fh-space-5) var(--fh-space-4) var(--fh-space-4); border-radius:var(--fh-radius-lg); background:var(--fh-raised-2); margin-bottom:var(--fh-space-2); }
+ .connect-current { grid-template-columns:minmax(0,1fr) 56px; grid-template-areas:"text icon" "transport transport" "note note" "volume volume" "stop stop"; column-gap:var(--fh-space-3); min-height:0; padding:var(--fh-space-5) var(--fh-space-4) var(--fh-space-4); border-radius:var(--fh-radius-lg); background:var(--fh-raised-2); margin-bottom:var(--fh-space-2); }
  .connect-current-name { font-size:var(--fh-text-2xl); font-weight:700; line-height:1.2; color:var(--fh-ink); }
  .connect-current-text { gap:var(--fh-space-2); }
  .connect-current-song { font-size:var(--fh-text-md); gap:var(--fh-space-2); }
@@ -233,13 +233,21 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .connect-bluetooth { flex-direction:column; justify-content:center; gap:var(--fh-space-2); min-height:74px; margin:var(--fh-space-2) var(--fh-space-4) 0; border-radius:var(--fh-radius-sm); font-size:var(--fh-text-md); font-weight:400; background:var(--fh-raised-2); }
  .connect-bluetooth:hover { background:var(--fh-raised-2); }
 }
-/* The dialog sits inside the player bar's tools: keep that bar's hover zoom, 24 px sheet icons and
-   110 px input cap from reaching the panel. */
-#audio-output-dialog button:hover,#audio-output-dialog button:active { transform:none; }
-#audio-output-dialog .connect-help-row .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
-#audio-output-dialog #connect-volume { max-width:none; }
+/* The card of another device: its transport buttons on phones, where the bar has no room for them, its volume, and Stop. */
+.connect-transport { display:none; }
+.connect-note { grid-area:note; margin:var(--fh-space-1) 0 0 40px; font-size:var(--fh-text-sm); line-height:1.4; color:var(--fh-muted); }
+.connect-stop { grid-area:stop; justify-self:start; display:flex; align-items:center; gap:var(--fh-space-2); min-height:44px; margin:var(--fh-space-2) 0 0 40px; padding:0 var(--fh-space-4) 0 var(--fh-space-3); border:0; border-radius:var(--fh-radius-md); font-size:var(--fh-text-sm); font-weight:700; color:var(--fh-ink); background:color-mix(in srgb, var(--fh-ink) 10%, transparent); }
+.connect-stop:hover:not([aria-disabled=true]) { background:color-mix(in srgb, var(--fh-ink) 18%, transparent); }
+.connect-stop .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); }
+#connect-trouble { max-width:none; margin:0 0 var(--fh-space-2); }
 @media(max-width:720px) {
  #audio-output-dialog .connect-current-icon { display:flex; flex-direction:column; align-items:center; }
+ .connect-transport { grid-area:transport; display:flex; align-items:center; justify-content:space-between; margin-top:var(--fh-space-4); }
+ .connect-transport button { display:grid; place-items:center; width:48px; min-width:48px; height:48px; padding:0; border-radius:50%; }
+ .connect-transport .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
+ .connect-transport button[aria-pressed=true] { color:var(--fh-accent); }
+ .connect-note { margin:var(--fh-space-4) 0 0; font-size:var(--fh-text-md); }
+ .connect-stop { justify-self:stretch; justify-content:center; min-height:48px; margin:var(--fh-space-3) 0 0; font-size:var(--fh-text-md); }
 }
 @media(prefers-reduced-motion:reduce) { .device-playing span { animation:none; } .connect-help-row .icon { transition:none; } }
 @media(max-width:720px) { .player-tools { width:148px; } .player-tools #mute-toggle { display:none; } .player-tools .app-update { display:none; } .player-bar:has(.local-pause-button) .player-tools { width:200px; } .player-bar:has(.local-pause-button) .now-playing-group { padding-right:208px; } }
@@ -297,12 +305,19 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
 .remote-mini-copy { display:grid; gap:2px; min-width:0; }
 .remote-mini-copy strong,.remote-mini-copy small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .remote-mini-copy small { color:var(--fh-muted); }
-.remote-mini-toggle { grid-area:toggle; display:grid; place-items:center; padding:0; border:0; border-radius:50%; color:var(--fh-bg); background:var(--fh-ink); }
+.remote-mini-toggle { position:relative; grid-area:toggle; display:grid; place-items:center; padding:0; border:0; border-radius:50%; color:var(--fh-bg); background:var(--fh-ink); }
 .remote-mini-toggle:hover:not([aria-disabled=true]) { background:var(--fh-ink); transform:scale(1.04); }
 .remote-mini-line { grid-area:line; }
+/* The whole line opens Connect. Its press area reaches down into the bar on wide windows, and over the song on phones. */
+#remote-connect { position:relative; display:flex; align-items:center; gap:var(--fh-space-2); min-width:0; height:100%; min-height:0; padding:0 var(--fh-space-2); border:0; border-radius:var(--fh-radius-sm); font:inherit; line-height:inherit; color:inherit; background:transparent; }
+@media(hover:hover) { #remote-connect:hover { background:color-mix(in srgb, var(--fh-accent) 14%, transparent); } }
+#remote-connect>span { overflow:hidden; text-overflow:ellipsis; }
+#remote-connect::after { content:""; position:absolute; inset:0 0 -20px; }
 .remote-mini-buttons { display:flex; align-items:center; justify-content:center; gap:var(--fh-space-4); }
-.remote-mini-step { display:grid; place-items:center; width:32px; height:32px; padding:0; border:0; border-radius:50%; color:var(--fh-muted); background:transparent; }
+.remote-mini-step { position:relative; display:grid; place-items:center; width:32px; height:32px; min-height:32px; padding:0; border:0; border-radius:50%; color:var(--fh-muted); background:transparent; }
 .remote-mini-step:hover:not([aria-disabled=true]) { color:var(--fh-ink); }
+.remote-mini-step[aria-pressed=true],.remote-mini-step[aria-pressed=true]:hover:not([aria-disabled=true]) { color:var(--fh-accent); }
+:is(.remote-mini-step,.remote-mini-toggle)::after { content:""; position:absolute; inset:-6px; }
 .remote-mini-step .icon { width:var(--fh-icon-sm); height:var(--fh-icon-sm); }
 .remote-mini-here { grid-area:here; display:flex; align-items:center; gap:var(--fh-space-2); padding:0; border:0; color:var(--fh-ink); background:transparent; font-weight:700; }
 .remote-mini-here .icon { width:var(--fh-icon-md); height:var(--fh-icon-md); flex-shrink:0; color:var(--fh-accent); }
@@ -317,10 +332,12 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .device-strip { position:relative; z-index:4; grid-column:1 / -1; grid-row:3; align-self:start; margin:0 -8px; }
  body:has(#device-strip) .player-bar:not(.is-expanded) { align-self:end; height:80px; }
  body:has(#device-strip) .lyrics-view { bottom:calc(var(--player-height) + 8px); }
- .remote-mini { grid-area:player; z-index:4; grid-template-columns:minmax(180px,1fr) minmax(240px,2fr) minmax(180px,1fr); grid-template-rows:24px minmax(0,1fr);
-   grid-template-areas:"line line line" "main toggle here"; column-gap:var(--fh-space-4); margin:0 -8px; background:var(--frame-bg); }
+ .remote-mini { grid-area:player; z-index:4; grid-template-columns:minmax(180px,1fr) minmax(240px,2fr) minmax(200px,1fr); grid-template-rows:24px minmax(0,1fr);
+   grid-template-areas:"line line line" "main toggle side"; column-gap:var(--fh-space-4); margin:0 -8px; background:var(--frame-bg); }
  .remote-mini-main { align-self:center; justify-self:start; max-width:100%; margin-left:var(--fh-space-2); padding:0 var(--fh-space-2); }
- .remote-mini .remote-mini-here { justify-self:end; align-self:center; margin-right:var(--fh-space-4); padding:var(--fh-space-1) var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 30%, transparent); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-sm); }
+ .remote-mini-side { grid-area:side; display:flex; align-items:center; justify-content:flex-end; gap:var(--fh-space-1); min-width:0; margin-right:var(--fh-space-4); }
+ .remote-mini-side .volume-meter { flex:0 1 110px; margin-right:var(--fh-space-3); }
+ .remote-mini .remote-mini-here { flex-shrink:0; padding:var(--fh-space-1) var(--fh-space-3); border:1px solid color-mix(in srgb, var(--fh-ink) 30%, transparent); border-radius:var(--fh-radius-pill); font-size:var(--fh-text-sm); }
  .remote-mini .remote-mini-here:hover:not([aria-disabled=true]) { background:color-mix(in srgb, var(--fh-ink) 12%, transparent); transform:scale(1.03); }
  .remote-mini-main .cover { width:44px; height:44px; border-radius:var(--fh-radius-sm); }
  .remote-mini-copy strong { font-size:var(--fh-text-sm); }
@@ -349,9 +366,12 @@ button.device-option:hover:not([aria-disabled=true]),button.device-option:focus-
  .remote-mini-copy strong { font-size:var(--fh-text-sm); }
  .remote-mini-copy small { font-size:var(--fh-text-xs); }
  .remote-mini-toggle { align-self:center; justify-self:start; width:44px; height:44px; min-height:44px; }
+ .remote-mini-toggle::after { content:none; }
  .remote-mini-toggle .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }
- .remote-mini-center, .remote-mini-buttons, .remote-mini-seek { display:contents; }
- .remote-mini-step { display:none; }
+ .remote-mini-center, .remote-mini-buttons, .remote-mini-seek, .remote-mini-side { display:contents; }
+ .remote-mini-step,#remote-mute,.remote-mini-side .volume-meter { display:none; }
+ #remote-connect { position:static; margin-left:calc(-1 * var(--fh-space-2)); }
+ #remote-connect::after { inset:0 104px 0 0; }
  .remote-mini-toggle { grid-area:toggle; }
  .remote-mini-here { justify-self:center; align-self:center; justify-content:center; width:44px; height:44px; border-radius:50%; }
  .remote-mini-here .icon { width:var(--fh-icon-lg); height:var(--fh-icon-lg); }

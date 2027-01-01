@@ -90,6 +90,10 @@ export function createPlayerFullscreen({ctx, root, button, playPause, reportFail
 export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscreenUi, showShortcut}) {
     const {media, surface, back, signal} = ctx;
     const {fullscreen, isFullscreen, toggleFullscreen} = fullscreenUi;
+    // Small layers of other modules (the chat field): each closes itself on Escape and Back and says whether it was open.
+    const closers = [], closeLayer = () => closers.some(close => close());
+    // A layer that covers the film takes the keys that would steer it, and says whether it did.
+    const layerKeys = [];
     let lastInteraction = -Infinity;
     let hide, show;
     // Surface: a tap or click on the picture. Touch toggles the controls, a mouse toggles play, double click goes fullscreen.
@@ -198,7 +202,9 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
         const {nextCard, playNow, watchCredits, skipSegment} = overlays;
         const {setChapterStrip} = seekUi;
         // TV remotes use the arrows to move between controls and scrub on the seek bar.
-        const rows = () => [[back, ...(!info.hidden ? [infoClose] : [])], ...(!nextCard.hidden ? [[playNow], [watchCredits]] : []),
+        const shown = selector => [...root.querySelectorAll(selector)].filter(control => control.getClientRects().length);
+        const rows = () => [[back, ...shown(".movie-watch-open, .movie-watch-pill button"), ...(!info.hidden ? [infoClose] : [])],
+            ...shown(".movie-watch-break button, .movie-end-open").map(control => [control]), ...(!nextCard.hidden ? [[playNow], [watchCredits]] : []),
             ...(overlays.activeSkip ? [[skipSegment]] : []), ...(!chapterStrip.hidden ? [[...chapterStrip.children]] : []), [seek],
             [playPause, rewind, forward, episodesButton, nextButton, tracksButton, styleButton, chaptersButton, fullscreen].filter(b => !b.hidden)];
         function moveFocus(target, key) {
@@ -228,6 +234,7 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
             const dialog = [...ctx.surface.querySelectorAll("dialog[open]")].at(-1);
             if (dialog) dialog.close();
             else if (sheetsUi.openSheet) closeSheet();
+            else if (closeLayer());
             else if (!chapterStrip.hidden) setChapterStrip(false);
             else if (!info.hidden) closePlaybackInfo();
             else if (isFullscreen() && !event.detail?.navigation) void toggleFullscreen();
@@ -262,6 +269,7 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
                 event.preventDefault();
                 if (event.repeat) return;
                 if (sheetsUi.openSheet) closeSheet();
+                else if (closeLayer());
                 else if (!chapterStrip.hidden) setChapterStrip(false);
                 else if (!info.hidden) closePlaybackInfo();
                 else if (fullscreenUi.pending) return;
@@ -277,6 +285,7 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
                 return;
             }
             if (event.altKey) return;
+            if (event.keyCode !== 461 && key !== "browserback" && layerKeys.some(use => use(event))) return;
             if (key === "i") {
                 event.preventDefault();
                 if (!event.repeat) togglePlaybackInfo();
@@ -321,7 +330,7 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
                 return;
             }
             if ((key === " " || key === "spacebar") && (chaptersButton.contains(target) ||
-                target.closest(".movie-segment-skip, .movie-next-card button, .movie-playback-info button, .movie-chapter-strip button"))) return;
+                target.closest(".movie-segment-skip, .movie-next-card button, .movie-playback-info button, .movie-chapter-strip button, .movie-watch button, .movie-watch-open, .movie-end-open"))) return;
             if (key === " " || key === "spacebar" || key === "k" || key === "enter" && !target.closest("button")) {
                 event.preventDefault();
                 if (!event.repeat) toggle();
@@ -351,7 +360,7 @@ export function createPlayerInput({ctx, root, playPause, skip, toggle, fullscree
         }
     }
 
-    return {surfaceLayer, fastBadge, attachIdle, attachKeys, show: delay => show(delay),
+    return {surfaceLayer, fastBadge, attachIdle, attachKeys, closers, layerKeys, show: delay => show(delay),
         get lastInteraction() { return lastInteraction; }, clearTapTimer: () => clearTimeout(tapTimer)};
 }
 

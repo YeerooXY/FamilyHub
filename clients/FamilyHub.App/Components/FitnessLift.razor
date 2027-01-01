@@ -341,7 +341,7 @@
         // Everything is done: the workout starts over, with its time and calories from zero.
         if (next is null) { done.Clear(); next = Today.Items[0]; (workoutStarted, pausedSoFar, kcalSoFar) = (null, 0, 0); }
         // A new workout first offers the heart rate step (the screen after Start workout), unless a heart rate is coming in.
-        if (workoutStarted is null && !heartPassed && WorkoutHeartStep.Needed(Services)) { heartStep = true; return; }
+        if (workoutStarted is null && !heartPassed && WorkoutHeartStep.Needed(Services, Session)) { heartStep = true; return; }
         heartPassed = false;
         if (Services.GetService<HeartRateSession>() is { } heart) heart.KeepConnected = true;
         // The chosen music starts with the first exercise of the workout.

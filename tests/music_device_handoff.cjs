@@ -140,6 +140,8 @@ async function run() {
         }
 
         async function endSong(page) {
+            // A song can play before the browser knows its length.
+            await page.waitForFunction(() => Number.isFinite(decks[deckIndex].duration), undefined, { timeout: 6000 });
             await page.evaluate(() => {
                 const deck = decks[deckIndex];
                 window.fixtureTrackEnded = false;
@@ -217,8 +219,34 @@ async function run() {
             'A paused handoff must retain the upcoming songs');
         await receiver.locator('#play').click();
         await playing(receiver, previous.id);
+
+        // Volume, shuffle, repeat and stop from another device.
+        const target = await receiver.evaluate(() => deviceId);
+        const press = (action, value) => sender.evaluate(({ target, action, value }) =>
+            api('/api/playback/control', { method: 'POST', json: { from: deviceId, to: target, action, value } }), { target, action, value });
+        const row = async expected => {
+            let seen;
+            for (const end = Date.now() + 12000; Date.now() < end; await sender.waitForTimeout(300)) {
+                seen = await sender.evaluate(async target => (await api('/api/playback/devices?device_id=' + deviceId)).devices.find(device => device.id === target), target);
+                if (seen && Object.entries(expected).every(([name, value]) => (seen[name]?.id ?? seen[name] ?? null) === value)) return;
+            }
+            assert.fail('Expected ' + JSON.stringify(expected) + ' but the device reports ' + JSON.stringify(seen));
+        };
+        await row({ status: 'playing', repeat_mode: 'all', shuffle: true });
+        await press('volume', 0.35);
+        await press('shuffle', false);
+        await press('repeat', 'one');
+        await row({ volume: 0.35, shuffle: false, repeat_mode: 'one', track: previous.id });
+        assert.deepEqual(await receiver.evaluate(() => [$('volume').value, $('shuffle-toggle').getAttribute('aria-pressed'), repeatMode, localStorage.getItem('music:volume')]),
+            ['0.35', 'false', 'one', '0.35'], 'The browser player must take and keep a volume, shuffle and repeat from another device');
+        await press('stop');
+        await row({ status: 'paused', track: null });
+        assert.deepEqual(await receiver.evaluate(() => [decks[deckIndex].paused, currentTrack.id]), [true, previous.id], 'A stopped browser keeps its song');
+        await receiver.locator('#play').click();
+        await playing(receiver, previous.id);
+        await row({ status: 'playing', track: previous.id });
         assert.deepEqual(pageErrors, []);
-        console.log('PASS: competing playback, playing and paused handoff, unattended queue advance, return handoff, and repeat all.');
+        console.log('PASS: competing playback, playing and paused handoff, unattended queue advance, return handoff, repeat all, and volume, shuffle, repeat and stop from another device.');
     } finally {
         releaseAck();
         await browser?.close();

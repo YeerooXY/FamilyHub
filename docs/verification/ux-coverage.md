@@ -1,5 +1,59 @@
 # Interface verification
 
+## 31 December 2026 Fitness: heart rate from a watch, after the workout
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Devices with Health Connect: the offer during a search, asking, refused, no more questions, connected, looking up, added, nothing shared, errors, Bluetooth off | Windows Chromium 1280 x 720, 640 and 2000 px, Mac WebKit 1280 and 850 px, Pixel 7 360 x 640, 412 x 840 and on its side, iPhone 13, 375 x 667 and on its side (emulated), English and Hungarian. The real Android app on two emulators (Android 14 and 16). Dark only, as Fitness has no light theme. | Rows and cards slide in; nothing moves with reduced motion. | The card's button after adding, connecting and coming back from Android's pages; "Add a device" after the bin. | The note below the list, which also comes into view on a low window; errors as an alert. |
+| The step before a workout with Health Connect | The same windows. | The same. | The card's button after adding. | The same note. |
+| The workout summary before and after the readings arrive | The same windows. | The line fades in; with reduced motion it stands at once. | Stays on the title when the line arrives. | "Heart rate added". |
+
+[Record](watch-heart-rate-2026-12-31/README.md). A real watch that shares with Health Connect remains.
+
+## 31 December 2026 Settings: access keys
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| The panel in Accounts: no key, two keys, the longest name, the list did not load, an older server | Windows Chromium 1280 x 720 and 2000 x 1100, Mac WebKit 1180 x 760, Pixel 7 360 x 640 and on its side, iPhone 13 (emulated), English and Hungarian. Dark only, as Settings has no light theme. | Buttons grow and glow. | "New key" after the list loaded again; the next key, then "New key" after removing one. | The error; each trash button names its program. |
+| The window for a new key: empty, no name, a name twice, saving, the key, copied | The same windows, and the real app on an Android 16 emulator with its keyboard. On a phone on its side it scrolls. | The window's own arrival. | The name on opening and after an error, "Copy the key" when it is made, "New key" after closing. | The error, "Key copied", "Address copied". |
+| The question before removing: waiting, error | The same windows. | The same. | Cancel on opening, the trash button after Cancel or Escape. | The question as the window's name, the error. |
+
+[Record](access-keys-2026-12-31/README.md). A real PC in the background and after sleep remains.
+
+## 31 December 2026 Music: volume, shuffle, repeat and stop on another device
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| The bar for another device: shuffle, repeat, volume, the line that opens Connect; an older app, an iPhone without a volume, a press that did not arrive | Windows Chromium 1280 x 720, 760 and 2000 px, Mac WebKit 1180 x 760, Pixel 7 360 x 640 and 820 px, iPhone 13, two phones on their side (emulated), English and Hungarian. Dark only. | Buttons grow and glow; the glow alone with reduced motion. | Play on the new bar when it replaces the idle player bar, the mute button when the slider goes, the button that opened Connect after closing. | "Playing on" and the device, the pressed state of shuffle and repeat, the reason of a control that is off, the error. |
+| Connect while another device plays: song buttons and volume in its card, Stop, the error under the card | The same windows. On a phone on its side it uses the whole height. | Unchanged. | Close when a pressed control goes, Play after Stop. | "Stopped on ..." and the error. |
+| Messages while a phone shows the full player | iPhone 13 and Pixel 7 (emulated). | Unchanged. | Unchanged. | Unchanged. |
+| A computer that rests behind other windows: its paused song leaves the bar here, music can still be sent to it | Windows Chromium 1280 x 720, Mac WebKit 1180 x 760, Pixel 7 360 x 640 and iPhone 13 (emulated), English and Hungarian. | Unchanged. | Play of this device's own bar when the other bar goes. | Unchanged. |
+| An Android phone paused from here while it lies in a pocket, its volume in its own steps, a press that nobody collects there, a song that still loads there | Windows Chromium 1280 x 720, Mac WebKit 1180 x 760, Pixel 7 360 x 640 and iPhone 13 (emulated), English and Hungarian; the real Android app on two emulators (Android 16 and 14). | The line under the song waits while it loads; the slider moves with the phone's own button. | Stays on the pressed button or the slider; Play of this device's own bar when the other device leaves the list. | "The change did not reach ...", and it goes with the next press. |
+
+[Record](device-controls-2026-12-31/README.md). Two real devices, a real Mac and an iPhone remain.
+
+## 31 December 2026 Wordle: special days
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Special days: the month, the coming days, a day with word, texts and picture; empty, not saved, saved, saving, cut line, short or unknown word, normal word again | Windows Chromium 1280 x 720 and 2000 x 1060, Mac WebKit 1180 x 760, 360 x 640, iPhone 13 and a phone on its side (emulated), light and dark, English and Hungarian; the real app on an Android 16 emulator with its keyboard. | Tiles change colour, the chosen day grows and glows. Reduced motion keeps the colour and the glow. | Save after Done on a phone's keyboard. Title on opening, the date after choosing a day, the same day after Back, the line with the result when a pressed button leaves. One day of the month takes part in Tab, arrow keys go on. | Month, result of saving, wrong words, a picture that failed; each day with its word and state. |
+| Past words: Back, Retry, the arrow at the top | The four profiles. | Unchanged. | The day it came from, the title after Retry, the menu button after closing. | Unchanged. |
+| The page after the puzzle on a special day without a text, or with one in Hungarian alone | The four profiles, English and Hungarian. | Unchanged. | Unchanged. | No message when there is nothing to show. |
+
+[Record](wordle-special-days-2026-12-31/README.md). Real phones and a real Mac remain.
+
+## 30 December 2026 Watching together, and the screen after the film
+
+| Screen or state | Layout | Motion | Focus | Announcements |
+| --- | --- | --- | --- | --- |
+| Film player with others: the pill, the list of people, the break card, chat messages and field, waiting for somebody, lost connection | Windows Chromium, Mac WebKit, Pixel 7 and iPhone 13, 360 x 640, 375 x 553, phones on their side, a tablet, 1920 x 1080 and 2000 x 1000 (emulated), English and Hungarian, one to five people. Dark only. | Messages arrive and the glow follows the pointer. Reduced motion and effects off keep the glow and drop the rest. | The card takes the focus of the button that opened it, Play gets it back. The field returns it to its button. Escape and Android Back close one layer at a time. | Who joins, leaves, pauses, jumps, takes a break or loses the connection; messages with the sender's name. |
+| An invitation on any screen of the app | The four profiles, above the bottom row on phones. | The popup's own arrival. | The focus stays where it was; the button that leaves hands it on. | The popup's heading. |
+| The screen after the film: tiles, hearts, faces with scores, messages, "What next?" | Same windows, 640 x 330 and 800 x 700 as well. | Tiles grow and glow; none of it with reduced motion. | First tile on opening, arrow keys to the nearest control, "What next?" after going back. | The dialog's name, each heart's number, who is choosing. |
+| Picking a film for everyone: the bar in the library | The four profiles inside the app's own shell. | None. | Stays in the library; the screen after the film gets it back. | The bar's text and new messages. |
+| Title page: the family's score | PC Chromium, iPhone 13, 360 px. | None. | Not a control. | "The family gave it 4.5 of 5 hearts". |
+
+Records: [watching together](watch-together-2026-12-30/README.md), [the screen after the film](end-of-session-2026-12-30/README.md). Real phones, a real Mac and a television remain.
+
 ## 27 December 2026 Phone notifications for shopping requests
 
 | Screen or state | Layout | Motion | Focus | Announcements |
@@ -950,3 +1004,28 @@ Emulated only. This screen has one theme, dark.
 | [Combining, amounts of a combined food, its usual amounts](food-sets-2026-12-30/README.md) | 30 Dec 2026 | 30 Dec 2026 | never | 30 Dec 2026 | never | 30 Dec 2026 | 30 Dec 2026 |
 
 Emulated only. This screen has one theme, dark.
+
+## 31 December 2026 Games site: heroes for several people
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Start, lobby, game, whole map, menu, result; host and guest; one and twelve people | Seven emulated profiles, 360 to 2000 px, phones upright and on their side. | Teammates glide; reduced motion stops growing and idle movement. | Every window and every control that goes has a successor; Tab, Enter, Space, Escape and Back. | Events, arrivals and errors are told in status lines. Text contrast at least 4.5. The map itself needs sight. | English and Hungarian; wrong code, full, removed, line lost, old page. |
+
+[Record](games-site-2026-12-31/README.md). Real phones, a real Mac and a screen reader remain.
+
+## 31 December 2026 Games site: Bricks Away
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Start with levels, room, game, result; one and two players | Seven emulated profiles, 360 to 2000 px. | Star, points and scraps; reduced motion drops them. | Stage, windows, balls and the Explode button have successors; aiming and shooting with the keys. | Balls and blocks differ by sign as well as colour. Not tried with a screen reader. | English and Hungarian; locked balls say what opens them. |
+| Level editor, goal and name, share, My levels | The same seven profiles. | None of its own. | Everything on the stage also with the keys; focus returns to the stage after each window. | Picked block and changes are spoken; faults are marked with a line and named. | Every refusal says what to do. |
+
+[Record](games-bricks-2026-12-31/README.md). Real phones, a real Mac and a screen reader remain.
+
+## 1 January 2027 Movies: lag when starting a search
+
+The rows of the Movies home are measured together instead of one by one (`movie-shelves.js`, `movie-collections.js`). Nothing looks different. Longest block with the processor slowed six times: first letter 138 to 40 ms, clearing the search 1078 to 170 ms. Style passes for clearing: 102 to 4, kept by `tests/movies_search_speed.cjs`. The Movies tests for home, search bar, typing, collections, genres, phones, film page, Continue watching, loading, web and looks pass in the emulated profiles. Not measured on a real phone.
+
+## 1 January 2027 Movies on phones: arrow, three dots and the row under Play
+
+The back arrow is level with the search field, the three dots on a card stand in the middle of their circle, and the row of dots under Play is centred with equal gaps (`phone-nav.css`, `movies-cards.css`). `tests/movies_phone.cjs` measures them on three Android widths and the iPhone profile. [Record](movies-phone-alignment-2027-01-01/README.md). Emulated only; a real phone remains.

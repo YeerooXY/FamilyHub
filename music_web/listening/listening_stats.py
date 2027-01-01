@@ -216,8 +216,8 @@ class ListeningStats:
         daily = data['daily'].setdefault(user, {})
         daily[day] = daily.get(day, 0) + seconds
 
-    def heartbeat(self, user, device_id, playing, count_time=True, track=None, *, writes=None):
-        """count_time=False keeps presence only, for clients that report their time through sync()."""
+    def heartbeat(self, user, device_id, playing, count_time=True, track=None, *, writes=None, present=True):
+        """count_time=False keeps presence only, for clients that report their time through sync(). present=False is a device nobody is at."""
         done = None
         with self.lock:
             now = self.clock()
@@ -234,7 +234,10 @@ class ListeningStats:
                     self.legacy_dirty = True
             if key not in self.devices and len(self.devices) >= 512:
                 raise ValueError('Too many active players.')
-            self.devices[key] = {'at': now, 'playing': playing, 'track': track if playing else None}
+            if present:
+                self.devices[key] = {'at': now, 'playing': playing, 'track': track if playing else None}
+            else:
+                self.devices.pop(key, None)
             if self.legacy_dirty and was_counting and (self.last_write is None or now - self.last_write >= 30 or not playing):
                 done = self._write(now)
         if writes is None:

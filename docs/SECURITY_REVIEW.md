@@ -61,11 +61,12 @@ The host check applies to every request. Unsafe methods require a matching `Orig
 
 | Routes without a FamilyHub session | Access and purpose |
 | --- | --- |
+| `GET /api/access-keys/mine`, `GET /api/playback/devices`, `GET /api/playback/devices/<device_id>/queue`, `GET /api/playback/handoff/<command_id>`, `GET /api/playback/find`, `GET /api/artwork/<source_id>`, `POST /api/playback/control`, `POST /api/playback/play` | A program such as Home Assistant can send an access key instead of a session (`Authorization: Bearer fhk_…`). See "Access keys" below. |
 | `GET, POST /login` | Browser sign-in and profile selection. POST requires CSRF and the password when the selected account requires one. |
 | `GET /static/<path:filename>` | Browser assets. Browser-disabled mode removes access to this route. |
 | `GET /api/connect` | Family-mode bootstrap returns public profile labels and provides CSRF. |
 | `POST /api/profiles` | Adds an ordinary family profile within the profile limit. Requires CSRF and a creation rate limit. |
-| `POST /api/profile/select` | Establishes a profile session. Requires CSRF and the configured password for protected profiles. |
+| `POST /api/profile/select` | Establishes a profile session. Requires CSRF and the configured password for protected profiles. Eight wrong passwords for a profile, or thirty in all, close this for the rest of five minutes; right ones do not count. |
 | `GET /api/profile-images/<owner_key>/<digest>.jpg` | Versioned avatar for the family profile picker. |
 | `GET /api/app-updates/<platform>`, `GET /api/app-updates/<platform>/<digest>` | Update metadata and packages before profile selection in family mode. Installers verify publisher metadata independently. |
 | `GET /api/share/<secret>`, `GET, POST /api/share/<secret>/download` | Public recipients need the random share credential, plus the link password if configured. Expiry, revocation and download count apply. |
@@ -93,7 +94,7 @@ Movie audio routes require an active FamilyHub session, administrator membership
 
 `GET /api/movies/related` keeps the mapped-profile and rate-limit checks. Filtered film records carry only TMDB IDs, titles and years for matching against the viewer's library. The client displays those records only after verifying a library match through the existing Jellyfin lookup.
 
-`GET /api/movies/ratings` answers mapped profiles only, validates IMDb and TMDB IDs, and makes one MDBList request per title through the server (the key never reaches the client). Results are cached for 7 days and a daily budget of 900 requests keeps the free tier safe; without a key or past the budget it returns an empty list.
+`GET /api/movies/ratings` answers mapped profiles only, validates IMDb and TMDB IDs, and makes one MDBList request per title through the server (the key never reaches the client). Results are cached for 7 days and a daily budget of 900 requests keeps the free tier safe; without a key or past the budget it returns an empty list. The answer also carries what each family profile gave the title. `POST /api/movies/ratings` requires a mapped profile and CSRF, takes one to five hearts for a film or a series, and writes them for the signed-in profile only; they are kept in the profiles file, which the nightly backup copies.
 
 `GET /api/movies/person/<ident>` and `GET /api/movies/trailer` require a mapped movie profile, validate numeric TMDB IDs, and rate-limit lookups to the fixed TMDB host. Metadata is cached for seven days. Trailer results carry a validated YouTube video ID. Library cast matches and local trailers use the existing Jellyfin viewer grant. The media relay accepts bounded chapter and trickplay image paths and query values, forwards the grant's upstream header, and serves only supported raster types.
 
@@ -110,6 +111,12 @@ The recorder removes up to 20 torrents per run from the movie and TV categories 
 `GET /api/movies/collections` requires a mapped movie profile and a per-profile rate limit. It builds franchise groups from the local film index with no per-film network lookups and reads library ownership from a 60-second in-memory cache backed by the server's Jellyfin API key (redirects disabled) and local import state. `POST /api/movies/collections/request` requires a mapped movie profile, a configured Seerr account, CSRF, bounded JSON validation, the existing per-minute request rate limit, local collection membership, and a durable per-profile daily cap in `STATE_DIR`.
 
 Read-only searches and stream preparation can populate caches and start bounded server work. Share download uses GET for passwordless recipients and consumes its allowance on redemption. GET and HEAD on the share landing page preserve that allowance. The inventory below lists Flask rules with GET's implicit HEAD and default OPTIONS omitted.
+
+## Access keys
+
+A person makes an access key in Settings, under Accounts, and gives it to a program that controls the music of their profile. `music_web/access_keys.py` makes it from 32 random bytes, answers it once, and stores its SHA-256 with a name, the day it was made and the day it was last used in `.access-keys.json` (part of the nightly backup). A profile holds at most ten keys. Listing, making and removing them needs a signed-in session with CSRF; a key cannot manage keys.
+
+The guard checks a key after the host and the body limit, and before anything else. It acts for the key's profile and never falls back to a cookie sent along. It opens only the eight routes in the first row above (`ROUTES`); every other route answers 403. A wrong or removed key answers 401, and so does a key whose profile is gone or lacks a password the server requires. A request with a key needs no `Origin` header and no CSRF token: both guard against another site using a browser's cookie, and another site does not know the key. A request with a key does not count as that person being online. `POST /api/playback/play` and `GET /api/playback/find` read the library, the playlists this profile can see and its listening history (to choose between equal names), are rate limited per profile, and search YouTube only for a song or artist the library lacks. Removing a key in Settings ends its access with the next request.
 
 ## Implementation checks
 
@@ -166,10 +173,10 @@ Existing wording flagged during the review. The introduction in `docs/FILES.md` 
 - `/api/plan` (29 December 2026, family members): one week of meals shared by the whole family, kept beside the recipes. Every family profile may fill, change and empty it. It says nothing about who ate what; that stays in each person's food diary. Dates are limited to the coming 60 days, portions to 50, a meal to four dishes.
 - `/api/recipes/read` (family members) downloads the web page behind a pasted link, and its picture. `music_web/public_fetch.py` resolves the name once, refuses the link when any answer is not a public address (home network, loopback, link-local, multicast and mapped addresses), connects to that very answer, allows only ports 80 and 443 and no user names, checks every redirect the same way, and stops at 5 redirects, 15 seconds, 4 MB for a page and 8 MB for a picture, also after unpacking. At most two links are read at a time. Page text is parsed, never shown as HTML, and the site learns neither the app's name nor the person's. Pictures, from a page or a phone, are always converted to JPEG by ffmpeg, stored by the hash of their content, and removed after a day when no recipe uses them.
 - `/api/wordle/preview` (administrators only): scores a practice game against a later day's answer. It saves nothing and never creates the day's puzzle, so the word stays changeable. Days after today and within 60 days only; it reveals the answer only after the practice game ends.
-- `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit.
+- `/api/wordle/overrides`, `/api/wordle/overrides/picture` (administrators only): list the special days, and choose a day's word, text and picture. Pictures are converted to JPEG with a 3 MB limit. Reading one takes only the name of a file in the picture folder and answers with `no-store`. A day's word can change only until somebody has opened its puzzle.
 - `/api/wordle/explanation` and its picture (family profiles that finished that day's puzzle): the picture route also checks the day and the word.
 - `/api/wordle/recap` (family profiles): claims yesterday's recap once.
-- `/api/watch/*` (family profiles): rooms are private to invited profiles; each call checks room membership. State is in memory only.
+- `/api/watch/*` (family profiles): rooms are private to invited profiles; each call checks room membership. State is in memory only. Somebody who was in a room may join it again without a new invitation while it exists. A person who asks nothing for 8 seconds is not waited for, and leaves the room after 10 minutes (30 during a break). An invitation lasts 15 minutes. `loading` can hold the others up three times in ten minutes. `choose` only marks the member who looks for the next title, so nobody waits for them. A room carries only the title's Jellyfin id, kind and name; every device opens the film with its own profile's rights.
 - `/api/quickplay`, `/api/quickplay/choices` (family profiles): read the signed-in profile's own listening history. Taste mode validates its flags, new-song percentage and library recording IDs, then uses the picked artists and recordings to limit queue genres. The existing per-profile rate limits apply. The Quick play view of `/api/listening/summary` reads older play counts from the same profile's yearly aggregates.
 - `/api/server/seeding/<ident>/<action>` (server administrators): pause or resume one torrent.
 - `/api/server/upgrades` and `/api/server/upgrades/<old_id>/<action>` (server administrators): list lossless upgrade proposals, and approve or skip one. Approving imports a FLAC that is already downloaded on the server, moves the song's playlists and statistics onto it, and deletes the old recording. The old song is chosen by library id (validated against the item id pattern), the FLAC path comes from the server's own scan of its download folders and never from the request, and approvals run one at a time.
@@ -190,12 +197,18 @@ The existing `POST /api/movies/library` route forwards the exact `UserItems/{ite
 
 `GET /api/leaderboard` requires a live family session and allows 30 requests per minute per profile. It accepts known categories, periods and numeric ranking statistics. Music and Movies exclude profiles with paused listening history, including from Records. The games (Wordle, Sudoku, Topple, Shapes, Word Families) list every profile, because that setting covers listening only. Today's Wordle results remain private until every profile finishes. Before the reveal, Today includes only the viewer's own Wordle values without a rank, the first page (`all`) leaves today's Wordle out, and the shared records use earlier games. A record names what it was: the Wordle word, the films or the song of that day, the first day of a streak, and the next best person. Today's Wordle answer is left out of records for a viewer who has not finished it. Jellyfin item reads use each profile's uniquely mapped regular account and bounded requests to the configured server. The route returns aggregate values and titles, keeps credentials server-side, and serves stored watch minutes when Jellyfin is unavailable.
 
+`POST /api/playback/control` also takes a new volume, shuffle, repeat and stop for another device of the same profile. The server checks each value, sends it only to a device that announced the action in its check-in, and never passes it to another profile. `GET /api/playback/devices/<device_id>/queue` returns the songs a device of the same profile plays from while that device is online. `GET /api/playback/wait` needs the same session. It holds the request for up to 20 seconds and answers only whether something waits for the named device of this profile; the contents come with the device's next check-in. At most twenty requests wait at once, and a device's new request ends its earlier one.
+
 The following rules are registered with family mode enabled. Feature flags and profile mappings can make individual routes unavailable.
 
 ```text
 GET /
 GET /admin
 GET /admin/<name>
+GET /api/access-keys
+GET /api/access-keys/mine
+POST /api/access-keys
+DELETE /api/access-keys/<identifier>
 GET,POST /api/app/reports
 GET /api/activity/online
 GET /api/activity/stats
@@ -308,7 +321,7 @@ GET /api/movies/media/<ticket>/<path:resource>
 POST /api/movies/media/close
 POST /api/movies/notifications
 GET /api/movies/person/<ident>
-GET /api/movies/ratings
+GET,POST /api/movies/ratings
 GET /api/movies/related
 POST /api/movies/releases
 POST /api/movies/report
@@ -332,10 +345,14 @@ POST /api/playback/activity
 POST /api/playback/control
 GET /api/play/<game>/<code>
 GET /api/playback/devices
+GET /api/playback/devices/<device_id>/queue
 GET,POST /api/playback/diagnostics
+GET /api/playback/find
 GET /api/playback/handoff/<command_id>
+POST /api/playback/play
 POST /api/playback/takeover
 POST /api/playback/transfer
+GET /api/playback/wait
 GET /api/playlists
 POST /api/playlists
 GET /api/playlists/<owner>/<pid>/artwork/<digest>.jpg
@@ -409,6 +426,7 @@ GET /api/wordle/explanation
 GET /api/wordle/explanation/picture/<word>.jpg
 GET /api/wordle/explanation/word
 GET /api/wordle/overrides
+GET /api/wordle/overrides/picture
 GET,POST /api/watch/rooms
 GET,PUT /api/watch/<key>/state
 POST /api/quickplay
@@ -416,10 +434,14 @@ POST /api/server/seeding/<ident>/<action>
 POST /api/server/upgrades/<old_id>/<action>
 POST /api/watch/<key>/break
 POST /api/watch/<key>/chat
+POST /api/watch/<key>/choose
 POST /api/watch/<key>/end
 POST /api/watch/<key>/invite
 POST /api/watch/<key>/join
 POST /api/watch/<key>/leave
+POST /api/watch/<key>/loaded
+POST /api/watch/<key>/loading
+PUT /api/watch/<key>/media
 POST /api/wordle/practice-review
 GET /api/wordle/practice-stats
 GET /api/wordle/collection

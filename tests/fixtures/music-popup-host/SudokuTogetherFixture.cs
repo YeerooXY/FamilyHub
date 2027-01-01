@@ -15,10 +15,25 @@ public static class SudokuTogetherFixture
     {
         if (Cut) throw new HttpRequestException("cut");
         if (Server is null) return new(HttpStatusCode.OK) { Content = new StringContent("""{"invites":[],"here":[],"boards":[]}""", Encoding.UTF8, "application/json") };
-        using var forward = new HttpRequestMessage(request.Method, Server + request.RequestUri!.PathAndQuery);
+        return await Forward(Server, request, user, token);
+    }
+
+    /// <summary>The same for film rooms (tests/support/watch_together_server.py).</summary>
+    public static readonly string? WatchServer = Environment.GetEnvironmentVariable("WATCH_SERVER");
+
+    public static async Task<HttpResponseMessage> Forward(string server, HttpRequestMessage request, string user, CancellationToken token)
+    {
+        using var forward = new HttpRequestMessage(request.Method, server + request.RequestUri!.PathAndQuery);
         forward.Headers.Add("X-Person", user);
-        if (request.Content is not null) forward.Content = new StringContent(await request.Content.ReadAsStringAsync(token), Encoding.UTF8, "application/json");
+        if (request.Content is not null) forward.Content = await Copy(request.Content, token);
         using var reply = await Client.SendAsync(forward, token);
-        return new(reply.StatusCode) { Content = new StringContent(await reply.Content.ReadAsStringAsync(token), Encoding.UTF8, "application/json") };
+        return new(reply.StatusCode) { Content = await Copy(reply.Content, token) };
+    }
+
+    static async Task<HttpContent> Copy(HttpContent content, CancellationToken token)
+    {
+        var copy = new ByteArrayContent(await content.ReadAsByteArrayAsync(token));
+        copy.Headers.ContentType = content.Headers.ContentType;
+        return copy;
     }
 }

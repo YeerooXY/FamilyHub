@@ -1,0 +1,253 @@
+/* Watching together over the film (movie-watch-ui.js): the glass pill, the list to invite from, the break card and the chat. */
+.movie-ui {
+    --watch-glass: color-mix(in srgb, var(--fh-raised-2) 56%, transparent);
+    --watch-edge: color-mix(in srgb, var(--fh-ink) 26%, transparent);
+    --watch-face: 44px;
+    --watch-row: 4rem;
+    /* Measured by movie-watch-ui.js: where the bar at the top ends and where the seek row begins. */
+    --watch-top: 5rem;
+    --watch-bottom: 8rem;
+}
+.movie-ui :is(.movie-watch-pill, .movie-watch-open, .movie-watch-break, .movie-watch-talk, .movie-watch-write, .movie-watch-waiting, .movie-watch-faces, .movie-watch-tool, .movie-watch-stop)[hidden] { display: none; }
+.movie-ui :is(.movie-watch-pill, .movie-watch-break, .movie-watch-write, .movie-watch-bubble > p) {
+    background: var(--watch-glass);
+    box-shadow: inset 0 0 0 1px var(--watch-edge), 0 .5rem 2rem color-mix(in srgb, var(--fh-bg) 45%, transparent);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+}
+/* Words are read on these over any picture, so their glass is darker. */
+.movie-ui .movie-watch-talk { --watch-glass: color-mix(in srgb, var(--fh-raised) 74%, transparent); }
+
+/* The bar at the top: with a room the title moves beside the back arrow and the pill takes the middle. */
+.movie-ui.movie-together .movie-ui-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: var(--fh-space-4); }
+.movie-ui.movie-together .movie-ui-heading { text-align: start; }
+.movie-ui.movie-together .movie-ui-message { top: max(18%, calc(var(--watch-top) + .75rem)); }
+.movie-library .movie-ui.movie-together .movie-ui-back { top: calc(var(--fh-space-4) + (var(--watch-row) - 3rem) / 2); }
+.movie-library .movie-ui .movie-watch-open { position: absolute; top: .5rem; right: .75rem; }
+.movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send) {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: color-mix(in srgb, var(--fh-ink) 88%, transparent);
+}
+.movie-ui .movie-watch-pill { grid-column: 2; display: flex; align-items: center; gap: var(--fh-space-1); height: var(--watch-row); padding: 0 var(--fh-space-3); box-sizing: border-box; border-radius: var(--fh-radius-pill); }
+.movie-library .movie-ui .movie-watch-crowd {
+    display: flex;
+    align-items: center;
+    gap: var(--fh-space-4);
+    min-height: 3rem;
+    padding: 0 var(--fh-space-1);
+    border: 0;
+    border-radius: var(--fh-radius-pill);
+    background: transparent;
+}
+.movie-watch-faces { display: flex; align-items: center; gap: var(--fh-space-4); }
+.movie-watch-plus { display: grid; place-items: center; width: var(--watch-face); height: var(--watch-face); border-radius: 50%; background: color-mix(in srgb, var(--fh-ink) 12%, transparent); box-shadow: inset 0 0 0 1px var(--watch-edge); }
+.movie-watch-tool .movie-watch-solid { width: 1.7rem; height: 1.7rem; }
+.movie-watch-solid { fill: currentColor; stroke-width: .8; }
+
+/* A face: the ring has the person's own colour and tells what they do. */
+.movie-watch-face { --avatar-size: var(--watch-face); position: relative; display: inline-grid; flex: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--avatar-color, var(--fh-accent)), 0 0 16px color-mix(in srgb, var(--avatar-color, var(--fh-accent)) 75%, transparent); transition: opacity var(--fh-slow) var(--fh-ease), box-shadow var(--fh-slow) var(--fh-ease); }
+.movie-watch-face[data-state="lost"], .movie-watch-circle > [data-state="lost"] .movie-watch-face { opacity: .4; filter: grayscale(1); box-shadow: none; }
+.movie-watch-face[data-state="loading"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--fh-ink) 18%, transparent); }
+.movie-watch-face[data-state="loading"]::after { content: ""; position: absolute; inset: -3px; border: 3px solid transparent; border-top-color: var(--fh-accent); border-radius: 50%; animation: fh-spin .9s linear infinite; }
+
+/* Focus and hover: the control grows a little and glows. */
+.movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send, .movie-watch-crowd, .movie-watch-back, .movie-watch-stop) { transition: scale var(--fh-fast) var(--fh-ease), box-shadow var(--fh-medium) var(--fh-ease), color var(--fh-fast) var(--fh-ease); }
+.movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send, .movie-watch-crowd, .movie-watch-back, .movie-watch-stop):focus-visible { scale: 1.06; color: var(--fh-ink); box-shadow: 0 0 24px color-mix(in srgb, var(--fh-accent) 55%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+    .movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send, .movie-watch-crowd, .movie-watch-stop):hover { scale: 1.06; background: transparent; color: var(--fh-ink); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fh-ink) 55%, transparent)); }
+    .movie-library .movie-ui .movie-watch-back:hover { scale: 1.04; background: color-mix(in srgb, var(--fh-ink) 24%, transparent); }
+}
+
+/* The list to invite from sits in the player's own sheet. */
+.movie-watch-people { --watch-face: 36px; display: grid; gap: var(--fh-space-1); }
+.movie-watch-people > .fh-spinner { justify-self: center; margin: var(--fh-space-4); }
+.movie-library .movie-ui .movie-watch-person {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--fh-space-4);
+    width: 100%;
+    min-height: 3.5rem;
+    padding: var(--fh-space-1) var(--fh-space-3);
+    border: 0;
+    border-radius: var(--fh-radius-lg);
+    background: transparent;
+    text-align: start;
+    opacity: 1;
+}
+.movie-library .movie-ui button.movie-watch-person { transition: background-color var(--fh-fast) var(--fh-ease); }
+.movie-library .movie-ui button.movie-watch-person:focus-visible { background: color-mix(in srgb, var(--fh-accent) 24%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+    .movie-library .movie-ui button.movie-watch-person:hover { background: color-mix(in srgb, var(--fh-accent) 16%, transparent); }
+}
+.movie-watch-name { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.movie-watch-name > small { display: block; color: var(--fh-muted); font-size: var(--fh-text-sm); font-weight: 400; }
+.movie-watch-does { color: var(--fh-muted); font-size: var(--fh-text-sm); }
+button.movie-watch-person[aria-disabled="false"] .movie-watch-does { padding: var(--fh-space-2) var(--fh-space-4); border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-ink) 12%, transparent); color: var(--fh-ink); font-weight: 600; }
+.movie-watch-note { margin: 0; padding-inline: var(--fh-space-3); }
+.movie-watch-note:empty { display: none; }
+.movie-library .movie-ui .movie-watch-stop { justify-self: center; min-height: var(--movie-target); padding: 0 var(--fh-space-4); border: 0; border-radius: var(--fh-radius-pill); background: transparent; color: var(--fh-error-soft); }
+
+/* Waiting for somebody: one line under the player's own spinner. */
+.movie-watch-waiting { position: absolute; top: calc(50% + 3rem); margin: 0; padding: var(--fh-space-2) var(--fh-space-4); border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-bg) 60%, transparent); }
+
+/* The break: the film dims and one card takes the middle. What went wrong is written over it. */
+.movie-ui.movie-on-break .movie-ui-message { z-index: 3; }
+.movie-ui .movie-ui-surface { transition: background-color var(--fh-slow) var(--fh-ease); }
+.movie-ui.movie-on-break .movie-ui-surface { background: color-mix(in srgb, var(--fh-bg) 45%, transparent); }
+.movie-ui .movie-watch-break {
+    --watch-face: 72px;
+    position: absolute;
+    z-index: 2;
+    inset: calc(var(--watch-top) + .5rem) 0 var(--watch-bottom);
+    display: grid;
+    justify-items: center;
+    gap: var(--fh-space-6);
+    width: max-content;
+    min-width: min(27rem, calc(100% - 2rem));
+    max-width: calc(100% - 2rem);
+    height: max-content;
+    margin: auto;
+    padding: var(--fh-space-6);
+    box-sizing: border-box;
+    border-radius: var(--fh-radius-xl);
+    animation: movie-watch-arrive var(--fh-slow) var(--fh-ease) backwards;
+}
+@keyframes movie-watch-arrive { from { opacity: 0; scale: .94; } }
+/* A warm lamp: a cream disc with a bright rim, the white symbol in front. */
+.movie-watch-disc {
+    --watch-lamp: color-mix(in srgb, color-mix(in srgb, var(--fh-gold) 78%, var(--fh-heart)) 30%, var(--fh-ink));
+    display: grid;
+    place-items: center;
+    width: 10.5rem;
+    height: 10.5rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--watch-lamp) 64%, var(--fh-gold-ink)) 25%, color-mix(in srgb, var(--watch-lamp) 86%, var(--fh-gold-ink)) 62%, var(--watch-lamp) 70%);
+    box-shadow: inset 0 0 14px var(--fh-ink), 0 0 46px color-mix(in srgb, var(--watch-lamp) 62%, transparent);
+}
+.movie-watch-disc .movie-watch-solid { width: 5.8rem; height: 5.8rem; filter: drop-shadow(0 1px 5px color-mix(in srgb, var(--fh-gold-ink) 55%, transparent)); }
+.movie-watch-circle { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--fh-space-5); margin: 0; padding: 0; list-style: none; }
+.movie-watch-circle > li { position: relative; display: grid; }
+.movie-watch-circle .movie-watch-face { box-shadow: 0 0 0 4px var(--fh-success), 0 0 24px color-mix(in srgb, var(--fh-success) 70%, transparent); }
+.movie-watch-circle > [data-state="away"] .movie-watch-face { opacity: .6; box-shadow: 0 0 0 4px color-mix(in srgb, var(--fh-bg) 55%, transparent); }
+.movie-watch-check { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--fh-success); color: var(--fh-bg); }
+.movie-watch-circle > :is([data-state="away"], [data-state="lost"]) .movie-watch-check { display: none; }
+.movie-watch-check .movie-icon { width: var(--fh-icon-sm); height: var(--fh-icon-sm); stroke-width: 3; }
+.movie-library .movie-ui .movie-watch-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--fh-space-3);
+    min-height: 3.25rem;
+    padding: 0 var(--fh-space-5);
+    border: 0;
+    border-radius: var(--fh-radius-pill);
+    background: color-mix(in srgb, var(--fh-ink) 15%, transparent);
+    box-shadow: inset 0 0 0 1px var(--watch-edge);
+    font-weight: 600;
+}
+
+/* The chat: small bubbles at the lower left, over the film and clear of the subtitles; the field shows while somebody writes. */
+.movie-ui .movie-watch-talk {
+    --watch-face: 40px;
+    position: absolute;
+    z-index: 2;
+    inset: auto var(--movie-overlay-end) max(calc(var(--watch-bottom) + .25rem), calc(var(--movie-keyboard, 0px) + .75rem));
+    display: grid;
+    gap: var(--fh-space-3);
+    pointer-events: none;
+}
+/* A message without room is taken out or shortened by whole lines (makeRoom). The padding holds the glow of the faces. */
+.movie-watch-bubbles { display: flex; flex-direction: column; align-items: start; justify-content: end; gap: var(--fh-space-3); max-height: calc(100dvh - var(--watch-top) - var(--watch-bottom) - 1rem); margin: calc(-1 * var(--fh-space-5)); padding: var(--fh-space-5); overflow: hidden; }
+.is-writing > .movie-watch-bubbles { max-height: calc(100dvh - var(--watch-top) - var(--watch-bottom) - 4.75rem); }
+.movie-watch-bubble { display: flex; flex: none; align-items: end; gap: var(--fh-space-4); max-width: min(26rem, 62%); animation: movie-watch-arrive var(--fh-slow) var(--fh-ease) backwards; transform-origin: left bottom; }
+.movie-watch-bubble > p { min-width: 0; margin: 0; padding: var(--fh-space-3) var(--fh-space-4); border-radius: var(--fh-radius-xl) var(--fh-radius-xl) var(--fh-radius-xl) var(--fh-radius-sm); overflow-wrap: anywhere; }
+.movie-watch-bubble > p > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.movie-watch-bubble:is(.is-old, .is-cut) { display: none; }
+.is-writing .movie-watch-bubble.is-old:not(.is-cut) { display: flex; opacity: .72; animation: none; }
+.movie-watch-problem { justify-self: center; margin: 0; padding: var(--fh-space-1) var(--fh-space-3); border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-bg) 70%, transparent); }
+.movie-watch-problem:empty { display: none; }
+.movie-ui .movie-watch-write { justify-self: center; display: flex; align-items: center; width: min(28rem, 100%); margin: 0; padding: 0 var(--fh-space-1) 0 var(--fh-space-5); box-sizing: border-box; border-radius: var(--fh-radius-pill); transition: box-shadow var(--fh-medium) var(--fh-ease); }
+.movie-ui .movie-watch-write:focus-within { box-shadow: inset 0 0 0 1px var(--fh-accent), 0 0 24px color-mix(in srgb, var(--fh-accent) 35%, transparent); }
+.movie-library .movie-ui .movie-watch-write input { flex: 1; min-width: 0; height: 3rem; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--fh-ink); font: 400 var(--fh-text-lead) var(--fh-font); user-select: text; -webkit-user-select: text; }
+.movie-library .movie-ui .movie-watch-write input::placeholder { color: var(--fh-muted); }
+
+/* During a break the bubbles keep clear of the card, or lie on its picture where there is no room beside it. */
+.movie-ui.movie-on-break .movie-watch-talk { --watch-glass: color-mix(in srgb, var(--fh-raised) 94%, transparent); }
+.movie-ui.movie-on-break .movie-watch-bubble { max-width: clamp(15rem, 50% - 17rem, 26rem); }
+.movie-library .movie-ui.movie-on-break .movie-segment-skip.is-visible { visibility: hidden; }
+
+/* The card and the field stay usable while the player's own controls are hidden. */
+.movie-library .movie-ui.movie-idle :is(.movie-watch-break button, .movie-watch-write :is(input, button)) { pointer-events: auto; }
+
+/* Narrow windows: the faces overlap when there are many, and the button that skips an intro has no room beside the chat. */
+@media (max-width: 899px) {
+    /* Bubbles reach up to the middle here, so the line for whom the film waits stands above the spinner. */
+    .movie-watch-waiting { top: auto; bottom: calc(50% + 3rem); }
+    .movie-library .movie-ui:has(.is-writing) .movie-segment-skip.is-visible { visibility: hidden; }
+    .movie-ui:not(.movie-on-break):has(.movie-segment-skip.is-visible) .movie-watch-talk:not(.is-writing) { inset-block-end: calc(var(--movie-overlay-bottom) + var(--movie-target) + .75rem); }
+    .movie-library .movie-ui .movie-watch-crowd, .movie-watch-faces { gap: var(--fh-space-3); }
+    .movie-watch-faces[data-many="true"] { gap: 0; }
+    .movie-watch-faces[data-many="true"] .movie-watch-face + .movie-watch-face { margin-inline-start: calc(-1 * var(--fh-space-2)); }
+}
+/* Phones held upright: the pill gets a row of its own under the title. */
+@media (max-width: 759px) and (min-height: 461px) {
+    .movie-ui { --watch-face: 38px; --watch-row: 3.5rem; }
+    .movie-ui.movie-together .movie-ui-top { grid-template-columns: minmax(0, 1fr); justify-items: center; row-gap: var(--fh-space-3); }
+    .movie-ui.movie-together .movie-ui-heading { max-width: 100%; text-align: center; }
+    .movie-library .movie-ui.movie-together .movie-ui-back { top: .5rem; }
+    .movie-ui .movie-watch-pill { grid-column: 1; max-width: calc(100% + 6rem); margin-inline: -3rem; padding-inline: var(--fh-space-2); }
+    .movie-ui.movie-together .movie-parental-guide { inset-block-start: calc(var(--watch-top) + .75rem); }
+    /* Five faces fit in one row. */
+    .movie-ui .movie-watch-break { --watch-face: 48px; gap: var(--fh-space-5); padding: var(--fh-space-5) var(--fh-space-4); }
+    .movie-watch-circle { gap: var(--fh-space-4) .8rem; }
+    .movie-watch-disc { width: clamp(5rem, 40dvh - 9rem, 8.5rem); height: clamp(5rem, 40dvh - 9rem, 8.5rem); }
+    .movie-watch-disc .movie-watch-solid { width: 55%; height: 55%; }
+    .movie-watch-bubble { max-width: 86%; }
+    .movie-ui.movie-on-break .movie-watch-bubble { max-width: 86%; }
+    /* The card fills the width here, so a message lies on its picture. */
+    .movie-ui.movie-on-break .movie-watch-talk:not(.is-writing) { inset-block: calc(var(--watch-top) + 1.25rem) auto; }
+}
+/* Phones on their side are about 390 px tall. */
+@media (max-height: 460px) {
+    .movie-ui { --watch-face: 38px; --watch-row: 3.25rem; }
+    .movie-ui.movie-together .movie-ui-top { padding-top: var(--fh-space-2); }
+    .movie-library .movie-ui.movie-together .movie-ui-back { top: calc(var(--fh-space-2) + .125rem); }
+    .movie-ui.movie-on-break .movie-watch-bubble { max-width: 44%; }
+    .movie-ui .movie-watch-break { --watch-face: 48px; grid-template-columns: auto auto; align-items: center; gap: var(--fh-space-3) var(--fh-space-6); padding: var(--fh-space-3) var(--fh-space-5); }
+    .movie-watch-disc { grid-row: span 2; width: clamp(5rem, 100dvh - 13rem, 8rem); height: clamp(5rem, 100dvh - 13rem, 8rem); }
+    .movie-watch-disc .movie-watch-solid { width: 55%; height: 55%; }
+    .movie-ui > .movie-watch-sheet { width: min(46rem, calc(100% - 2rem)); }
+    .movie-watch-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .movie-library .movie-ui .movie-watch-person { min-height: 3rem; }
+}
+/* A television is read from three metres away. */
+@media (min-width: 1600px) {
+    .movie-ui { --watch-face: 56px; --watch-row: 5.25rem; }
+    .movie-ui.movie-together .movie-ui-top { padding-inline-start: 5.5rem; }
+    .movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send) { width: var(--movie-target); height: var(--movie-target); }
+    .movie-watch-tool .movie-watch-solid { width: 2.1rem; height: 2.1rem; }
+    .movie-watch-people { --watch-face: 48px; }
+    :is(.movie-watch-name > small, .movie-watch-does) { font-size: var(--fh-text-md); }
+    .movie-watch-bubble > p { font-size: var(--fh-text-lg); }
+    .movie-ui .movie-watch-break { --watch-face: 92px; min-width: 38rem; }
+    .movie-watch-disc { width: 13rem; height: 13rem; }
+    .movie-watch-disc .movie-watch-solid { width: 7.2rem; height: 7.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .movie-ui :is(.movie-watch-break, .movie-watch-bubble), .movie-watch-face::after { animation: none !important; }
+    .movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send, .movie-watch-crowd, .movie-watch-back, .movie-watch-stop) { scale: none !important; transition: none; }
+    .movie-ui .movie-ui-surface, .movie-watch-face { transition: none; }
+}
+body[data-effects="off"] .movie-ui :is(.movie-watch-break, .movie-watch-bubble), body[data-effects="off"] .movie-watch-face::after { animation: none; }
+body[data-effects="off"] .movie-library .movie-ui :is(.movie-watch-open, .movie-watch-tool, .movie-watch-send, .movie-watch-crowd, .movie-watch-back, .movie-watch-stop) { scale: none !important; transition: none; }
+/* Weak graphics chips draw no blur, so the glass gets a solid ground there. */
+html:is([data-device="tv"], [data-lite]) .movie-ui, html:is([data-device="tv"], [data-lite]) .movie-ui .movie-watch-talk { --watch-glass: color-mix(in srgb, var(--fh-raised) 92%, transparent); }
+html:is([data-device="tv"], [data-lite]) .movie-ui :is(.movie-watch-pill, .movie-watch-break, .movie-watch-write, .movie-watch-bubble > p) { backdrop-filter: none; -webkit-backdrop-filter: none; }

@@ -43,8 +43,11 @@ class ListeningRooms:
             self.poke_sent[pair] = now
             return key
 
+    # A film runs for hours, so its invitation should still be there when someone opens the app a little later.
+    POKE_LASTS = {'watch': 900}
+
     def prune_pokes(self, now):
-        self.pokes = {k: p for k, p in self.pokes.items() if now - p['at'] < 120}
+        self.pokes = {k: p for k, p in self.pokes.items() if now - p['at'] < self.POKE_LASTS.get(p['channel'], 120)}
 
     def pending_pokes(self, user, *, channel='listening'):
         with self.lock:

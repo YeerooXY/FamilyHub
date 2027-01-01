@@ -2,6 +2,8 @@
 
 Decisions come from [ROADMAP.md](ROADMAP.md). Concept images are in `.local/2.2.0-concepts/`. Each item lists what exists, what is left and what blocks it. Order follows dependencies; difficulty is 1 (small) to 5 (large).
 
+State on 31 December 2026: sections 1 and 2 and the administrator's screen of section 4 are built and wait for a release (see [ROADMAP.md](ROADMAP.md)). Sections 3, 5, 6, 8, 9, 11, 12, 14 and 15 have shipped, sections 10 and 16 as part of the leaderboard, and section 7 as the administrators' page for better recordings. Section 13 is still a gap. The texts below are the plan as it was written.
+
 ## 1. Watch together (difficulty 5)
 
 Exists: the server. `music_web/listening/watch_together.py` holds private in-memory rooms (create, invite, join, leave, state with a revision cursor, per-person break state, chat, credits flag, end) and `tests/test_watch_together.py` covers it. It ships on the server with 2.1.1 and nothing calls it yet.

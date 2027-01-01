@@ -311,7 +311,8 @@ internal sealed class PlaybackControls
     }
 
     internal void TraceScreen(bool screenOn) => player.TraceScreen(screenOn);
-    internal void SyncLocks() => PlaybackService.UpdateLocks(player.KeepPlaybackAwake, player.Playing || player.NotificationPlayback.Playing);
+    // Paused from another device, the phone stays awake for a while: Play comes from there too.
+    internal void SyncLocks() => PlaybackService.UpdateLocks(player.KeepPlaybackAwake || session.StaysReachable, player.Playing || player.NotificationPlayback.Playing);
 
     private static async Task Run(Func<Task> action)
     {

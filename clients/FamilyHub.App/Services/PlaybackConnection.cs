@@ -5,6 +5,7 @@ namespace FamilyHub.App.Services;
 public sealed class PlaybackConnection(MusicSession session, MusicPlayer player, ListenTogether listenTogether)
 {
     private const string Failure = "Playback could not move. Check that FamilyHub is open on both devices and try again.";
+    private const string AskedFailure = "The music you asked for could not start. Ask for it again.";
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(18);
     public string? ConnectingTo { get; private set; }
     public event Action? Changed;
@@ -140,7 +141,7 @@ public sealed class PlaybackConnection(MusicSession session, MusicPlayer player,
             {
                 localResult?.TrySetResult((command.Id, applied));
                 receiverLifetime = null; receiving = null; UpdatePending();
-                if (!applied && ConnectingTo is null && ReferenceEquals(api, session.Api)) session.SetMessage(Failure, "error");
+                if (!applied && ConnectingTo is null && ReferenceEquals(api, session.Api)) session.SetMessage(command.Asked ? AskedFailure : Failure, "error");
             }
         }
     }

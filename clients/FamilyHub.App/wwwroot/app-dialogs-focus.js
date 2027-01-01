@@ -221,6 +221,8 @@ const appDialogsFocus = {
         });
         // Focuses the first of these controls that is on screen, after the next render.
         window.familyhub.focusVisible = (...ids) => requestAnimationFrame(() => { for(const id of ids){ const target=document.getElementById(id); if(target&&target.getClientRects().length){ target.focus(); return; } } });
+        // Brings a line that appeared below the edge of a low window into view; the focus stays where it is.
+        window.familyhub.reveal = id => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({block:'nearest', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
     },
 
     registerPopupSheets() {

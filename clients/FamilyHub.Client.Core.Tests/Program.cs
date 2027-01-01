@@ -375,6 +375,37 @@ using (var api = new FamilyHubApi(origin, new Handler(async request =>
 }
 using (var api = new FamilyHubApi(origin, new Handler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)))))
     await Throws<InvalidOperationException>(() => api.ConnectAsync(), "Disabled family mode did not explain configuration");
+// Android ends a cancelled request with a network error of its own, while it is sent and while its answer is closed.
+foreach (var closing in new[] { false, true })
+{
+    using var leaving = new CancellationTokenSource();
+    using var api = new FamilyHubApi(origin, new Handler(async _ =>
+    {
+        await Task.Yield();
+        leaving.Cancel();
+        return closing ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new ClosedSocketStream()) } : throw new WebException("Socket closed");
+    }));
+    await Throws<OperationCanceledException>(() => api.RequestJsonAsync<JsonElement>(HttpMethod.Get, "/api/playback/devices", cancellationToken: leaving.Token), $"A cancelled request ended as a fault, closing {closing}");
+}
+using (var api = new FamilyHubApi(origin, new Handler(_ => throw new WebException("Socket closed"))))
+    await Throws<WebException>(() => api.RequestJsonAsync<JsonElement>(HttpMethod.Get, "/api/playback/devices"), "A lost connection counted as cancelled");
+// Android refuses to close a half-read answer on the app's own thread. What the screen gets is the lost connection.
+{
+    var closed = false;
+    var (whole, sizes) = (Encoding.UTF8.GetBytes("{\"devices\":[]}"), new List<long>());
+    var broken = true;
+    using var api = new FamilyHubApi(origin, new QuietCloseHandler(new Handler(_ =>
+    {
+        var content = new StreamContent(broken ? new InterruptedStream(whole, 5, () => { closed = true; throw new WebException("Closed on the main thread"); }) : new MemoryStream(whole));
+        content.Headers.ContentLength = whole.Length; content.Headers.ContentType = new("application/json");
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+    })));
+    api.RequestCompleted += (_, request) => sizes.Add(request.BytesReceived);
+    await Throws<HttpRequestException>(() => api.RequestJsonAsync<JsonElement>(HttpMethod.Get, "/api/playback/devices"), "A connection lost in the middle of an answer did not count as one");
+    Check(closed, "A half-read answer stayed open");
+    broken = false;
+    Check((await api.GetPlaybackDevicesAsync("this-device")).Devices.Count == 0 && sizes.SequenceEqual([whole.Length, whole.Length]), "An answer changed on its way to the screen");
+}
 foreach (var (status, guidance) in new[]
 {
     (HttpStatusCode.Unauthorized, "Sign in"),
@@ -717,6 +748,7 @@ checks += ListeningChecks.Run();
 checks += PlaylistSongChecks.Run();
 checks += LibraryAlbumChecks.Run();
 checks += await SessionChecks.RunAsync();
+checks += await RemoteControlChecks.RunAsync();
 checks += await EditionChecks.RunAsync();
 checks += await CompactListChecks.RunAsync();
 checks += await PlaybackFlowChecks.RunAsync();
@@ -728,6 +760,7 @@ checks += LiftFeedbackChecks.Run();
 checks += TimedChecks.Run();
 checks += StretchChoiceChecks.Run();
 checks += HeartRateChecks.Run();
+checks += WatchHeartChecks.Run();
 checks += WorkoutDayChecks.Run();
 checks += PlanChecks.Run();
 checks += PlanChecks.Blocks();
@@ -941,9 +974,15 @@ sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> send) :
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => send(request);
 }
 
-sealed class InterruptedStream(byte[] data, int prefix) : Stream
+sealed class ClosedSocketStream : MemoryStream
+{
+    protected override void Dispose(bool disposing) => throw new WebException("Closed on the main thread");
+}
+
+sealed class InterruptedStream(byte[] data, int prefix, Action? closing = null) : Stream
 {
     private bool read;
+    protected override void Dispose(bool disposing) => closing?.Invoke();
     public override bool CanRead => true;
     public override bool CanSeek => false;
     public override bool CanWrite => false;

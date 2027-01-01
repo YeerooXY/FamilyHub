@@ -1,6 +1,6 @@
 // Player sheets, track selection, episode navigation and playback information.
 import { text as t } from "./strings.js";
-import { formatMovieBytes, icon, make, paths } from "./movie-player-ui-dom.js";
+import { formatMovieBytes, icon, make, paths, pullToClose } from "./movie-player-ui-dom.js";
 import { createPlayerSoundSettings, createPlayerTrackSettings } from "./movie-player-ui-track-settings.js";
 
 const timingLabels = new Map([
@@ -34,6 +34,7 @@ export function createPlayerSheets({ctx, root, button, bottom, mid, playPause, t
         const body = make("div", "movie-sheet-body");
         sheet.append(head, body);
         sheets[name] = { node: sheet, body, close, opener };
+        pullToClose(sheet, closeSheet, signal);
         return sheet;
     }
     const audioSheet = makeSheet("audio", t("Audio & Subtitles"), t("Close audio and subtitles"), tracksButton);
@@ -268,6 +269,7 @@ export function createPlayerSheets({ctx, root, button, bottom, mid, playPause, t
         ctx.subtitleSync?.panel(name === "audio");
         if (name === "audio") { syncAudio(); syncSubtitles(); }
         if (name === "style") { syncTiming(); paintDelay(); paintPreviewStill(); void loadOutputs(); }
+        sheets[name].opened?.();
         sheets[name].opener.setAttribute("aria-expanded", "true");
         show();
         // Focus starts on the close control (or the current episode), so Escape and Enter work the same everywhere.
@@ -334,7 +336,7 @@ export function createPlayerSheets({ctx, root, button, bottom, mid, playPause, t
         if (name === "audio" && focusSubtitle && announcedTrack)
             subtitleAnnouncement.textContent = t("Subtitles: {0}", announcedTrack);
     }
-    return {sheets, audioSheet, styleSheet, info, infoClose, settings, toggleSheet, closeSheet, togglePlaybackInfo, closePlaybackInfo,
+    return {sheets, makeSheet, audioSheet, styleSheet, info, infoClose, settings, toggleSheet, closeSheet, togglePlaybackInfo, closePlaybackInfo,
         setEpisodes, subtitleStatus, syncSubtitles, updatePlaybackInfo, reopenPlaybackInfo, reopenSheet,
         get openSheet() { return openSheet; },
         playbackInfoState: () => !info.hidden && (infoReturnSheet === "style" ? "style" : "player"),

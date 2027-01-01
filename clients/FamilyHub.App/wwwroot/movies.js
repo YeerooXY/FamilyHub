@@ -14,6 +14,7 @@ import { createMovieHero } from "./movie-hero.js";
 import { createMovieHome } from "./movie-home.js";
 import { personKeyOf } from "./movie-helpers.js";
 import { createMovieSaves } from "./movie-saves.js";
+import { createMovieWatch } from "./movie-watch.js";
 
 export { formatMovieBytes } from "./movie-player-ui.js";
 export { openSavedFilms, savesChanged } from "./movie-saves.js";
@@ -39,6 +40,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
     const downloads = createDownloadsUi(ctx);
     search.mount();
     downloads.mount();
+    createMovieWatch(ctx);
     createMoviePlayback(ctx);
     createMovieSaves(ctx);
     createExternalSearch(ctx);
@@ -92,6 +94,8 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             ctx.session.media_ticket = media_ticket;
         },
         stepBack,
+        /** An invitation that was accepted on any screen of the app. */
+        joinWatch(room) { void ctx.watch.join(room); },
         async restoreNavigation(value, keepFocus = false, showHome = false) {
             ctx.playback.abortResume();
             if (showHome) {
@@ -145,6 +149,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
         async close() {
             if (!ctx.active) return;
             await ctx.closeSaved();
+            const left = ctx.watch.leave();
             ctx.active = false;
             ctx.playback.abortResume();
             const leaving = ctx.playback.leavePlayer();
@@ -161,6 +166,7 @@ export function openMovies(host, session, app, viewer, homeBudget = 9500) {
             const playback = ctx.playback.getCurrent();
             ctx.playback.stop();
             await leaving;
+            await left;
             if (playback) await playback.sampleUsage();
             await ctx.playback.getReports();
             if (!ctx.preview) try { await ctx.app.invokeMethodAsync("MovieCloseMedia", ctx.session.media_ticket); } catch {}

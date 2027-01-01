@@ -160,7 +160,8 @@ export function titleFacts(item, rating) {
 export const ratingIcons = {
     imdb: starPath,
     tomatoes: "M12 9c-4.4 0-8 2.7-8 6.5S7.6 21 12 21s8-1.7 8-5.5S16.4 9 12 9ZM12 9V4M8.5 6l3.5 2 3.5-2",
-    metacritic: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7.5 16V8l4.5 5 4.5-5v8"
+    metacritic: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7.5 16V8l4.5 5 4.5-5v8",
+    family: heartPath
 };
 
 export function renderTitleFacts(item, facts) {
@@ -176,7 +177,7 @@ export function renderTitleFacts(item, facts) {
         const badge = chip(rating.value);
         badge.classList.add("movie-rating-chip", "movie-rating-" + rating.source);
         badge.setAttribute("role", "img");
-        badge.setAttribute("aria-label", `${rating.name} ${rating.value}`);
+        badge.setAttribute("aria-label", rating.source === "family" ? t("The family gave it {0} of 5 hearts", rating.value) : `${rating.name} ${rating.value}`);
         badge.prepend(icon(path));
         ratings.append(badge);
     }

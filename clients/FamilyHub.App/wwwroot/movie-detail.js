@@ -198,7 +198,7 @@ export function createMovieDetail(ctx) {
             if (event.key === "Escape" && !event.target.closest("dialog, select")) { event.stopPropagation(); closeSeries(); }
         });
         const job = handoff?.job ?? ctx.titleDownloadJob(item);
-        const view = { item, job, historySeason: preferredSeason, section, opener, controller, fromResults, parent,
+        const view = { item, job, facts, historySeason: preferredSeason, section, opener, controller, fromResults, parent,
             scrollTop: ctx.scrollHost.scrollTop, episodesColumn };
         const staged = Boolean(handoff);
         section.hidden = staged;
@@ -451,5 +451,15 @@ export function createMovieDetail(ctx) {
             reveal, relatedReady});
     }
 
-    return Object.assign(ctx, { publishNavigation, closeSeries, openSeries });
+    /** Somebody here gave hearts: an open page of that title shows the family's new score. */
+    function showNewRatings(id) {
+        for (let view = ctx.seriesView; view; view = view.parent) {
+            const {item, facts, controller: {signal}} = view;
+            if (item.Id !== id) continue;
+            delete item.MovieRatings;
+            void ctx.loadRatings(item, signal).then(found => { if (found && !signal.aborted) renderTitleFacts(item, facts); });
+        }
+    }
+
+    return Object.assign(ctx, { publishNavigation, closeSeries, openSeries, showNewRatings });
 }

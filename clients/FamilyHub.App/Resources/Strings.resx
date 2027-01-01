@@ -1839,7 +1839,6 @@
   <data name="Listening to music" xml:space="preserve"><value>Listening to music</value></data>
   <data name="Watching {0}" xml:space="preserve"><value>Watching {0}</value></data>
   <data name="Watching a film" xml:space="preserve"><value>Watching a film</value></data>
-  <data name="{0} is watching a film. Watching together is not available yet." xml:space="preserve"><value>{0} is watching a film. Watching together is not available yet.</value></data>
   <data name="Playing Wordle" xml:space="preserve"><value>Playing Wordle</value></data>
   <data name="Today's puzzle" xml:space="preserve"><value>Today's puzzle</value></data>
   <data name="Could not load who is online." xml:space="preserve"><value>Could not load who is online.</value></data>
@@ -5764,4 +5763,165 @@
   <data name="The foods could not be separated. Try again." xml:space="preserve"><value>The foods could not be separated. Try again.</value></data>
   <data name="Foods" xml:space="preserve"><value>Foods</value></data>
   <data name="Choose at most 12 foods." xml:space="preserve"><value>Choose at most 12 foods.</value></data>
+  <data name="Watch together" xml:space="preserve"><value>Watch together</value></data>
+  <data name="Invite someone" xml:space="preserve"><value>Invite someone</value></data>
+  <data name="Take a break" xml:space="preserve"><value>Take a break</value></data>
+  <data name="Write a message" xml:space="preserve"><value>Write a message</value></data>
+  <data name="Watching with you: {0}. Invite someone" xml:space="preserve"><value>Watching with you: {0}. Invite someone</value></data>
+  <data name="Close watch together" xml:space="preserve"><value>Close watch together</value></data>
+  <data name="Stop watching together" xml:space="preserve"><value>Stop watching together</value></data>
+  <data name="Watching now" xml:space="preserve"><value>Watching now</value></data>
+  <data name="On a break" xml:space="preserve"><value>On a break</value></data>
+  <data name="Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="No connection" xml:space="preserve"><value>No connection</value></data>
+  <data name="The family could not be loaded. Close this list and open it again." xml:space="preserve"><value>The family could not be loaded. Close this list and open it again.</value></data>
+  <data name="{0} is invited" xml:space="preserve"><value>{0} is invited</value></data>
+  <data name="Invited" xml:space="preserve"><value>Invited</value></data>
+  <data name="Break" xml:space="preserve"><value>Break</value></data>
+  <data name="I'm back" xml:space="preserve"><value>I'm back</value></data>
+  <data name="I need a break too" xml:space="preserve"><value>I need a break too</value></data>
+  <data name="{0} is on a break" xml:space="preserve"><value>{0} is on a break</value></data>
+  <data name="On a break: {0}" xml:space="preserve"><value>On a break: {0}</value></data>
+  <data name="{0} has no connection" xml:space="preserve"><value>{0} has no connection</value></data>
+  <data name="{0} is ready" xml:space="preserve"><value>{0} is ready</value></data>
+  <data name="Messages" xml:space="preserve"><value>Messages</value></data>
+  <data name="Message to everyone" xml:space="preserve"><value>Message to everyone</value></data>
+  <data name="Send" xml:space="preserve"><value>Send</value></data>
+  <data name="{0} is watching with you." xml:space="preserve"><value>{0} is watching with you.</value></data>
+  <data name="{0} lost the connection." xml:space="preserve"><value>{0} lost the connection.</value></data>
+  <data name="{0} left." xml:space="preserve"><value>{0} left.</value></data>
+  <data name="Everyone is back." xml:space="preserve"><value>Everyone is back.</value></data>
+  <data name="{0} paused." xml:space="preserve"><value>{0} paused.</value></data>
+  <data name="{0} went to {1}." xml:space="preserve"><value>{0} went to {1}.</value></data>
+  <data name="It goes on when everyone is ready." xml:space="preserve"><value>It goes on when everyone is ready.</value></data>
+  <data name="The connection is back." xml:space="preserve"><value>The connection is back.</value></data>
+  <data name="No connection to the others. You are watching on your own for now." xml:space="preserve"><value>No connection to the others. You are watching on your own for now.</value></data>
+  <data name="No connection to the others. Press play to go on without them." xml:space="preserve"><value>No connection to the others. Press play to go on without them.</value></data>
+  <data name="Watching together has ended. You are watching on your own now." xml:space="preserve"><value>Watching together has ended. You are watching on your own now.</value></data>
+  <data name="This invitation has ended. Ask for a new one." xml:space="preserve"><value>This invitation has ended. Ask for a new one.</value></data>
+  <data name="{0} chose {1}." xml:space="preserve"><value>{0} chose {1}.</value></data>
+  <data name="{0} could not be opened here. You are watching on your own now." xml:space="preserve"><value>{0} could not be opened here. You are watching on your own now.</value></data>
+  <data name="{0} could not be opened here." xml:space="preserve"><value>{0} could not be opened here.</value></data>
+  <data name="{0} invites you to watch {1}" xml:space="preserve"><value>{0} invites you to watch {1}</value></data>
+  <data name="{0} is still watching {1}" xml:space="preserve"><value>{0} is still watching {1}</value></data>
+  <data name="Join again" xml:space="preserve"><value>Join again</value></data>
+  <data name="{0} is watching a film and can invite you from the film screen." xml:space="preserve"><value>{0} is watching a film and can invite you from the film screen.</value></data>
+  <data name="This watch room is unavailable." xml:space="preserve"><value>This watch room is unavailable.</value></data>
+  <data name="Leave your current watch room first." xml:space="preserve"><value>Leave your current watch room first.</value></data>
+  <data name="This profile is already in the watch room." xml:space="preserve"><value>This profile is already in the watch room.</value></data>
+  <data name="Enter a message of 1 to 300 characters." xml:space="preserve"><value>Enter a message of 1 to 300 characters.</value></data>
+  <data name="Wait a few seconds before sending another message." xml:space="preserve"><value>Wait a few seconds before sending another message.</value></data>
+  <data name="Wait a minute before sending another request to this profile." xml:space="preserve"><value>Wait a minute before sending another request to this profile.</value></data>
+  <data name="Too many pending requests. Try again shortly." xml:space="preserve"><value>Too many pending requests. Try again shortly.</value></data>
+  <data name="The room changed. Use the latest state and try again." xml:space="preserve"><value>The room changed. Use the latest state and try again.</value></data>
+  <data name="What next?" xml:space="preserve"><value>What next?</value></data>
+  <data name="Leave" xml:space="preserve"><value>Leave</value></data>
+  <data name="Rate the film" xml:space="preserve"><value>Rate the film</value></data>
+  <data name="Rate the series" xml:space="preserve"><value>Rate the series</value></data>
+  <data name="Back to the film" xml:space="preserve"><value>Back to the film</value></data>
+  <data name="Back to the episode" xml:space="preserve"><value>Back to the episode</value></data>
+  <data name="{0} of 5 hearts" xml:space="preserve"><value>{0} of 5 hearts</value></data>
+  <data name="{0}, {1} of 5 hearts" xml:space="preserve"><value>{0}, {1} of 5 hearts</value></data>
+  <data name="Pick another film" xml:space="preserve"><value>Pick another film</value></data>
+  <data name="Pick something else" xml:space="preserve"><value>Pick something else</value></data>
+  <data name="Choosing now: {0}" xml:space="preserve"><value>Choosing now: {0}</value></data>
+  <data name="It starts for everyone" xml:space="preserve"><value>It starts for everyone</value></data>
+  <data name="The others stay" xml:space="preserve"><value>The others stay</value></data>
+  <data name="Your hearts were not saved. Try again." xml:space="preserve"><value>Your hearts were not saved. Try again.</value></data>
+  <data name="Choosing for {0}" xml:space="preserve"><value>Choosing for {0}</value></data>
+  <data name="Stop choosing" xml:space="preserve"><value>Stop choosing</value></data>
+  <data name="Choose for everyone" xml:space="preserve"><value>Choose for everyone</value></data>
+  <data name="No connection to the others." xml:space="preserve"><value>No connection to the others.</value></data>
+  <data name="Choosing the next film" xml:space="preserve"><value>Choosing the next film</value></data>
+  <data name="Watching together has ended." xml:space="preserve"><value>Watching together has ended.</value></data>
+  <data name="The others have left." xml:space="preserve"><value>The others have left.</value></data>
+  <data name="The family gave it {0} of 5 hearts" xml:space="preserve"><value>The family gave it {0} of 5 hearts</value></data>
+  <data name="Send true or false for choosing." xml:space="preserve"><value>Send true or false for choosing.</value></data>
+  <data name="Give a film or a series one to five hearts." xml:space="preserve"><value>Give a film or a series one to five hearts.</value></data>
+  <data name="Choose a title from the library." xml:space="preserve"><value>Choose a title from the library.</value></data>
+  <data name="Special days" xml:space="preserve"><value>Special days</value></data>
+  <data name="Loading the special days" xml:space="preserve"><value>Loading the special days</value></data>
+  <data name="Could not load the special days. Try again." xml:space="preserve"><value>Could not load the special days. Try again.</value></data>
+  <data name="Back to special days" xml:space="preserve"><value>Back to special days</value></data>
+  <data name="The word of an earlier day stays." xml:space="preserve"><value>The word of an earlier day stays.</value></data>
+  <data name="Choose a day to give it a word of its own." xml:space="preserve"><value>Choose a day to give it a word of its own.</value></data>
+  <data name="{0}, special day" xml:space="preserve"><value>{0}, special day</value></data>
+  <data name="{0}, not saved yet" xml:space="preserve"><value>{0}, not saved yet</value></data>
+  <data name="{0}, the word is {1}" xml:space="preserve"><value>{0}, the word is {1}</value></data>
+  <data name="{0}, the word is {1}, not saved yet" xml:space="preserve"><value>{0}, the word is {1}, not saved yet</value></data>
+  <data name="The day's word" xml:space="preserve"><value>The day's word</value></data>
+  <data name="The word needs five letters." xml:space="preserve"><value>The word needs five letters.</value></data>
+  <data name="The game does not know this word. Check the spelling." xml:space="preserve"><value>The game does not know this word. Check the spelling.</value></data>
+  <data name="Shown after the puzzle. Without a text, the dictionary explains the word if it knows it." xml:space="preserve"><value>Shown after the puzzle. Without a text, the dictionary explains the word if it knows it.</value></data>
+  <data name="Pronunciation" xml:space="preserve"><value>Pronunciation</value></data>
+  <data name="Text in English" xml:space="preserve"><value>Text in English</value></data>
+  <data name="Text in Hungarian" xml:space="preserve"><value>Text in Hungarian</value></data>
+  <data name="The picture could not be shown." xml:space="preserve"><value>The picture could not be shown.</value></data>
+  <data name="Go back to the normal word" xml:space="preserve"><value>Go back to the normal word</value></data>
+  <data name="This day has its normal word again." xml:space="preserve"><value>This day has its normal word again.</value></data>
+  <data name="The day could not be saved. Try again." xml:space="preserve"><value>The day could not be saved. Try again.</value></data>
+  <data name="The day could not be changed. Try again." xml:space="preserve"><value>The day could not be changed. Try again.</value></data>
+  <data name="Choose today or a later day." xml:space="preserve"><value>Choose today or a later day.</value></data>
+  <data name="That day's puzzle has already started. Choose a later day." xml:space="preserve"><value>That day's puzzle has already started. Choose a later day.</value></data>
+  <data name="Enter a five-letter English word, or leave it empty to go back to the normal word." xml:space="preserve"><value>Enter a five-letter English word, or leave it empty to go back to the normal word.</value></data>
+  <data name="Use up to 400 characters for each explanation field." xml:space="preserve"><value>Use up to 400 characters for each explanation field.</value></data>
+  <data name="Upload a Wordle picture or choose an existing picture file." xml:space="preserve"><value>Upload a Wordle picture or choose an existing picture file.</value></data>
+  <data name="Use an image of up to 3 MB." xml:space="preserve"><value>Use an image of up to 3 MB.</value></data>
+  <data name="Picture conversion is unavailable on the server." xml:space="preserve"><value>Picture conversion is unavailable on the server.</value></data>
+  <data name="The Wordle pictures folder is unavailable." xml:space="preserve"><value>The Wordle pictures folder is unavailable.</value></data>
+  <data name="Only an administrator can choose the daily word." xml:space="preserve"><value>Only an administrator can choose the daily word.</value></data>
+  <data name="Picture not found." xml:space="preserve"><value>Picture not found.</value></data>
+  <data name="Use a valid JPEG or PNG image." xml:space="preserve"><value>Use a valid JPEG or PNG image.</value></data>
+  <data name="Use an image of up to 16 megapixels." xml:space="preserve"><value>Use an image of up to 16 megapixels.</value></data>
+  <data name="Use a valid JPEG or PNG image of up to 16 megapixels." xml:space="preserve"><value>Use a valid JPEG or PNG image of up to 16 megapixels.</value></data>
+  <data name="The image could not be converted to JPEG." xml:space="preserve"><value>The image could not be converted to JPEG.</value></data>
+  <data name="{0} uses its own volume buttons." xml:space="preserve"><value>{0} uses its own volume buttons.</value></data>
+  <data name="Update FamilyHub on {0} to change this from here." xml:space="preserve"><value>Update FamilyHub on {0} to change this from here.</value></data>
+  <data name="The change did not reach {0}. Check that FamilyHub is open there and try again." xml:space="preserve"><value>The change did not reach {0}. Check that FamilyHub is open there and try again.</value></data>
+  <data name="Stop playback on {0}" xml:space="preserve"><value>Stop playback on {0}</value></data>
+  <data name="Stopped on {0}." xml:space="preserve"><value>Stopped on {0}.</value></data>
+  <data name="Access keys" xml:space="preserve"><value>Access keys</value></data>
+  <data name="Home Assistant, a Siri shortcut or another program can control your music with a key of its own." xml:space="preserve"><value>Home Assistant, a Siri shortcut or another program can control your music with a key of its own.</value></data>
+  <data name="Load the keys again" xml:space="preserve"><value>Load the keys again</value></data>
+  <data name="New key" xml:space="preserve"><value>New key</value></data>
+  <data name="New access key" xml:space="preserve"><value>New access key</value></data>
+  <data name="Key for {0}" xml:space="preserve"><value>Key for {0}</value></data>
+  <data name="Close new access key" xml:space="preserve"><value>Close new access key</value></data>
+  <data name="Make the key" xml:space="preserve"><value>Make the key</value></data>
+  <data name="Copy the key into the program now. FamilyHub shows it only once." xml:space="preserve"><value>Copy the key into the program now. FamilyHub shows it only once.</value></data>
+  <data name="Key copied" xml:space="preserve"><value>Key copied</value></data>
+  <data name="Copy the key" xml:space="preserve"><value>Copy the key</value></data>
+  <data name="The program also asks for the address of your server." xml:space="preserve"><value>The program also asks for the address of your server.</value></data>
+  <data name="Address copied" xml:space="preserve"><value>Address copied</value></data>
+  <data name="Remove this key?" xml:space="preserve"><value>Remove this key?</value></data>
+  <data name="Close remove key" xml:space="preserve"><value>Close remove key</value></data>
+  <data name="{0} can no longer control your music." xml:space="preserve"><value>{0} can no longer control your music.</value></data>
+  <data name="Remove the key" xml:space="preserve"><value>Remove the key</value></data>
+  <data name="Not used yet" xml:space="preserve"><value>Not used yet</value></data>
+  <data name="Used today" xml:space="preserve"><value>Used today</value></data>
+  <data name="Last used {0}" xml:space="preserve"><value>Last used {0}</value></data>
+  <data name="Connect to the server first." xml:space="preserve"><value>Connect to the server first.</value></data>
+  <data name="Enter the name of the program." xml:space="preserve"><value>Enter the name of the program.</value></data>
+  <data name="Name the key in 1 to 40 characters." xml:space="preserve"><value>Name the key in 1 to 40 characters.</value></data>
+  <data name="You can have up to 10 access keys. Remove one first." xml:space="preserve"><value>You can have up to 10 access keys. Remove one first.</value></data>
+  <data name="You already have a key with this name." xml:space="preserve"><value>You already have a key with this name.</value></data>
+  <data name="This access key was already removed." xml:space="preserve"><value>This access key was already removed.</value></data>
+  <data name="Wait a little before making more keys." xml:space="preserve"><value>Wait a little before making more keys.</value></data>
+  <data name="Home Assistant,Siri,shortcut,API,token,voice" xml:space="preserve"><value>Home Assistant,Siri,shortcut,API,token,voice</value></data>
+  <data name="The music you asked for could not start. Ask for it again." xml:space="preserve"><value>The music you asked for could not start. Ask for it again.</value></data>
+  <data name="Heart rate from your watch, after the workout" xml:space="preserve"><value>Heart rate from your watch, after the workout</value></data>
+  <data name="Heart rate added to {0} workout." xml:space="preserve"><value>Heart rate added to {0} workout.</value></data>
+  <data name="Heart rate added to {0} workouts." xml:space="preserve"><value>Heart rate added to {0} workouts.</value></data>
+  <data name="Health Connect has no heart rate for {0} of your workouts. Let your watch's app, such as Garmin Connect, share it there." xml:space="preserve"><value>Health Connect has no heart rate for {0} of your workouts. Let your watch's app, such as Garmin Connect, share it there.</value></data>
+  <data name="Your next workouts get the heart rate your watch measures." xml:space="preserve"><value>Your next workouts get the heart rate your watch measures.</value></data>
+  <data name="FamilyHub may not read your heart rate yet. Tap Connect and allow it." xml:space="preserve"><value>FamilyHub may not read your heart rate yet. Tap Connect and allow it.</value></data>
+  <data name="Health Connect did not answer. Try again." xml:space="preserve"><value>Health Connect did not answer. Try again.</value></data>
+  <data name="Garmin: turn on Broadcast heart rate on the watch. For other watches add Health Connect: their heart rate joins the workout afterwards." xml:space="preserve"><value>Garmin: turn on Broadcast heart rate on the watch. For other watches add Health Connect: their heart rate joins the workout afterwards.</value></data>
+  <data name="Heart rate added" xml:space="preserve"><value>Heart rate added</value></data>
+  <data name="FamilyHub reads the heart rate your watch measured during your workouts and saves it with them. It uses no other times and no other health data." xml:space="preserve"><value>FamilyHub reads the heart rate your watch measured during your workouts and saves it with them. It uses no other times and no other health data.</value></data>
+  <data name="In the app only you can see it. It is kept on your family's server." xml:space="preserve"><value>In the app only you can see it. It is kept on your family's server.</value></data>
+  <data name="To stop, open Fitness, Settings, Devices and disconnect Health Connect." xml:space="preserve"><value>To stop, open Fitness, Settings, Devices and disconnect Health Connect.</value></data>
+  <data name="Looking up the heart rate of your workouts" xml:space="preserve"><value>Looking up the heart rate of your workouts</value></data>
+  <data name="The heart rate of your workouts could not be looked up. Fitness tries again when you open it." xml:space="preserve"><value>The heart rate of your workouts could not be looked up. Fitness tries again when you open it.</value></data>
+  <data name="Android no longer asks. Tap Connect to open Health Connect. There choose App permissions, then FamilyHub, and turn on Heart rate." xml:space="preserve"><value>Android no longer asks. Tap Connect to open Health Connect. There choose App permissions, then FamilyHub, and turn on Heart rate.</value></data>
 </root>

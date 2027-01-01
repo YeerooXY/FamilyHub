@@ -7,6 +7,21 @@ import { sameDownloadedTitle } from "./movie-downloads-data.js";
 export function createMovieShelves(ctx) {
     const { session, life, preview, shelfStatus, request, searchLibrary } = ctx;
 
+    // Reading a size after changing any row makes the browser style the whole page again, so a group of rows goes through
+    // each step together: read, change, read, change (1 Jan 2027: row by row, the Movies search froze on phones).
+    function updateLanes(steps) {
+        const shown = steps.filter(step => step.read());
+        for (const step of shown) step.fit();
+        const places = shown.map(step => step.measure());
+        shown.forEach((step, index) => step.mark(places[index]));
+    }
+    const laneSteps = new WeakMap();
+    const laneSizes = globalThis.ResizeObserver ? new ResizeObserver(entries => {
+        const steps = entries.map(entry => laneSteps.get(entry.target)).filter(Boolean);
+        for (const step of steps) step.cancel();
+        updateLanes(steps);
+    }) : null;
+
     function shelfLane(rows, title, signal, related = false) {
         const lane = el("div"), viewport = el("div");
         lane.className = "movie-shelf-lane";
@@ -58,37 +73,51 @@ export function createMovieShelves(ctx) {
             return arrow;
         });
         lane.append(...arrows);
-        function markVisible() {
-            const start = viewport.scrollLeft, end = start + viewport.clientWidth;
-            let first, last;
-            for (const node of rows.children) {
+        function measure() {
+            const start = viewport.scrollLeft, width = viewport.clientWidth;
+            const full = Array.from(rows.children, node => {
                 const left = node.offsetLeft;
-                const full = left >= start - 1 && left + node.offsetWidth <= end + 1;
-                node.dataset.edge = full ? "middle" : "peek";
-                if (related) node.tabIndex = full ? 0 : -1;
-                if (full) { first ??= node; last = node; }
-            }
-            if (last && last !== first) last.dataset.edge = "last";
-            if (first) first.dataset.edge = "first";
-            arrows[0].setAttribute("aria-disabled", String(start < 1));
-            arrows[1].setAttribute("aria-disabled", String(start >= maxScroll() - 1));
-            for (const arrow of arrows) arrow.tabIndex = arrow.getAttribute("aria-disabled") === "true" ? -1 : 0;
-            return {first, last};
+                return left >= start - 1 && left + node.offsetWidth <= start + width + 1;
+            });
+            return {nodes: [...rows.children], full, atStart: start < 1, atEnd: start >= viewport.scrollWidth - width - 1};
         }
-        function update() {
+        function mark({nodes, full, atStart, atEnd}) {
+            const first = full.indexOf(true), last = full.lastIndexOf(true);
+            nodes.forEach((node, index) => {
+                const edge = !full[index] ? "peek" : index === first ? "first" : index === last ? "last" : "middle";
+                if (node.dataset.edge !== edge) node.dataset.edge = edge;
+                const tab = full[index] ? 0 : -1;
+                if (related && node.tabIndex !== tab) node.tabIndex = tab;
+            });
+            [atStart, atEnd].forEach((off, index) => {
+                if (arrows[index].getAttribute("aria-disabled") === String(off)) return;
+                arrows[index].setAttribute("aria-disabled", String(off));
+                arrows[index].tabIndex = off ? -1 : 0;
+            });
+            return {first: nodes[first], last: nodes[last]};
+        }
+        const markVisible = () => mark(measure());
+        // A hidden row has no sizes. Its observer calls again once it shows.
+        function read() {
+            if (laneSizes && !viewport.clientWidth) return false;
             if (!CSS.supports("width", "1cqi")) {
                 if (ctx.catalogue.clientWidth) ctx.catalogue.style.setProperty("--movie-row-width", `${ctx.catalogue.clientWidth}px`);
                 if (viewport.clientWidth) lane.style.setProperty("--movie-row-width", `${viewport.clientWidth}px`);
             }
             pageSize = Number(getComputedStyle(viewport).getPropertyValue("--movie-page-size")) || 5;
+            return true;
+        }
+        function fit() {
             const count = rows.childElementCount;
             const overflow = count > pageSize;
-            lane.dataset.overflow = String(overflow);
-            rows.style.setProperty("--empty-slots", String(overflow ? (pageSize - count % pageSize) % pageSize : 0));
+            const empty = String(overflow ? (pageSize - count % pageSize) % pageSize : 0);
+            if (lane.dataset.overflow !== String(overflow)) lane.dataset.overflow = String(overflow);
+            if (rows.style.getPropertyValue("--empty-slots") !== empty) rows.style.setProperty("--empty-slots", empty);
             if (arrows.includes(document.activeElement) && (!overflow || getComputedStyle(arrows[0]).display === "none"))
                 (rows.querySelector(".movie-card") ?? lane.closest("section")?.querySelector("h2") ?? ctx.query).focus({preventScroll: true});
-            markVisible();
         }
+        const steps = {cancel, read, fit, measure, mark};
+        const update = () => updateLanes([steps]);
         function reveal(node, immediate = false, nearest = false) {
             if (immediate) cancel();
             const left = node.offsetLeft, start = immediate ? viewport.scrollLeft : destination ?? viewport.scrollLeft;
@@ -112,10 +141,10 @@ export function createMovieShelves(ctx) {
                 slide((destination ?? viewport.scrollLeft) + direction * pageSize * step());
             }, {capture: true, signal});
         }
-        const resize = globalThis.ResizeObserver ? new ResizeObserver(() => { cancel(); update(); }) : null;
-        if (resize) resize.observe(viewport);
+        laneSteps.set(viewport, steps);
+        if (laneSizes) laneSizes.observe(viewport);
         else window.addEventListener("resize", update, {signal});
-        signal.addEventListener("abort", () => { cancel(); resize?.disconnect(); }, {once: true});
+        signal.addEventListener("abort", () => { cancel(); laneSizes?.unobserve(viewport); }, {once: true});
         viewport.addEventListener("scroll", markVisible, {passive: true});
         viewport.addEventListener("pointerdown", cancel);
         viewport.addEventListener("wheel", cancel, {passive: true});
@@ -128,7 +157,9 @@ export function createMovieShelves(ctx) {
             event.preventDefault();
             arrows[event.key === "PageDown" ? 1 : 0].click();
         });
-        return {lane, update, reset: () => { slide(0, true); markVisible(); }};
+        // Scrolling marks the cards again; a row that never moved needs nothing.
+        const reset = () => { cancel(); if (viewport.scrollLeft) viewport.scrollLeft = 0; };
+        return {lane, steps, update, reset};
     }
 
     const browseShelves = [];
@@ -209,8 +240,8 @@ export function createMovieShelves(ctx) {
                 next = node.nextElementSibling;
             }
             section.hidden = !keep.size && !shelf.failed && focused !== heading;
-            shelf.updateArrows();
         }
+        updateLanes(browseShelves.map(shelf => shelf.steps));
         if (fallback && (document.activeElement === document.body || !focused.isConnected || focused.closest("[hidden]"))) {
             const original = originalShelf?.cards.get(focusKey);
             const imported = pendingTitle && owned.find(item => sameDownloadedTitle(pendingTitle, item));
@@ -238,20 +269,21 @@ export function createMovieShelves(ctx) {
             label: term ? t("Retry library search") : t("Retry ") + title.toLowerCase(),
             retry: () => load(offset === 0), focus: () => section.hidden ? ctx.submit : heading, automatic: true
         });
-        const state = { section, heading, rows, more, cards, resume, format, updateArrows: () => {}, load, items: [] };
+        const state = { section, heading, rows, more, cards, resume, format, load, items: [] };
         const lanes = el("div");
         lanes.className = "movie-shelf-lanes";
         section.append(heading, lanes, outage.card, more); parent.append(section);
         if (!grid) {
             browseShelves.push(state);
-            const {lane, update, reset} = shelfLane(rows, title, signal);
+            const {lane, steps, reset} = shelfLane(rows, title, signal);
             lanes.append(lane);
-            state.updateArrows = update;
+            state.steps = steps;
             state.resetScroll = reset;
         }
         let offset = 0, busy = false, searchRow, searchLane;
         async function load(reset, quiet = false, bounded = signal, batch = false) {
             if (busy || !ctx.active) return;
+            const filled = new Set();
             busy = true; more.setAttribute("aria-disabled", "true");
             const previousItems = state.items;
             try {
@@ -326,10 +358,11 @@ export function createMovieShelves(ctx) {
                             lanes.append(searchLane.lane);
                         }
                         searchRow.append(node);
-                        searchLane.update();
+                        filled.add(searchLane.steps);
                     }
                     first ??= node;
                 }
+                updateLanes([...filled]);
                 offset += page.Items.length;
                 more.hidden = extra.singlePage || !page.Items.length || offset >= (page.TotalRecordCount ?? offset);
                 more.textContent = t("Show more");
@@ -372,5 +405,5 @@ export function createMovieShelves(ctx) {
         return state;
     }
 
-    return Object.assign(ctx, { shelfLane, resetHomeShelves, placeBrowseCards, shelf });
+    return Object.assign(ctx, { shelfLane, updateLanes, resetHomeShelves, placeBrowseCards, shelf });
 }

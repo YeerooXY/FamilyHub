@@ -196,6 +196,7 @@ public sealed partial class MusicPlayer
             if (retrySource is null) Report(action, "failed", FailureReason(error));
             if (holding) deck.Stop();
             unavailableNext = advance && error is FamilyHubApiException { StatusCode: 404 or 410 } ? selected[selectedIndex] : null;
+            unavailableWanted = PlaybackRequested;
             sourceReady = false; Restore(); throw;
         }
         finally
@@ -321,6 +322,8 @@ public sealed partial class MusicPlayer
                 deck.Stop(); session.PinPlayback(null);
             }
             else if (!preparing && !resumeStartPending) { deck.SetPlaying(PlaybackRequested); if (blending) standby?.SetPlaying(PlaybackRequested); }
+            // The song before this one sounds on while it loads: a pause silences it, and Play then waits for the new one.
+            else if (preparing && !PlaybackRequested) deck.SetPlaying(false);
             if (PlaybackRequested && !blending) WarmNext();
             Changed?.Invoke();
         });

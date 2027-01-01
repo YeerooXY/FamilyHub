@@ -9,8 +9,12 @@ public sealed class HeartRateFixture : IHeartRateTransport
     int tick;
     public event Action? ConnectionLost;
 
-    public Task<IReadOnlyList<FoundDevice>> ScanAsync(TimeSpan duration, CancellationToken cancel) =>
-        Task.FromResult<IReadOnlyList<FoundDevice>>(FitnessFixture.Mode == "empty" ? [] : [new("fixture-strap", "Polar H10 8A1B2C", -48), new("fixture-watch", "Forerunner 265", -61)]);
+    public async Task<IReadOnlyList<FoundDevice>> ScanAsync(TimeSpan duration, CancellationToken cancel)
+    {
+        if (FitnessFixture.Mode == "no-bluetooth") throw new InvalidOperationException("Turn Bluetooth on and try again.");
+        if (FitnessFixture.Mode == "slow-search") await Task.Delay(1500, cancel);
+        return FitnessFixture.Mode == "empty" ? [] : [new("fixture-strap", "Polar H10 8A1B2C", -48), new("fixture-watch", "Forerunner 265", -61)];
+    }
 
     public Task ConnectAsync(string deviceId, Action<int> onBpm, CancellationToken cancel)
     {

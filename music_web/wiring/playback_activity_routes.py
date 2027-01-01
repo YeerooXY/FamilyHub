@@ -97,6 +97,8 @@ def register(app, ctx):
                                         and not j["cancel"].is_set()), None)
                     if waiting_job is not None and (not waiting_job.get("current") or waiting_job.get("priority", 0) != 0):
                         promote_job(g.user, waiting_job)
+        # A computer whose window is behind others stays reachable, but nobody sits there: that alone puts nobody online.
+        waiting = isinstance(device_info, dict) and device_info.get("in_background") is True and not data["playing"]
         accepted = False
         if catalogue_lock.acquire(timeout=.05):
             try:
@@ -122,14 +124,14 @@ def register(app, ctx):
                         accepted = True
                     try:
                         listening_stats.heartbeat(owner, device, data["playing"], count_time=counters is None,
-                                                  track=track, writes=writes)
+                                                  track=track, writes=writes, present=not waiting)
                     except ValueError as error:
                         raise ApiError(str(error), 429)
             finally:
                 catalogue_lock.release()
         if writes:
             wait_for_write(writes[-1])
-        receipt = dict(ok=True, counters_accepted=accepted, command=command, controls=controls, epoch=epoch)
+        receipt = dict(ok=True, counters_accepted=accepted, command=command, controls=controls, epoch=epoch, in_background=True)
         with restart_lock:
             now = time.monotonic()
             if now < restart_expires:

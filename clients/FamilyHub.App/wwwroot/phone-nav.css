@@ -52,11 +52,11 @@
     .view-history { display: contents; }
     #header-back { position: fixed; z-index: 30; top: calc(var(--back-top, 4px) + env(safe-area-inset-top)); left: 0; width: 44px; height: 44px; }
   }
-  /* The arrow is level with each title, and the title starts after it. */
+  /* The arrow is level with each title or search field, and the title starts after it. */
   html body:not(.native-titlebar) {
     &:has(.workspace[data-game]) { --back-top: 5px; }
     &:has(.workspace[data-app-view="Wordle"]) { --back-top: 0px; }
-    &:has(.workspace[data-app-view="Games"]) { --back-top: 8px; }
+    &:has(.workspace:is([data-app-view="Games"], [data-app-view="Movies & TV"])) { --back-top: 8px; }
     &:has(.workspace:is([data-app-view="Files"], [data-app-view="Leaderboard"])) { --back-top: 12px; }
     .workspace[data-app-view="Games"] #games-title { width: fit-content; padding-inline-start: 32px; }
     .workspace:is([data-app-view="Files"], [data-app-view="Leaderboard"]) #view-title { width: fit-content; margin-inline: 0 auto; padding-inline-start: 20px; }

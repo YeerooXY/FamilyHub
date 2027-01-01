@@ -64,4 +64,10 @@ def register(app, ctx):
         with catalogue_lock:
             return profile_store.movie_dismissals(profile, kind, item, marker)
 
-    return SimpleNamespace(append_saved_entry=append_saved_entry, body=body, editable_playlist_owner=editable_playlist_owner, movie_dismissals=movie_dismissals, session_is_live=session_is_live)
+    def movie_hearts(title, profile=None, hearts=None):
+        if profile_store is None:
+            return []
+        with catalogue_lock:
+            return profile_store.movie_hearts(title, profile, hearts)
+
+    return SimpleNamespace(append_saved_entry=append_saved_entry, body=body, editable_playlist_owner=editable_playlist_owner, movie_dismissals=movie_dismissals, movie_hearts=movie_hearts, session_is_live=session_is_live)

@@ -240,6 +240,16 @@ class MovieSessions(Base):
         jellyfin = segment('Recap', 0, 5 * SECOND)
         self.assertEqual(merge_segments(('Jellyfin', [jellyfin]), ('MKV chapters', rows)), [jellyfin, *rows[1:]])
 
+    def test_only_the_credits_that_end_a_film_may_be_long(self):
+        def found(*chapters, runtime=7200):
+            rows = [dict(Name=name, StartPositionTicks=at * SECOND) for at, name in chapters]
+            return [(row['Type'], row['StartTicks'] // SECOND) for row in chapter_segments(rows, runtime * SECOND)]
+        self.assertEqual(found((0, 'One'), (6600, 'End Credits')), [('Outro', 6600)])
+        self.assertEqual(found((0, 'One'), (6600, 'Stáblista')), [('Outro', 6600)])
+        self.assertEqual(found((0, 'One'), (5900, 'Credits')), [], 'longer than twenty minutes')
+        self.assertEqual(found((0, 'Credits'), (600, 'Two')), [], 'long and at the start')
+        self.assertEqual(found((0, 'One'), (6600, 'Opening')), [], 'no credits')
+
     def test_guide_summary_reads_only_supported_categories_and_severities(self):
         self.assertEqual(parse_guide('''<script>Violence &amp; Gore: Severe</script><h3>Content rating</h3>
             <div>Violence &amp; Gore:</div><div>Moderate</div><p>Profanity: Severe</p>

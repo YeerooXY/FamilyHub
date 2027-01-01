@@ -111,6 +111,7 @@ public partial class Music
         if (view == "Movies & TV" && moviesView is not null && await moviesView.StepBack()) return;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return;
         if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return;
+        if (view == "Wordle" && await PlaybackInterop.InvokeOrAsync(JS, "wordleBack", false)) return;
         var game = GameViews.Is(view);
         await Navigate(game ? "Games" : "Hub");
         viewHistory.Clear();
@@ -119,6 +120,14 @@ public partial class Music
 
     private async Task OpenHub() => await QueueNavigation("Hub");
     private async Task OpenGroceries() => await QueueNavigation("Groceries");
+
+    private WatchCall? watchCall;
+    private async Task OpenWatch(string room)
+    {
+        if (view != "Movies & TV" && !await QueueNavigation("Movies & TV")) return;
+        watchCall = new(Session.User, room);
+        StateHasChanged();
+    }
 
     private static readonly HashSet<string> LibraryViews = ["Library", "Playlists", "Downloads"];
     private sealed record ViewRoute(string Tab, string Playlist = "",
@@ -172,6 +181,7 @@ public partial class Music
         if (await PlaybackInterop.InvokeOrAsync(JS, "familyhub.closeTopLayer", false)) return true;
         if (view == "Fitness" && await PlaybackInterop.InvokeOrAsync(JS, "fitnessBack", false)) return true;
         if (view is "Groceries" or "Food" && await PlaybackInterop.InvokeOrAsync(JS, "groceriesBack", false)) return true;
+        if (view == "Wordle" && await PlaybackInterop.InvokeOrAsync(JS, "wordleBack", false)) return true;
         if (ActiveSlot == "PlaylistEditor") { await LeaveEditor(() => Task.CompletedTask); StateHasChanged(); return true; }
         if (EntryScreen)
         {

@@ -40,6 +40,14 @@ public sealed partial class MusicPlayer
         volume = Math.Clamp(value, 0, 1); ApplyVolumes(); Changed?.Invoke();
     });
 
+    /// <summary>Phones and tablets set the volume with their own buttons. A Mac reports itself as iOS too, and has a slider.</summary>
+    public static bool KeepsOwnVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() && !OperatingSystem.IsMacCatalyst();
+
+    /// <summary>Keeps volume, shuffle and repeat for the next start. The volume chosen on a computer is not applied on a phone, so a
+    /// phone does not overwrite it either.</summary>
+    public Task SavePreferencesAsync() => session.SavePreferencesAsync(KeepsOwnVolume ? session.PlaybackPreferences.Volume : Volume,
+        FollowingHost ? session.PlaybackPreferences.Shuffle : Shuffle, repeatMode: RepeatMode);
+
     public Task SetEvenSongVolumeAsync(bool enabled) => MainThread.InvokeOnMainThreadAsync(() =>
     {
         session.SetEvenSongVolume(enabled);

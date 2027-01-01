@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject PlaybackDevicePoll DevicePoll
+@inject RemoteControls Controls
 @inject MusicPlayer Player
 @inject MusicSession Session
 @inject IJSRuntime JS
@@ -8,11 +9,12 @@
 @if (Device is { Track: { } track } device)
 {
     @* One song bar: the other device's song stands in for this device's idle player. The "Playing on" line
-       sits on top; under it the song, previous/play/next with the seek line, and "Play here". *@
+       sits on top and opens Connect; under it the song, the transport buttons with the seek line, and that device's volume
+       beside "Play here". On phones the card has room for the song, play and "Play here"; the rest is in Connect. *@
     var known = Session.ResolveRecording(track.Id);
-    var busy = connectingDevice is not null || toggling;
+    var busy = connectingDevice is not null || stepping;
     <div id="remote-now-playing" class="remote-mini" role="group" aria-label="@L["Playback on {0}", device.Name]">
-        <span class="remote-mini-line" role="status"><MusicIcon Name="volume" /><span>@L[device.IsPlaying ? "Playing on" : "Paused on"] <strong>@device.Name</strong></span></span>
+        <span class="remote-mini-line" role="status"><button id="remote-connect" type="button" aria-haspopup="dialog" @onclick='() => OpenConnect.InvokeAsync("remote-connect")'><MusicIcon Name="volume" /><span>@L[device.IsPlaying ? "Playing on" : "Paused on"] <strong>@device.Name</strong></span></button></span>
         <div class="remote-mini-main">
             <TrackCover Track="@(known ?? new MusicTrack { Id = track.Id, Title = track.Title, Channel = track.Channel })" />
             <span class="remote-mini-copy">
@@ -29,12 +31,14 @@
         </div>
         @{ var duration = device.Duration ?? known?.Duration ?? 0;
            var position = Math.Clamp(device.PositionAt(Elapsed) ?? 0, 0, Math.Max(0, duration));
-           var running = device.IsPlaying && device.Position is not null && position < duration; }
+           var running = device.IsPlaying && !device.Loading && device.Position is not null && position < duration; }
         <div class="remote-mini-center">
             <div class="remote-mini-buttons">
+                <button id="remote-shuffle" class="quiet remote-mini-step" aria-disabled="@Aria(connectingDevice is not null || Off(device, RemoteControls.Shuffle) is not null)" data-off="@Off(device, RemoteControls.Shuffle)" title="@(Off(device, RemoteControls.Shuffle) ?? L["Shuffle"].Value)" aria-label="@L["Shuffle"].Value" aria-pressed="@Aria(device.Shuffle == true)" @onclick="() => ChangeAsync(device, Controls.ToggleShuffleAsync(device))"><MusicIcon Name="shuffle" /></button>
                 <button id="remote-previous" class="quiet remote-mini-step" aria-disabled="@(busy ? "true" : "false")" aria-label="@L["Previous song on {0}", device.Name]" @onclick='() => SendAsync(device, "previous")'><MusicIcon Name="previous" /></button>
-                <button id="remote-toggle" class="remote-mini-toggle" aria-disabled="@(busy ? "true" : "false")" aria-label="@L[device.IsPlaying ? "Pause on {0}" : "Play on {0}", device.Name]" @onclick="() => ToggleAsync(device)"><MusicIcon Name="@(device.IsPlaying ? "pause" : "play")" /></button>
+                <button id="remote-toggle" class="remote-mini-toggle" aria-disabled="@Aria(connectingDevice is not null)" aria-label="@L[device.IsPlaying ? "Pause on {0}" : "Play on {0}", device.Name]" @onclick="() => ToggleAsync(device)"><MusicIcon Name="@(device.IsPlaying ? "pause" : "play")" /></button>
                 <button id="remote-next" class="quiet remote-mini-step" aria-disabled="@(busy ? "true" : "false")" aria-label="@L["Next song on {0}", device.Name]" @onclick='() => SendAsync(device, "next")'><MusicIcon Name="next" /></button>
+                <button id="remote-repeat" class="quiet remote-mini-step" aria-disabled="@Aria(connectingDevice is not null || Off(device, RemoteControls.Repeat) is not null)" data-off="@Off(device, RemoteControls.Repeat)" title="@(Off(device, RemoteControls.Repeat) ?? RepeatLabel(device))" aria-label="@RepeatLabel(device)" aria-pressed="@Aria(device.RepeatMode is "all" or "one")" @onclick="() => ChangeAsync(device, Controls.ToggleRepeatAsync(device))"><MusicIcon Name="@(device.RepeatMode == "one" ? "repeat-one" : "repeat")" /></button>
             </div>
             @if (duration > 0 && Fresh && connectingDevice is null)
             {
@@ -46,13 +50,21 @@
                 </span>
             }
         </div>
-        <button id="remote-take-over" class="quiet remote-mini-here" @onclick="() => ConnectAsync(device)" aria-disabled="@(connectingDevice is not null ? "true" : "false")"
+        <div class="remote-mini-side">
+            <VolumeControl Id="remote-volume" MuteId="remote-mute" Value="@(device.Volume ?? 0)" Off="@Off(device, RemoteControls.Volume)"
+                           ToggleMute="() => ChangeAsync(device, Controls.ToggleMuteAsync(device))" Changed="value => ChangeAsync(device, Controls.SetVolumeAsync(device, value))" />
+            <button id="remote-take-over" class="quiet remote-mini-here" @onclick="() => ConnectAsync(device)" aria-disabled="@(connectingDevice is not null ? "true" : "false")"
                 aria-label="@L["Move {0} to this device", track.Title]" title="@L["Play on this device"].Value"><MusicIcon Name="@(MusicSession.DeviceKind is "android" or "iphone" ? "phone" : "device")" /><span>@L["Play here"]</span></button>
+        </div>
     </div>
 }
 
 @code {
     [Parameter, EditorRequired] public Func<PlaybackDevice, Task<bool>> TakeOver { get; set; } = default!;
+    /// <summary>Opens Connect; the id is the button that gets the focus back.</summary>
+    [Parameter] public EventCallback<string> OpenConnect { get; set; }
+    /// <summary>A change did not reach this device.</summary>
+    [Parameter] public EventCallback<string> Unreached { get; set; }
     private PlaybackDevice? device;
     private PlaybackDevice? connectingDevice;
     private long checkedAt;
@@ -78,36 +90,26 @@
         finally { connectingDevice = null; }
     }
 
-    // Previous or next on the other device; the next check-in shows the new song.
+    // Previous or next on the other device; its next report shows the new song.
+    private bool stepping;
     private async Task SendAsync(PlaybackDevice source, string action)
     {
-        if (toggling || connectingDevice is not null || !Fresh || Session.Api is not { } api) return;
-        toggling = true;
-        try { await api.ControlPlaybackAsync(Session.DeviceId, source.Id, action); }
-        catch (Exception e) when (e is HttpRequestException or FamilyHubApiException or OperationCanceledException) { }
-        finally { toggling = false; }
+        if (stepping || connectingDevice is not null || !Fresh) return;
+        stepping = true;
+        try { await Session.ControlPlaybackAsync(source.Id, action); }
+        catch (Exception e) when (e is HttpRequestException or FamilyHubApiException or OperationCanceledException or InvalidOperationException) { await Unreached.InvokeAsync(source.Name); }
+        finally { stepping = false; }
     }
 
-    // Play/pause on the other device; this device stays idle. The next check-in confirms the state.
-    private bool toggling;
-    private async Task ToggleAsync(PlaybackDevice source)
-    {
-        if (toggling || connectingDevice is not null || !Fresh || Session.Api is not { } api) return;
-        toggling = true;
-        var playing = source.IsPlaying;
-        try
-        {
-            await api.ControlPlaybackAsync(Session.DeviceId, source.Id, playing ? "pause" : "play");
-            if (ReferenceEquals(device, source) && loop is { IsCancellationRequested: false } running)
-            {
-                var updated = device = source with { Playing = !playing, Status = playing ? "paused" : "playing", Position = source.PositionAt(Elapsed), Age = 0 };
-                checkedAt = Stopwatch.GetTimestamp();
-                _ = HideWhenExpiredAsync(updated, checkedAt, running.Token);
-            }
-        }
-        catch (Exception e) when (e is HttpRequestException or FamilyHubApiException or OperationCanceledException) { }
-        finally { toggling = false; }
-    }
+    // Play or pause there; this device stays idle.
+    private Task ToggleAsync(PlaybackDevice source) => connectingDevice is not null || !Fresh ? Task.CompletedTask
+        : ChangeAsync(source, Controls.SetPlayingAsync(source, !source.IsPlaying, source.PositionAt(Elapsed)));
+
+    private async Task ChangeAsync(PlaybackDevice source, Task<bool> change) { if (!await change) await Unreached.InvokeAsync(source.Name); }
+
+    private string? Off(PlaybackDevice source, string what) => source.Takes(what) ? null : L[RemoteControls.WhyNot(source, what), source.Name].Value;
+    private string RepeatLabel(PlaybackDevice source) => L["Repeat " + (source.RepeatMode ?? "off")].Value;
+    private static string Aria(bool value) => value ? "true" : "false";
 
     private async Task HideWhenExpiredAsync(PlaybackDevice snapshot, long receivedAt, CancellationToken token)
     {
@@ -144,7 +146,7 @@
     {
         if (loop is null) return;
         var token = loop.Token;
-        var found = PlaybackDevicePoll.FindRemoteSource(devices);
+        var found = PlaybackDevicePoll.FindRemoteSource(devices, device?.Id);
         if (found is null)
         {
             if (device is { } snapshot) await HideDeviceAsync(snapshot, token);
@@ -161,6 +163,9 @@
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // This bar takes the place of the idle player bar, and its focus.
+        if (Device?.Track is not null && !Player.RemotePeek)
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", ".player-bar:not(.is-expanded)", "remote-toggle");
         var visible = Device?.Track is not null;
         Player.SetRemotePeek(visible ? Device : null);
         if (visible) await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.fitTitle");

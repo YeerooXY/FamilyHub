@@ -11,7 +11,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from flask import Flask, Response, g, jsonify, render_template, request, session
-from flask_wtf.csrf import CSRFProtect
 from .playlist import playlist_lossless, preparing_guard
 from .library.catalog_search import NoRedirect
 from .library.genres import GenreLabels
@@ -25,6 +24,7 @@ from .library.audio_profile import profile
 from .sources import better_quality
 from .sources import lossless_upgrade
 from .library import mobile_audio
+from . import access_keys
 from . import app_updates
 from . import profile_artwork
 from . import feedback
@@ -212,7 +212,7 @@ def create_app(test_config=None):
     moved_job_helpers = job_helpers.register(app, SimpleNamespace(cancel_acquisition=cancel_acquisition, job_playback_stage=job_playback_stage, jobs=jobs, lock=lock, stream_url=stream_url, transfers=transfers, wake_dispatch_now=lambda: wake_dispatch, ws=ws))
     meta, new_job, promote_job, public, remove_preview, retire = moved_job_helpers.meta, moved_job_helpers.new_job, moved_job_helpers.promote_job, moved_job_helpers.public, moved_job_helpers.remove_preview, moved_job_helpers.retire
 
-    csrf = CSRFProtect(app)  # registered after guard(), so host, origin and sign-in are checked first
+    csrf = access_keys.Protect(app)  # registered after guard(), so host, origin and sign-in are checked first
 
     # ---- sign in ----
     def require_family():
@@ -220,6 +220,7 @@ def create_app(test_config=None):
             raise ApiError("Family profiles are not enabled on this server.", 409)
 
     app_updates.register(app, ws, require_family)
+    access_keys.register(app, moved_guard_routes.access_keys, body, allow, require_family, profile_store)
     from . import admin_page
     admin_page.register(app)
     profile_artwork.register(app, ws, profile_store, require_family, catalogue_lock, resources)
@@ -238,7 +239,7 @@ def create_app(test_config=None):
     # ---- jobs ----
 
     listening_stats = ListeningStats(cfg, writer=state_writer)
-    moved_profile_routes = profile_routes.register(app, SimpleNamespace(allow=allow, allowed=allowed, body=body, catalogue_lock=catalogue_lock, cfg=cfg, current=current, family_mode=family_mode, is_protected_profile=is_protected_profile, listener_identity=listener_identity, listening_stats=listening_stats, password_file=password_file, password_hashes=password_hashes, password_lock=password_lock, ping=lambda *a, **k: ping(*a, **k), playback_state_lock=playback_state_lock, profile_store=profile_store, require_family=require_family, resources=resources, session_lock=session_lock, sessions=sessions))
+    moved_profile_routes = profile_routes.register(app, SimpleNamespace(allow=allow, allowed=allowed, body=body, catalogue_lock=catalogue_lock, cfg=cfg, current=current, family_mode=family_mode, give_back=moved_guard_routes.give_back, is_protected_profile=is_protected_profile, listener_identity=listener_identity, listening_stats=listening_stats, password_file=password_file, password_hashes=password_hashes, password_lock=password_lock, ping=lambda *a, **k: ping(*a, **k), playback_state_lock=playback_state_lock, profile_store=profile_store, require_family=require_family, resources=resources, session_lock=session_lock, sessions=sessions))
     deezer_chart = DeezerChart(cfg, listening_stats.utc)
     from .profiles import file_version
 
@@ -288,18 +289,7 @@ def create_app(test_config=None):
         ws, cfg.get("STATE_DIR") or ws, cfg.get("LOSSLESS_UPGRADE_FOLDERS", ["/srv/familyhub/data/downloads/complete"]),
         stage_local, replace_with_local, purge_replaced, log.info, stage_album=stage_local)
     app.extensions["music"].lossless_upgrades = upgrades
-    finder = better_quality.register(
-        app,
-        cfg,
-        ws,
-        upgrades,
-        saved_source,
-        allow,
-        require_family,
-        ApiError,
-        background_idle,
-        log,
-    )
+    finder = better_quality.register(app, cfg, ws, upgrades, saved_source, allow, require_family, ApiError, background_idle, log)
     moved_upgrade_routes = upgrade_routes.register(app, SimpleNamespace(allow=allow, cfg=cfg, finder=finder, upgrades=upgrades))
 
     source_scan = cfg.get('SOURCE_QUALITY_SCAN', cfg['PUBLIC_ORIGIN'] != 'https://music.test')
@@ -449,7 +439,7 @@ def create_app(test_config=None):
     library_lite.register(app, lambda: library_index, library_tracks, listening_history, ApiError)
     song_index.register(app, cfg, allow)
     complete_albums = album_sources.CompleteAlbums(state_path(cfg, ".complete-albums.json"))
-    home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist, complete_albums)
+    ordered_album = home_albums.register(app, body, allow, library_tracks, playlist_store, playlist_preparation, catalogue_lock, visible_playlist, complete_albums)
     album_catalogue.register(app, album_catalogue.AlbumCatalogue(state_path(cfg, ".album-catalogue.json"), library_tracks, background_idle, log.info),
                              complete_albums, allow, start=test_config is None)
     home_radio.register(app, allow, library_tracks, lambda: library_index, listening_history, profile_store if family_mode else None)
@@ -462,7 +452,7 @@ def create_app(test_config=None):
     from .movie import movies
     from .listening.watch_together import register_watch_together
 
-    movie_reader = movies.register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, activity.report, start_movie_index(cfg, test_config is None, background_idle))
+    movie_reader = movies.register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, moved_misc_helpers.movie_hearts, activity.report, start_movie_index(cfg, test_config is None, background_idle))
     leaderboard.register(app, require_family, ApiError, allow, profile_store, listening_stats, listening_history, word_puzzles, movie_reader, app.extensions.get('fitness_store'))
     from .files import register_files
     register_files(app, cfg, body, allow, lambda: g.user in cfg['ADMIN_USERS'],
@@ -471,6 +461,9 @@ def create_app(test_config=None):
     register_watch_together(app, body, require_family, profile_store, allow)
     from .listening.playback_devices import register_playback_devices
     register_playback_devices(app, body, playback_devices)
+    from .listening import play_by_name
+    play_by_name.register(app, body, allow, playback_devices, library_tracks, lambda: library_index, playlist_store, catalogue_lock,
+                          listening_history, profile_store if family_mode else None, ordered_album)
 
     bulk_restore.start(app, SimpleNamespace(bulk_path=bulk_path, jobs=jobs, lock=lock, log=log, meta=meta, new_job=new_job, wake_dispatch=wake_dispatch))
     from .snapshots import bounded_snapshot

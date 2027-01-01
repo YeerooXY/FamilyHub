@@ -104,7 +104,7 @@ public sealed class FitnessOutbox(string path)
 
     List<PendingFitness> Read()
     {
-        try { return File.Exists(path) ? JsonSerializer.Deserialize<List<PendingFitness>>(File.ReadAllText(path)) ?? [] : []; }
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<List<PendingFitness>>(HeldFile.ReadAllText(path)) ?? [] : []; }
         catch (JsonException) { return []; }
     }
 
@@ -113,6 +113,6 @@ public sealed class FitnessOutbox(string path)
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temp = path + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(all));
-        File.Move(temp, path, overwrite: true);
+        HeldFile.Replace(temp, path);
     }
 }

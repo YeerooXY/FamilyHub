@@ -54,6 +54,7 @@ export function createMoviePlayback(ctx) {
             const closing = ++selection;
             await leavePlayer();
             if (!ctx.active || closing !== selection) return;
+            ctx.watch?.closed();
             if (status.textContent === openingMessage(playerItem)) status.textContent = "";
             playerItem = playerOpener = playerScroll = streamId = playerInfo = shuffleQueue = undefined;
             playerEntryOpen = false;
@@ -369,6 +370,7 @@ export function createMoviePlayback(ctx) {
                 title: numbered ? `S${item.ParentIndexNumber}:E${item.IndexNumber} “${item.Name}”` : item.Name,
                 kicker: item.SeriesName, description: item.Overview, audioPick, subtitlePick, audioSync, notice, burnedSubtitle, originalLanguage,
                 autoSkipIntro: prefs.autoSkipIntro, autoSkipRecap: prefs.autoSkipRecap, autoNext: prefs.autoNext !== false,
+                together: () => ctx.watch?.together(),
                 chapterMarks: prefs.chapterMarks !== false,
                 chapterFailed: reason => note("chapters-unavailable", method, {reason}),
                 previewFailed: reason => note("seek-preview-unavailable", method, {reason}),
@@ -382,6 +384,8 @@ export function createMoviePlayback(ctx) {
             playback.showJobToast = ui.hint;
             playback.playbackInfoState = ui.playbackInfoState;
             player.replaceChildren(media, ui.root);
+            if (["Movie", "Episode"].includes(item.Type))
+                ctx.watch?.attach({media, ui, item, opener, signal: playerSignal, start: resume, hls: !!playback.hls});
             if (!playerScroll) {
                 if (!options.fromHistory && !ctx.seriesView?.section.contains(opener) && ["Movie", "Episode"].includes(item.Type))
                     ctx.openSeries(seriesCardItem(item), opener, item.ParentIndexNumber);
@@ -400,7 +404,7 @@ export function createMoviePlayback(ctx) {
                     watchGuide, shuffleQueue, isCurrent: () => current === playback, play});
             }
             if (item.Type === "Trailer") media.addEventListener("ended", () => void closePlayback(), {signal: playerSignal});
-            ui.playButton.focus({preventScroll: true});
+            (ui.root.querySelector(".movie-watch-end:not([hidden]) button") ?? ui.playButton).focus({preventScroll: true});
             ui.reopenSheet(options.sheet, options.focusSubtitle);
             if (playerInfo) ui.reopenPlaybackInfo(playerInfo);
             library.hidden = true;
@@ -414,7 +418,7 @@ export function createMoviePlayback(ctx) {
             }
             status.textContent = "";
             const startMedia = () => {
-                if (paused || current !== playback || run.recovering) return;
+                if (paused || ctx.watch?.starts() || current !== playback || run.recovering) return;
                 const retried = run.nativeRetried;
                 media.play().catch(error => {
                     if (current !== playback || run.recovering || retried !== run.nativeRetried) return;

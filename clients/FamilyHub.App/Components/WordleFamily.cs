@@ -198,8 +198,8 @@ public partial class DailyWordle
 
     private async Task OpenHelp()
     {
-        if (module is not null && familyDialogs is not null)
-            await module.InvokeVoidAsync("open", familyDialogs.HelpDialog);
+        if (module is null) earlyTap = OpenHelp;
+        else if (familyDialogs is not null) await module.InvokeVoidAsync("open", familyDialogs.HelpDialog);
     }
 
     private async Task LoadStats()

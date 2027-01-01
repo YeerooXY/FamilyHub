@@ -42,8 +42,13 @@ async function check(name, engine, options) {
         // The last line of a page can be scrolled clear of the bottom row.
         const endsAboveBottomRow = () => page.evaluate(async () => {
             const main = document.querySelector('main#content'), row = document.querySelector('.sidebar'), at = main.scrollTop;
-            main.scrollTo(0, main.scrollHeight);
-            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            // A row that arrives late makes the page longer: go on to the end until the length stays the same for ten frames.
+            for (let length = -1, same = 0, tries = 0; same < 10 && tries < 200; tries++) {
+                same = main.scrollHeight === length ? same + 1 : 0;
+                length = main.scrollHeight;
+                main.scrollTo(0, length);
+                await new Promise(requestAnimationFrame);
+            }
             const last = Math.max(...[...main.querySelectorAll('.movie-card, .movie-episode-body, .movie-cast li')].filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect().bottom));
             const top = row.checkVisibility() ? row.getBoundingClientRect().top : innerHeight;
             main.scrollTo(0, at);
@@ -54,12 +59,25 @@ async function check(name, engine, options) {
             const box = await page.evaluate(() => {
                 const rect = selector => { const node = [...document.querySelectorAll(selector)].find(node => node.checkVisibility()); if (!node) return null; let box = node.getBoundingClientRect(); if (/^H\d/.test(node.tagName)) { const range = document.createRange(); range.selectNodeContents(node); box = range.getBoundingClientRect(); } return [box.left, box.right]; };
                 const dots = [...document.querySelectorAll('.movie-hero-pager .movie-hero-dot')].filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect());
-                return {title: rect('.movie-hero-slide:not([inert]) .movie-hero-title'), heading: rect('.movie-shelf h2'), card: rect('.movie-shelf .movie-card'), lane: rect('.movie-shelf-scroll'),
+                // The middle of the arrow, the search field, the three dots on a card and the circle drawn behind them.
+                const middle = node => { const box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; };
+                const button = [...document.querySelectorAll('.movie-continue-menu-button')].find(node => node.checkVisibility()), spot = button.appendChild(document.createElement('i'));
+                const [, left, top] = getComputedStyle(button).backgroundImage.match(/circle at (calc\([^)]*\)|\S+) (calc\([^)]*\)|[^\s,]+)/);
+                Object.assign(spot.style, {position: 'absolute', width: 0, height: 0, left, top});
+                const circle = middle(spot); spot.remove();
+                return {arrow: middle(document.querySelector('#header-back svg'))[1], field: middle(document.querySelector('.header-search .movie-search'))[1], circle, menu: middle(button.querySelector('svg')),
+                    gaps: dots.slice(1).map((dot, index) => dot.left - dots[index].right),
+                    title: rect('.movie-hero-slide:not([inert]) .movie-hero-title'), heading: rect('.movie-shelf h2'), card: rect('.movie-shelf .movie-card'), lane: rect('.movie-shelf-scroll'),
                     dots: dots.length ? (dots[0].left + dots.at(-1).right) / 2 : null};
             });
             for (const part of ['title', 'heading', 'card']) if (box[part]) assert.ok(near(box[part][0], edge), `${name} ${screen}: the ${part} starts at ${edge}: ${box[part]}`);
             assert.ok(near(box.lane[1], panel), `${name} ${screen}: the shelf runs to ${panel}: ${box.lane}`);
-            if (box.dots !== null && portrait) assert.ok(near(box.dots, width / 2, 16), `${name} ${screen}: the row of dots is centred: ${box.dots}`);
+            if (box.dots !== null && portrait) {
+                assert.ok(near(box.dots, width / 2, .6), `${name} ${screen}: the row of dots is centred: ${box.dots}`);
+                assert.ok(Math.max(...box.gaps) - Math.min(...box.gaps) < .6, `${name} ${screen}: the dots and the bar stand at equal distances: ${box.gaps}`);
+            }
+            if (portrait) assert.ok(near(box.arrow, box.field, .6), `${name} ${screen}: the back arrow is level with the search field: ${box.arrow} and ${box.field}`);
+            assert.ok(near(box.menu[0], box.circle[0], .6) && near(box.menu[1], box.circle[1], .6), `${name} ${screen}: the three dots stand in the middle of their circle: ${box.menu} in ${box.circle}`);
             assert.deepEqual(await sideways(), [0, 0], `${name} ${screen}: no sideways scroll`);
             if (portrait) assert.ok(await endsAboveBottomRow() <= 0, `${name} ${screen}: the last row clears the bottom row`);
             if (capture) await page.waitForTimeout(300);

@@ -291,3 +291,15 @@ body[data-view="playlists"] .workspace>main::-webkit-scrollbar-track { backgroun
 .phone-notices li::before { content:counter(step); color:var(--muted); font-variant-numeric:tabular-nums; }
 .phone-notices code { display:block; margin-top:var(--fh-space-1); color:var(--muted); font-family:var(--fh-font-mono); font-size:var(--fh-text-xs); overflow-wrap:anywhere; user-select:all; }
 .settings-page .phone-notices button { display:inline-flex; align-items:center; gap:var(--fh-space-2); min-height:var(--fh-target); padding:0 var(--fh-space-4); border-radius:var(--fh-radius-md); background:var(--fh-raised-2); color:var(--fh-ink); }
+/* Access keys: one row per program, and the window that shows a new key once. */
+.access-keys ul { margin:var(--fh-space-3) 0; padding:0; list-style:none; }
+.access-keys li { display:flex; align-items:center; justify-content:space-between; gap:var(--fh-space-3); min-height:var(--fh-target); padding-block:var(--fh-space-1); font-size:var(--fh-text-sm); }
+.access-keys li > span { min-width:0; overflow-wrap:anywhere; font-weight:600; }
+.access-keys small { display:block; color:var(--muted); font-size:var(--fh-text-xs); font-weight:400; }
+.access-keys li > button { display:grid; flex:none; place-items:center; width:var(--fh-target); height:var(--fh-target); padding:0; }
+.access-keys > button, .access-key-dialog button:not(.quiet) { display:inline-flex; align-items:center; justify-content:center; gap:var(--fh-space-2); min-height:var(--fh-target); padding:0 var(--fh-space-4); border-radius:var(--fh-radius-md); }
+.settings-page .access-keys > button { margin-top:var(--fh-space-3); border-color:transparent; background:var(--fh-raised-2); }
+.access-key-dialog .dialog-heading { padding-block:var(--fh-space-2); }
+.access-key-dialog label { display:block; margin-bottom:var(--fh-space-1); font-size:var(--fh-text-sm); font-weight:600; }
+.access-key-dialog p { margin:var(--fh-space-4) 0 var(--fh-space-2); font-size:var(--fh-text-sm); }
+.access-key-dialog code { display:block; margin-bottom:var(--fh-space-3); padding:var(--fh-space-3); border-radius:var(--fh-radius-md); background:var(--fh-raised-2); font-family:var(--fh-font-mono); font-size:var(--fh-text-sm); overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }

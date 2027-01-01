@@ -17,7 +17,8 @@
 </head>
 <body>
     <div id="app">
-        @if (Screen is null || Screen == "app") { <Music @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
+        @if (Screen is null || Screen == "app") { <Music @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+            @if (Environment.GetEnvironmentVariable("PLAYBACK_SERVER") is not null) { <PlaybackLinkFixture @rendermode="new InteractiveServerRenderMode(prerender: false)" /> } }
         else if (Screen == "startup") { <button id="app-control">App</button><StartupSplash /> }
         else if (Screen == "playback") { <PlaybackFixture @rendermode="new InteractiveServerRenderMode(prerender: false)" /> }
         else if (Screen == "workout") { <main id="content" tabindex="-1"><FitnessScreen Screen="workout" @rendermode="new InteractiveServerRenderMode(prerender: false)" /></main> }

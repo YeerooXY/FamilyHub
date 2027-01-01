@@ -1,6 +1,7 @@
 @* The heart rate step between Start workout and the first exercise (owner, 21 Dec 2026): the paired straps and watches, the
    one used last connecting by itself, a way to add one, and the start button. The button reads Start workout once a heart
-   rate arrives and Start without heart rate until then; it keeps its place and focus as the label changes. *@
+   rate arrives, or when the watch's comes after the workout (Health Connect), and Start without heart rate until then; it
+   keeps its place and focus as the label changes. *@
 @implements IDisposable
 @inject IServiceProvider Services
 @inject FamilyHub.App.Services.MusicSession Session
@@ -12,11 +13,12 @@
         <div class="fit-lift-name"><h2 id="fit-heart-title" tabindex="-1">@L["Heart rate"]</h2></div>
     </div>
     <div class="fit-heart-body">
-        <FitnessDevices HeartOnly="true" />
-        <p class="fit-heart-help">@L["Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet."]</p>
+        <FitnessDevices HeartOnly="true" Changed="Refresh" />
+        <p class="fit-heart-help">@L[Services.GetService<IHealthStore>() is null ? "Garmin: turn on Broadcast heart rate on the watch. Apple Watch and Galaxy Watch cannot connect yet."
+            : "Garmin: turn on Broadcast heart rate on the watch. For other watches add Health Connect: their heart rate joins the workout afterwards."]</p>
     </div>
     <div class="fit-heart-actions">
-        <button type="button" id="fit-heart-start" class="fit-primary fit-heart-start" @onclick="Start">@L[Reading ? "Start workout" : "Start without heart rate"]</button>
+        <button type="button" id="fit-heart-start" class="fit-primary fit-heart-start" @onclick="Start">@L[Reading || FitnessLocal.WatchHeartComes(Services, Session) ? "Start workout" : "Start without heart rate"]</button>
     </div>
 </section>
 
@@ -27,8 +29,10 @@
     HeartRateSession? heart;
     bool Reading => heart?.FreshBpm is not null;
 
-    /// <summary>Whether the step has anything to offer: Bluetooth works here and no heart rate is coming in yet.</summary>
-    public static bool Needed(IServiceProvider services) => services.GetService<HeartRateSession>() is { } heart && heart.FreshBpm is null;
+    /// <summary>Whether the step has anything to offer: Bluetooth works here and no heart rate is coming in yet. Someone whose watch sends its
+    /// heart rate only after the workout, and who paired nothing else, goes straight on.</summary>
+    public static bool Needed(IServiceProvider services, FamilyHub.App.Services.MusicSession session) => services.GetService<HeartRateSession>() is { } heart && heart.FreshBpm is null
+        && !(FitnessLocal.WatchHeartComes(services, session) && FitnessDevices.Load().All(device => device.Kind == "treadmill"));
 
     protected override void OnInitialized()
     {

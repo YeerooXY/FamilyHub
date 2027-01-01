@@ -6,6 +6,8 @@ from urllib.parse import parse_qs
 
 from waitress.task import ThreadedTaskDispatcher
 
+from .listening.device_controls import Bell
+
 
 class QueueWarnings:
     def __init__(self):
@@ -22,7 +24,9 @@ class QueueWarnings:
 
 class RequestDispatcher:
     LIMITS = {"ordinary": 4, "listener": 2, "control": 4, "media": 4,
-              "download": 2, "watch": 4, "snapshot": 2, "artwork": 2, "movie-media": 4}
+              "download": 2, "watch": 4, "snapshot": 2, "artwork": 2, "movie-media": 4,
+              # Open apps wait here for a press on another device (device_controls.py). A waiting thread does no work.
+              "bell": Bell.MOST + 4}
 
     def __init__(self, threads=4):
         self.pools = {}
@@ -34,7 +38,7 @@ class RequestDispatcher:
 
     def interactive_queued(self):
         for name, pool in self.pools.items():
-            if name in ('watch', 'download'):
+            if name in ('watch', 'download', 'bell'):
                 continue
             with pool.lock:
                 for channel in pool.queue:
@@ -50,7 +54,9 @@ class RequestDispatcher:
         watch = query.get("watch") == ["1"]
         background = request.headers.get("X_FAMILYHUB_ACTIVITY") == "background"
         lane = "ordinary"
-        if (path.startswith('/api/playback/') and path != '/api/playback/diagnostics'
+        if path == '/api/playback/wait':
+            lane = 'bell'
+        elif (path.startswith('/api/playback/') and path not in ('/api/playback/diagnostics', '/api/playback/play', '/api/playback/find')
                 or path in ('/api/connect', '/api/profile/select', '/api/profile/password-setup', '/api/profile/playback')
                 or path.startswith(('/api/listening/rooms', '/api/watch/', '/api/sudoku/together'))):
             lane = 'control'

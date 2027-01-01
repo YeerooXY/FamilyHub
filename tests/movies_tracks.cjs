@@ -205,9 +205,9 @@ async function check(browser, options) {
     assert.equal(await page.getByRole("button", { name: "Episodes" }).count(), 0, "a film has no Episodes button");
     assert.equal(await page.getByRole("button", { name: /^Next episode/ }).count(), 0, "a film has no Next Episode button");
     await page.getByRole("slider", { name: "Seek" }).waitFor();
-    // Tab order follows the seek row, then play and the skip controls.
+    // Tab order: the top row, the seek row, then play and the skip controls.
     await back.focus();
-    for (const next of [page.getByRole("slider", { name: "Seek" }), playPause, page.getByRole("button", { name: "Back 10 seconds" }), page.getByRole("button", { name: "Forward 10 seconds" })]) {
+    for (const next of [page.getByRole("button", { name: "Watch together", exact: true }), page.getByRole("slider", { name: "Seek" }), playPause, page.getByRole("button", { name: "Back 10 seconds" }), page.getByRole("button", { name: "Forward 10 seconds" })]) {
         await page.keyboard.press("Tab");
         await focused(next);
     }

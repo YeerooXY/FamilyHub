@@ -1,14 +1,16 @@
+@using System.Diagnostics
 @inject PlaybackConnection Connection
 @inject PlaybackDevicePoll DevicePoll
 @inject MusicPlayer Player
 @inject MusicSession Session
+@inject RemoteControls Controls
 @inject IJSRuntime JS
 @implements IDisposable
 
 @* Connect, after Spotify's device picker: a panel at the right of the window on computers and a bottom
    sheet on phones. The device playing now comes first in a highlighted card, then your other open
-   FamilyHub apps (playback moves there and pauses here), then this device's speakers and Bluetooth. *@
-<button id="connect-device" class="quiet @(Player.RemoteDeviceName.Length > 0 ? "is-remote" : "")" aria-label="@L[ButtonLabel]" title="@L[ButtonLabel]" aria-haspopup="dialog" @onclick="Open"><MusicIcon Name="device" /><span class="toolbar-label">@ButtonLabel</span></button>
+   FamilyHub apps (playback moves there and pauses here), then this device's speakers and Bluetooth.
+   Another device's card holds its volume and Stop, and its transport buttons where the bar has no room for them. *@
 <dialog id="audio-output-dialog" class="popup-panel connect-panel" aria-labelledby="audio-output-title" @onclose="StopRefreshing">
     <div class="connect-body">
         <div class="dialog-heading"><h2 id="audio-output-title">@L["Connect"]</h2><button id="audio-output-close" class="quiet" aria-label="@L["Close Connect"].Value" @onclick="Close"><MusicIcon Name="close" /></button></div>
@@ -18,27 +20,47 @@
                var here = !Player.RemoteActive && remote is null;
                var currentKind = here ? MusicSession.DeviceKind : remote?.Kind ?? "";
                var currentPlaying = here ? Player.PlaybackRequested : remote?.IsPlaying ?? Player.RemotePlaying;
+               var name = here ? MusicSession.DeviceName : remote?.Name ?? Player.RemoteDeviceName;
                var title = remote?.Track?.Title ?? Player.Current?.Title;
                var artist = remote?.Track?.Channel ?? Player.Current?.Channel; }
-            <div id="connect-current" class="connect-current" aria-current="true">
+            <div id="connect-current" class="connect-current" role="group" aria-label="@name" aria-current="true">
                 <span class="connect-current-text">
-                    <strong class="connect-current-name">@(here ? MusicSession.DeviceName : remote?.Name ?? Player.RemoteDeviceName)</strong>
+                    <strong class="connect-current-name">@name</strong>
                     @if (title is not null)
                     {
                         <span class="connect-current-song">@if (currentPlaying) { <span class="device-playing" role="img" aria-label="@L["Playing now"].Value"><span></span><span></span><span></span></span> }<span>@title – @artist</span></span>
                     }
                 </span>
                 <span class="connect-current-icon"><MusicIcon Name="@KindIcon(currentKind)" /></span>
-                @* A remote device's volume cannot be set from here, and phones use their volume buttons. *@
-                @if (here && !PhoneVolume)
+                @if (remote is { } there)
                 {
-                    <span class="connect-volume" style="--volume-level:@((Player.Volume * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">
+                    @if (!Player.RemoteActive)
+                    {
+                        <span class="connect-transport">
+                            <button id="connect-shuffle" class="quiet" aria-disabled="@Aria(Off(there, RemoteControls.Shuffle) is not null)" title="@(Off(there, RemoteControls.Shuffle) ?? L["Shuffle"].Value)" aria-label="@L["Shuffle"].Value" aria-pressed="@Aria(there.Shuffle == true)" @onclick="() => ChangeAsync(there, Controls.ToggleShuffleAsync(there))"><MusicIcon Name="shuffle" /></button>
+                            <button id="connect-previous" class="quiet" aria-label="@L["Previous song"].Value" @onclick='() => StepAsync(there, "previous")'><MusicIcon Name="previous" /></button>
+                            <button id="connect-toggle" class="primary round" aria-label="@L[there.IsPlaying ? "Pause" : "Play"].Value" @onclick="() => ChangeAsync(there, Controls.SetPlayingAsync(there, !there.IsPlaying, there.PositionAt(Stopwatch.GetElapsedTime(seenAt).TotalSeconds)))"><MusicIcon Name="@(there.IsPlaying ? "pause" : "play")" /></button>
+                            <button id="connect-next" class="quiet" aria-label="@L["Next song"].Value" @onclick='() => StepAsync(there, "next")'><MusicIcon Name="next" /></button>
+                            <button id="connect-repeat" class="quiet" aria-disabled="@Aria(Off(there, RemoteControls.Repeat) is not null)" title="@(Off(there, RemoteControls.Repeat) ?? RepeatLabel(there))" aria-label="@RepeatLabel(there)" aria-pressed="@Aria(there.RepeatMode is "all" or "one")" @onclick="() => ChangeAsync(there, Controls.ToggleRepeatAsync(there))"><MusicIcon Name="@(there.RepeatMode == "one" ? "repeat-one" : "repeat")" /></button>
+                        </span>
+                    }
+                    @if (((Player.RemoteActive ? null : Off(there, RemoteControls.Shuffle)) ?? Off(there, RemoteControls.Volume)) is { } reason) { <span id="connect-note" class="connect-note">@reason</span> }
+                }
+                @if (here ? !MusicPlayer.KeepsOwnVolume : remote?.Takes(RemoteControls.Volume) == true)
+                {
+                    var volume = remote?.Volume ?? Player.Volume;
+                    <span class="connect-volume" style="--volume-level:@((volume * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%">
                         <MusicIcon Name="volume-low" />
-                        <input id="connect-volume" type="range" min="0" max="1" step="0.01" value="@Player.Volume" aria-label="@L["Volume"].Value" @oninput="VolumeChanged" @onchange="SaveVolume" />
+                        <VolumeSlider Id="connect-volume" Value="volume" Changed="value => VolumeChanged(remote, value)" Settled="() => here ? Player.SavePreferencesAsync() : Task.CompletedTask" />
                         <MusicIcon Name="volume" />
                     </span>
                 }
+                @if (remote is { } playing && playing.Takes(RemoteControls.Stop))
+                {
+                    <button id="connect-stop" class="connect-stop" aria-disabled="@Aria(stopping is not null)" aria-label="@L["Stop playback on {0}", playing.Name].Value" @onclick="() => StopAsync(playing)"><MusicIcon Name="stop" /><span>@L["Stop"]</span></button>
+                }
             </div>
+            @if (trouble is not null) { <Notice Id="connect-trouble" Level="error" Message="@trouble" /> }
             @if (!here)
             {
                 <button class="device-option" id="device-this" aria-disabled="@(Connection.ConnectingTo is not null ? "true" : "false")" @onclick="PlayHere">
@@ -51,7 +73,7 @@
                 <button class="device-option" @key="device.Id" id="@("device-" + device.Id)" aria-disabled="@(Connection.ConnectingTo is not null ? "true" : "false")" @onclick="() => Transfer(device)">
                     <span class="device-icon"><MusicIcon Name="@KindIcon(device.Kind)" /></span>
                     <span class="device-text"><strong>@device.Name</strong>
-                        @if (device.Playing && device.Track is { } track) { <small class="is-playing"><span class="device-playing" role="img" aria-label="@L["Playing now"].Value"><span></span><span></span><span></span></span><span>@track.Title – @track.Channel</span></small> }
+                        @if (device.IsPlaying && device.Track is { } track) { <small class="is-playing"><span class="device-playing" role="img" aria-label="@L["Playing now"].Value"><span></span><span></span><span></span></span><span>@track.Title – @track.Channel</span></small> }
                     </span>
                 </button>
             }
@@ -87,56 +109,84 @@
     private List<PlaybackDevice> devices = [];
     private bool loading, loadedDevices;
     private string? error, help;
+    // What went wrong with another device stands under its card, where the press was.
+    private string? trouble;
     private bool open;
-    private string lastRemote = "";
+    private string opener = "connect-device";
+    private long seenAt = Stopwatch.GetTimestamp();
 
-    private string ButtonLabel => Player.RemoteDeviceName.Length > 0 ? L["Playing on {0}", Player.RemoteDeviceName].Value : L["Connect to a device"].Value;
     private static string KindIcon(string kind) => kind is "android" or "iphone" ? "phone" : "laptop";
     private string ThisDeviceLabel => MusicSession.DeviceKind is "android" or "iphone" ? L["This phone"].Value : L["This computer"].Value;
-    // Phones use their volume buttons; the app's volume is not applied there (see Music.razor).
-    private static bool PhoneVolume => OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+    private string? Off(PlaybackDevice device, string what) => device.Takes(what) ? null : L[RemoteControls.WhyNot(device, what), device.Name].Value;
+    private string RepeatLabel(PlaybackDevice device) => L["Repeat " + (device.RepeatMode ?? "off")].Value;
     private static string Aria(bool value) => value ? "true" : "false";
 
-    protected override void OnInitialized() { Player.Changed += PlayerChanged; Connection.Changed += ConnectionChanged; }
+    protected override void OnInitialized() { Player.Changed += PlayerChanged; Connection.Changed += ConnectionChanged; Controls.Lost += PressLost; }
     private void ConnectionChanged() { if (open) _ = InvokeAsync(StateHasChanged); }
-    private void PlayerChanged()
-    {
-        if (!Session.UiActive || !open && lastRemote == Player.RemoteDeviceId) return;
-        lastRemote = Player.RemoteDeviceId;
-        _ = InvokeAsync(StateHasChanged);
-    }
+    private void PlayerChanged() { if (Session.UiActive && open) _ = InvokeAsync(() => ShowAsync(devices)); }
     private void ToggleHelp(string topic) => help = help == topic ? null : topic;
 
-    private Task VolumeChanged(ChangeEventArgs args) =>
-        double.TryParse(args.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
-            ? Player.SetVolumeAsync(Math.Clamp(value, 0, 1)) : Task.CompletedTask;
-    private Task SaveVolume() => Session.SavePreferencesAsync(Player.Volume, Player.FollowingHost ? Session.PlaybackPreferences.Shuffle : Player.Shuffle, repeatMode: Player.RepeatMode);
+    private Task VolumeChanged(PlaybackDevice? remote, double value) =>
+        remote is null ? Player.SetVolumeAsync(value) : ChangeAsync(remote, Controls.SetVolumeAsync(remote, value));
+
+    private async Task ChangeAsync(PlaybackDevice device, Task<bool> change) { trouble = null; if (!await change) Unreached(device.Name); }
+
+    private async Task StepAsync(PlaybackDevice device, string action)
+    {
+        trouble = null;
+        try { await Session.ControlPlaybackAsync(device.Id, action); }
+        catch (Exception e) when (e is HttpRequestException or FamilyHubApiException or OperationCanceledException or InvalidOperationException) { Unreached(device.Name); }
+    }
+    private void Unreached(string device) => trouble = L["The change did not reach {0}. Check that FamilyHub is open there and try again.", device].Value;
+    /// <summary>Connect shows itself what went wrong; without it the page does.</summary>
+    public bool IsOpen => open;
+    private void PressLost(string device) { if (open) _ = InvokeAsync(() => { Unreached(device); StateHasChanged(); }); }
+
+    // The card stays until the other device has the press; then nothing plays there, and Connect closes over this device's own bar.
+    private PlaybackDevice? stopping;
+    private async Task StopAsync(PlaybackDevice device)
+    {
+        if (stopping is not null) return;
+        trouble = null; stopping = device;
+        try
+        {
+            if (!await Controls.StopAsync(device)) { Unreached(device.Name); return; }
+            Player.LeaveRemote();
+            await JS.InvokeVoidAsync("FamilyHubNotices.toast", L["Stopped on {0}.", device.Name].Value);
+            // This device's own bar comes back in a moment: the page holds the focus until Play shows.
+            opener = "content";
+            await Close();
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.handFocusTo", "#content", "play");
+        }
+        finally { stopping = null; }
+    }
 
     // Takes playback back: the other device pauses and this one continues from its position.
-    private PlaybackDevice? RemoteSource => Player.RemoteActive ? devices.FirstOrDefault(d => d.Id == Player.RemoteDeviceId)
-        : !Player.PlaybackRequested && !Player.FollowingHost ? PlaybackDevicePoll.FindRemoteSource(devices) : null;
+    private PlaybackDevice? RemoteSource => SourceIn(devices);
+    private PlaybackDevice? SourceIn(List<PlaybackDevice> devices) => stopping ?? (Player.RemoteActive ? devices.FirstOrDefault(d => d.Id == Player.RemoteDeviceId) ?? Player.RemoteDevice
+        : !Player.PlaybackRequested && !Player.FollowingHost ? PlaybackDevicePoll.FindRemoteSource(devices, Player.PeekDevice?.Id) : null);
     private string SourceId => Player.RemoteActive ? Player.RemoteDeviceId : RemoteSource?.Id ?? Session.DeviceId;
     private Task PlayHere() => Choose(SourceId, Session.DeviceId);
     private Task Transfer(PlaybackDevice device) => Choose(SourceId, device.Id);
     private async Task Choose(string from, string to)
     {
         if (Connection.ConnectingTo is not null) return;
-        error = null;
-        error = await Connection.ChooseAsync(from, to, RemoteSource);
-        if (error is null && open) await Close();
+        trouble = null;
+        trouble = await Connection.ChooseAsync(from, to, RemoteSource);
+        if (trouble is null && open) await Close();
     }
 
-    private async Task Open()
+    public async Task OpenAsync(string from)
     {
-        error = null; devices = []; loading = true; loadedDevices = false; help = null;
-        await JS.InvokeVoidAsync("familyhub.showDialog", "audio-output-dialog", "audio-output-close", "connect-device");
+        opener = from; error = trouble = null; devices = []; drawn = []; loading = true; loadedDevices = false; help = null;
         StartRefreshing();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "audio-output-dialog", "audio-output-close", opener);
         if (OperatingSystem.IsWindows() || OperatingSystem.IsAndroid())
         {
             try { outputs = await AudioOutputs.ListAsync(); }
             catch (Exception) { error = "This device's speakers could not be listed. Close Connect and open it again."; }
         }
-        loading = false;
+        loading = false; StateHasChanged();
     }
 
     // The device list stays current while the dialog is open: devices come online and go away.
@@ -144,14 +194,38 @@
     {
         open = true; DevicePoll.Watch(DevicesChanged);
     }
-    private void DevicesChanged(List<PlaybackDevice> found) => _ = InvokeAsync(() =>
+    private void DevicesChanged(List<PlaybackDevice> found)
     {
-        if (!open) return;
-        devices = found; loadedDevices = true; StateHasChanged();
-    });
+        var seen = Stopwatch.GetTimestamp();
+        _ = InvokeAsync(async () =>
+        {
+            if (!open) return;
+            await ShowAsync(found);
+            loadedDevices = true; seenAt = seen; StateHasChanged();
+        });
+    }
+
+    // Devices and their buttons come and go while Connect is open: before a control goes, its focus moves to Close.
+    private List<string> drawn = [];
+    private async Task ShowAsync(List<PlaybackDevice> found)
+    {
+        var next = Changing(found).ToList();
+        if (drawn.Except(next).ToList() is { Count: > 0 } gone)
+            await PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.focusIfWithin", "#" + string.Join(",#", gone), "audio-output-close");
+        drawn = next; devices = found; StateHasChanged();
+    }
+    private IEnumerable<string> Changing(List<PlaybackDevice> found)
+    {
+        var remote = SourceIn(found);
+        if (remote is null ? !Player.RemoteActive && !MusicPlayer.KeepsOwnVolume : remote.Takes(RemoteControls.Volume)) yield return "connect-volume";
+        if (remote is not null && !Player.RemoteActive) foreach (var step in new[] { "shuffle", "previous", "toggle", "next", "repeat" }) yield return "connect-" + step;
+        if (remote?.Takes(RemoteControls.Stop) == true) yield return "connect-stop";
+        if (Player.RemoteActive || remote is not null) yield return "device-this";
+        foreach (var device in found.Where(d => !d.This && d.Id != (remote?.Id ?? Player.RemoteDeviceId))) yield return "device-" + device.Id;
+    }
     private void StopRefreshing() { open = false; DevicePoll.Unwatch(DevicesChanged); }
 
-    private Task Close() { StopRefreshing(); return JS.InvokeVoidAsync("familyhub.closeDialog", "audio-output-dialog", "connect-device").AsTask(); }
+    private Task Close() { StopRefreshing(); return JS.InvokeVoidAsync("familyhub.closeDialog", "audio-output-dialog", opener).AsTask(); }
 
     private async Task Select(string id)
     {
@@ -161,5 +235,5 @@
     private async Task SystemPicker() { try { await AudioOutputs.OpenSystemPickerAsync(); await Close(); } catch (Exception) { error = "The audio output menu could not be opened. Use the system volume panel instead."; } }
     private async Task Bluetooth() { try { await AudioOutputs.OpenBluetoothAsync(); await Close(); } catch (Exception) { error = "Bluetooth settings could not be opened. Open them from the system settings."; } }
 
-    public void Dispose() { Player.Changed -= PlayerChanged; Connection.Changed -= ConnectionChanged; StopRefreshing(); }
+    public void Dispose() { Player.Changed -= PlayerChanged; Connection.Changed -= ConnectionChanged; Controls.Lost -= PressLost; StopRefreshing(); }
 }

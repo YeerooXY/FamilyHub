@@ -115,6 +115,14 @@ internal static class FitnessChecks
         var first = PendingFitness.Beep(attempt, 1, new string('a', 32));
         outbox.Add(first); outbox.Add(first); outbox.Add(PendingFitness.WeighIn(78.4, DateTimeOffset.FromUnixTimeSeconds(1796100000), new string('b', 32)));
         Check(outbox.Pending().Count == 2 && new FitnessOutbox(outboxPath).Pending().Count == 2, "Results survive a restart and the same id is kept once");
+        using (var held = new FileStream(outboxPath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            // A virus scanner looks at the file just as a workout ends.
+            var release = Task.Run(async () => { await Task.Delay(60); held.Dispose(); });
+            outbox.Add(outbox.Pending()[^1]);
+            release.Wait();
+        }
+        Check(outbox.Pending().Count == 2, "A held file lost a result");
         Check(first.DataJson.Contains("\"level\":" + attempt.Level) && first.DataJson.Contains("\"stopped_by\":\"Runner\"") && first.DataJson.Contains("\"rung\":1"), "A beep result carries level, shuttle and why it ended");
         var sentIds = new List<string>();
         var failSecond = true;

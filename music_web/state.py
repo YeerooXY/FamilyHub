@@ -28,6 +28,7 @@ STATE_NAMES = (
     '.movie-audio-jobs.json', '.profile-passwords.json',
     '.server-stats.sqlite3', '.torrent-ratio.sqlite3', '.movie-imports.sqlite3', '.movie-indexer-grabs.sqlite3', '.movie-languages.sqlite3',
     '.fitness.sqlite3', '.food.sqlite3', '.groceries.sqlite3', '.recipe-pictures', '.wordle-practice.sqlite3',
+    '.access-keys.json',
 )
 
 

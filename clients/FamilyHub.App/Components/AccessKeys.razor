@@ -1,0 +1,161 @@
+@implements IDisposable
+@inject MusicSession Session
+@inject IJSRuntime JS
+@* Keys for programs that control this person's music, such as Home Assistant or a Siri shortcut (music_web/access_keys.py).
+   An older server has none, and the panel stays away. *@
+@if (keys is not null || error is not null)
+{
+    <section class="settings-panel glass-panel access-keys" aria-labelledby="access-keys-heading">
+        <h2 id="access-keys-heading">@L["Access keys"]</h2>
+        <p class="setting-help">@L["Home Assistant, a Siri shortcut or another program can control your music with a key of its own."]</p>
+        @if (keys is null)
+        {
+            <Notice Level="error" Message="@error" />
+            <button id="access-keys-retry" type="button" @onclick="Load">@L["Load the keys again"]</button>
+        }
+        else
+        {
+            @if (keys.Count > 0)
+            {
+                <ul>
+                    @foreach (var key in keys)
+                    {
+                        <li @key="key.Id">
+                            <span>@key.Name<small>@LastUse(key)</small></span>
+                            <button id="@RemoveId(key)" class="quiet" type="button" aria-label="@L["Remove {0}", key.Name].Value" @onclick="() => AskRemove(key)"><MusicIcon Name="trash" /></button>
+                        </li>
+                    }
+                </ul>
+            }
+            <button id="access-key-new" type="button" @onclick="OpenNew"><MusicIcon Name="plus" />@L["New key"]</button>
+        }
+    </section>
+}
+
+<dialog id="access-key-dialog" class="popup-panel popup-centered access-key-dialog" aria-labelledby="access-key-title" data-return-focus="access-key-new" @onclose="Forget">
+    <div class="dialog-heading"><h2 id="access-key-title">@(made is null ? L["New access key"] : L["Key for {0}", name])</h2><button class="quiet" type="button" aria-label="@L["Close new access key"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+    @if (made is null)
+    {
+        <form @onsubmit="Make" @onsubmit:preventDefault>
+            <label for="access-key-name">@L["Program"]</label>
+            <input id="access-key-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Home Assistant" @bind="name" @bind:event="oninput" @bind:after="() => trouble = null" />
+            <Notice Level="error" Message="@trouble" />
+            <div class="actions"><button id="access-key-make" class="primary" type="submit" aria-disabled="@(busy ? "true" : null)">@if (busy) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Make the key"]</button></div>
+        </form>
+    }
+    else
+    {
+        <p>@L["Copy the key into the program now. FamilyHub shows it only once."]</p>
+        <code id="access-key-value">@made</code>
+        <button id="access-key-copy" class="primary" type="button" @onclick="@(() => Copy(made, "key"))"><MusicIcon Name="@(copied == "key" ? "check" : "paste")" />@(copied == "key" ? L["Key copied"] : L["Copy the key"])</button>
+        <p>@L["The program also asks for the address of your server."]</p>
+        <code>@Session.Server</code>
+        <button id="access-key-address" type="button" @onclick="@(() => Copy(Session.Server, "address"))"><MusicIcon Name="@(copied == "address" ? "check" : "paste")" />@(copied == "address" ? L["Address copied"] : L["Copy the address"])</button>
+        <Notice Level="error" Message="@trouble" />
+        <p class="sr" role="status">@(copied switch { "key" => L["Key copied"].Value, "address" => L["Address copied"].Value, _ => "" })</p>
+    }
+</dialog>
+
+<dialog id="access-key-remove-dialog" class="popup-panel popup-centered access-key-dialog" aria-labelledby="access-key-remove-title">
+    <div class="dialog-heading"><h2 id="access-key-remove-title">@L["Remove this key?"]</h2><button class="quiet" type="button" aria-label="@L["Close remove key"].Value" data-popup-close><MusicIcon Name="close" /></button></div>
+    <p>@L["{0} can no longer control your music.", leaving?.Name ?? ""]</p>
+    <Notice Level="error" Message="@trouble" />
+    <div class="actions"><button id="access-key-keep" type="button" data-popup-close>@L["Cancel"]</button><button id="access-key-remove" type="button" aria-disabled="@(busy ? "true" : null)" @onclick="Remove">@if (busy) { <span class="fh-spinner" aria-hidden="true"></span> }@L["Remove the key"]</button></div>
+</dialog>
+
+@code {
+    private List<AccessKey>? keys;
+    private AccessKey? leaving;
+    private string name = "", copied = "";
+    private string? made, error, trouble, focus;
+    private bool busy;
+    private readonly CancellationTokenSource disposed = new();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus is not { } id) return;
+        focus = null;
+        await JS.InvokeVoidAsync("familyhub.focus", id);
+    }
+
+    private static string RemoveId(AccessKey key) => "access-key-remove-" + key.Id;
+
+    private string LastUse(AccessKey key) => key.Used is not { } day ? L["Not used yet"].Value
+        : day >= DateOnly.FromDateTime(DateTime.UtcNow) ? L["Used today"].Value
+        : L["Last used {0}", FitnessRecordList.ShortDate(new(day.ToDateTime(new(12, 0)), TimeSpan.Zero), Language.Culture)].Value;
+
+    /// <summary>What went wrong with a request, or null when it worked.</summary>
+    private async Task<string?> Ask(Func<FamilyHubApi, Task<AccessKeyList>> request)
+    {
+        if (Session.Api is not { } api) return "Connect to the server first.";
+        try
+        {
+            var answer = await request(api);
+            (keys, made) = (answer.Keys, answer.Made);
+            return null;
+        }
+        catch (OperationCanceledException) when (disposed.IsCancellationRequested) { return null; }
+        catch (Exception problem) when (problem is HttpRequestException or FamilyHubApiException or OperationCanceledException or ObjectDisposedException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            if (problem is FamilyHubApiException { StatusCode: 404 } && keys is null) return null;
+            Session.Report("access-keys", "request_failed", problem);
+            return NoticeText.Error(problem);
+        }
+    }
+
+    private async Task Load()
+    {
+        var again = error is not null;
+        error = await Ask(api => api.GetAccessKeysAsync(disposed.Token));
+        if (again) focus = keys is null ? "access-keys-retry" : "access-key-new";
+    }
+
+    private async Task OpenNew()
+    {
+        Forget();
+        await JS.InvokeVoidAsync("familyhub.showDialog", "access-key-dialog", "access-key-name", "access-key-new");
+    }
+
+    // The key leaves the screen, and the app, with its window.
+    private void Forget() { (name, made, trouble, copied) = ("", null, null, ""); }
+
+    private async Task Make()
+    {
+        if (busy) return;
+        (busy, trouble) = (true, null);
+        trouble = name.Trim().Length == 0 ? "Enter the name of the program." : await Ask(api => api.MakeAccessKeyAsync(name.Trim(), disposed.Token));
+        busy = false;
+        focus = made is null ? "access-key-name" : "access-key-copy";
+    }
+
+    private async Task Copy(string text, string what)
+    {
+        trouble = null;
+        try { await (what == "key" ? SecretCopy.CopyAsync(text) : Clipboard.Default.SetTextAsync(text)); copied = what; }
+        catch (Exception) { (copied, trouble) = ("", "Could not copy. Select the text instead."); }
+    }
+
+    private async Task AskRemove(AccessKey key)
+    {
+        (leaving, trouble) = (key, null);
+        await JS.InvokeVoidAsync("familyhub.showDialog", "access-key-remove-dialog", "access-key-keep", RemoveId(key));
+    }
+
+    private async Task Remove()
+    {
+        if (busy || leaving is not { } key || keys is null) return;
+        var next = keys.SkipWhile(row => row.Id != key.Id).Skip(1).FirstOrDefault() ?? keys.TakeWhile(row => row.Id != key.Id).LastOrDefault();
+        (busy, trouble) = (true, null);
+        trouble = await Ask(api => api.RemoveAccessKeyAsync(key.Id, disposed.Token));
+        // Somebody removed it on another device first.
+        if (trouble is not null && await Ask(api => api.GetAccessKeysAsync(disposed.Token)) is null && keys.All(row => row.Id != key.Id)) trouble = null;
+        busy = false;
+        if (trouble is not null) return;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("familyhub.closeDialog", "access-key-remove-dialog", next is not null && keys.Any(row => row.Id == next.Id) ? RemoveId(next) : "access-key-new");
+    }
+
+    public void Dispose() => disposed.Cancel();
+}

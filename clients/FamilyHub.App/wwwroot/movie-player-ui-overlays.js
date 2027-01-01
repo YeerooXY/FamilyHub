@@ -146,20 +146,23 @@ export function createPlayerOverlays({ctx, root, button, playPause, nextButton, 
         const total = duration(), at = Math.min(total, media.currentTime) * 1e7;
         const within = row => row.StartTicks <= at && at < row.EndTicks;
         const currentSegment = total && segments.find(row => skipLabels[row.Type] && within(row));
-        const auto = currentSegment && ((currentSegment.Type === "Intro" && ctx.autoSkipIntro) ||
+        // One person's setting must not move the film of everybody who watches along.
+        const auto = currentSegment && !ctx.together?.() && ((currentSegment.Type === "Intro" && ctx.autoSkipIntro) ||
             (currentSegment.Type === "Recap" && ctx.autoSkipRecap));
         if (auto && !media.paused && !media.seeking &&
             !skipped.has(`${currentSegment.Type}:${currentSegment.StartTicks}:${currentSegment.EndTicks}`)) {
             jumpSegment(currentSegment, true);
             return;
         }
+        // The screen after a shared film (movie-watch-end.js) takes the place of the card and of "Skip credits".
+        const ending = ctx.together?.() || root.classList.contains("movie-ending");
         const outros = segments.filter(row => row.Type === "Outro");
         const inOutro = outros.length ? outros.some(row => within(row) ||
             media.ended && row.StartTicks <= at && row.EndTicks >= at - 1e6) :
             total > 0 && media.currentTime >= total - 30;
-        const offerNext = nextEpisode && !dismissedNext && segmentsReady && inOutro && !getOpenSheet();
+        const offerNext = nextEpisode && !dismissedNext && segmentsReady && inOutro && !getOpenSheet() && !ending;
         // The next-episode card already offers "Play now" and "Watch credits"; a third "Skip credits" choice would compete with it.
-        updateSkip(currentSegment && !(offerNext && currentSegment.Type === "Outro") ? currentSegment : undefined);
+        updateSkip(currentSegment && !((offerNext || ending) && currentSegment.Type === "Outro") ? currentSegment : undefined);
         if (!offerNext) {
             hideNext();
         } else if (nextCard.hidden) {
@@ -170,6 +173,18 @@ export function createPlayerOverlays({ctx, root, button, playPause, nextButton, 
             hoveringNext = lastPointer === "mouse" && nextCard.matches(":hover");
             updateNextCountdown();
         }
+    }
+
+    /** "rolling" while the credits run and once the film is over, "after" in a scene behind them, "" before them or as long as nobody knows. */
+    function credits() {
+        const total = duration(), at = Math.min(total, media.currentTime);
+        if (media.ended) return "rolling";
+        if (!total || !segmentsReady) return "";
+        const outros = segments.filter(row => row.Type === "Outro" && row.StartTicks / 1e7 > total / 2);
+        if (!outros.length) return at >= total - 30 ? "rolling" : "";
+        const end = Math.max(...outros.map(row => row.EndTicks)) / 1e7;
+        if (at < Math.min(...outros.map(row => row.StartTicks)) / 1e7) return "";
+        return at < end || total - end < 5 ? "rolling" : "after";
     }
 
     function startGuide(badge, levels) {
@@ -203,7 +218,7 @@ export function createPlayerOverlays({ctx, root, button, playPause, nextButton, 
     }
 
     function setNext(episode, play, artwork) {
-        nextEpisode = episode ? { play: () => play(episode) } : null;
+        nextEpisode = episode ? { episode, play: () => play(episode) } : null;
         if (!episode && nextButton === document.activeElement) tracksButton.focus({ preventScroll: true });
         nextButton.hidden = !episode;
         if (episode) {
@@ -229,8 +244,9 @@ export function createPlayerOverlays({ctx, root, button, playPause, nextButton, 
         clearTimeout(nextTimer);
         clearTimeout(guideTimer);
     }
-    return {skipSegment, nextCard, playNow, watchCredits, guide, guideAnnouncement, playNext, updatePlaybackOverlays,
-        updateNextCountdown, startGuide, setNext, setSegments, clearTimers, get activeSkip() { return activeSkip; }};
+    return {skipSegment, nextCard, playNow, watchCredits, guide, guideAnnouncement, playNext, updatePlaybackOverlays, credits,
+        updateNextCountdown, startGuide, setNext, setSegments, clearTimers, get activeSkip() { return activeSkip; },
+        get next() { return nextEpisode?.episode; }};
 }
 
 export function createPlayerNotices({ctx, root, spinner, surfaceLayer, getOpenSheet, isDragging, busy, show}) {
@@ -275,7 +291,7 @@ export function createPlayerNotices({ctx, root, spinner, surfaceLayer, getOpenSh
         clearTimeout(pauseTimer);
         if (media.paused && !media.ended) pauseTimer = setTimeout(() => {
             if (!media.paused || media.ended) return;
-            if (getOpenSheet() || isDragging()) armPauseScreen();
+            if (getOpenSheet() || isDragging() || root.matches(".movie-on-break, .movie-ending")) armPauseScreen();
             else pauseScreen.hidden = false;
         }, ctx.pauseDelay ?? 30000);
     };
@@ -303,11 +319,13 @@ export function createPlayerNotices({ctx, root, spinner, surfaceLayer, getOpenSh
         busy(false);
         show();
     }
+    let hintTimer;
     function showHint(text) {
         hint.textContent = text;
-        const timer = setTimeout(() => { hint.textContent = ""; }, 6000);
-        signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => { hint.textContent = ""; }, 6000);
     }
+    signal.addEventListener("abort", () => clearTimeout(hintTimer), { once: true });
     return {failure, retry, message, spinnerRoot, subs, shortcutStatus, pauseScreen, showShortcut, say, showFailure, hint: showHint,
         clearShortcutTimer: () => clearTimeout(shortcutTimer)};
 }

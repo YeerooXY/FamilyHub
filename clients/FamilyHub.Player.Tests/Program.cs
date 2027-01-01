@@ -8,6 +8,7 @@ static (MusicSession Session, MusicPlayer Player) Setup()
 }
 await ListEndChecks.RunAsync();
 await LockScreenChecks.RunAsync();
+await PauseWhileLoadingChecks.RunAsync();
 var tracks = Enumerable.Range(0, 8).Select(i => new MusicTrack(i % 2 == 0 ? "duplicate" : $"id{i}", $"Occurrence {i}", "Artist")).ToList();
 {
     var session = new MusicSession();
@@ -747,6 +748,15 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     await player.PlayAsync(mixed[0], mixed);
     await player.ApplyRemoteControlAsync(new() { Action = "next" });
     Check(player.Current?.Id == "deezer:9" && player.Playing && session.Messages.Count == 0, "Remote Next stopped on a missing song");
+    // What a press on another device changes here, and what this device keeps of it.
+    static PlaybackControl Press(string action, string value = "null") => System.Text.Json.JsonSerializer.Deserialize<PlaybackControl>($$"""{"id":"x","action":"{{action}}","value":{{value}}}""")!;
+    await player.ApplyRemoteControlAsync(Press("shuffle", "true")); await player.ApplyRemoteControlAsync(Press("shuffle", "true"));
+    await player.ApplyRemoteControlAsync(Press("repeat", "\"one\"")); await player.ApplyRemoteControlAsync(Press("volume", "0.25"));
+    Check(player.Shuffle && player.RepeatMode == "one" && player.Volume == (MusicPlayer.KeepsOwnVolume ? 1 : .25), "A setting from another device was not taken as it was sent");
+    await player.SavePreferencesAsync();
+    Check(session.Saved.Single() == (player.Volume, true, "one"), "The settings from another device were not kept");
+    await player.ApplyRemoteControlAsync(Press("stop"));
+    Check(!player.PlaybackRequested && player.Current?.Id == "deezer:9", "Stop from another device went on playing or lost the song");
 }
 {
     var session = new MusicSession(); var player = new MusicPlayer(session);
@@ -836,6 +846,25 @@ Check(Math.Abs(CrossfadeEnvelope.Smooth(0, 1, .015) - (1 - Math.Exp(-1))) < .000
     player.EnterRemote(new string('b', 32), "Pixel", 9, true);
     await player.PlayAsync(tracks[5], tracks);
     Check(!player.RemoteActive && player.Playing && session.LocalPlays == 3, "Choosing a song did not take playback back");
+
+    // The device this one controls: its modes, its song that still loads, its list, and what stays when it goes.
+    player.EnterRemote(new string('b', 32), "Pixel", 9, true);
+    var there = new PlaybackDevice { Id = new string('b', 32), Name = "Pixel", Status = "buffering", Position = 0, Age = 1, Duration = 30, Shuffle = true, RepeatMode = "all",
+        Track = new() { Id = tracks[3].Id, Title = tracks[3].Title } };
+    player.FollowRemote(there with { Id = new string('c', 32), Position = 20 });
+    Check(player.Position is >= 9 and < 10, "Another device than the controlled one moved the position");
+    player.FollowRemote(there); await Task.Delay(300);
+    Check(player.RemotePlaying && player.Position == 0 && player.Shuffle && player.RepeatMode == "all", "A song that still loads there shows as paused, or its position runs");
+    player.FollowRemote(there with { Status = "playing" }); await Task.Delay(300);
+    Check(player.RemotePlaying && player.Position > 1.2, "The position there stands still while it plays");
+    session.Library.AddRange(tracks);
+    player.MirrorQueue(new() { TrackIds = [tracks[1].Id, tracks[3].Id, tracks[7].Id], Index = 1, Queued = [2] });
+    Check(player.Queue.Select(t => t.Id).SequenceEqual([tracks[1].Id, tracks[3].Id, tracks[7].Id]) && player.Current?.Id == tracks[3].Id && player.QueueIndex == 1
+        && player.QueuedSongs?.Single().Id == tracks[7].Id, "The list of the controlled device was not taken over");
+    player.FollowRemote(there with { Status = "paused", Position = 17 });
+    player.LeaveRemote();
+    Check(!player.RemoteActive && !player.Playing && player.Current?.Id == tracks[3].Id && player.Position == 17, "This device lost the place when the other one went");
+    await player.PlayAsync(tracks[5], tracks);
     var activations = session.LocalPlays;
     secondary.RaiseEnded(); await Task.Yield();
     Check(session.LocalPlays == activations, "Automatic queue advancement activated playback");
@@ -1048,7 +1077,7 @@ namespace CommunityToolkit.Maui.Views { public sealed class MediaElement { } }
 namespace FamilyHub.Client.Core
 {
     public sealed record MusicTrack(string Id = "", string Title = "", string Channel = "") { public string Url { get; init; } = ""; public double? PlaybackGainDb { get; init; } public double? Lufs { get; init; } public double? TruePeak { get; init; } public string PlaybackVersion { get; init; } = ""; public double Duration { get; init; } = 30; public string? LibraryAlbum { get; init; } public bool Saved { get; init; } public long DownloadSize { get; init; } = 1024; public bool IsDeezerSuggestion => Id.StartsWith("deezer:", StringComparison.Ordinal); }
-    public sealed record ListenerPreferences { public string VolumeLevel { get; init; } = "normal"; public bool ListeningHistoryPaused { get; init; } }
+    public sealed record ListenerPreferences { public string VolumeLevel { get; init; } = "normal"; public bool ListeningHistoryPaused { get; init; } public double Volume { get; init; } = 1; public bool Shuffle { get; init; } }
     public sealed record PlaybackResume
     {
         public List<string> TrackIds { get; init; } = []; public int Index { get; init; } public double Position { get; init; }
@@ -1161,7 +1190,7 @@ namespace FamilyHub.App.Services
             var request = new TaskCompletionSource<string>(); requests.Add(request); return request.Task;
         }
         public void Complete(int i) => requests[i].SetResult("fixture");
-        public void Fail(int i) => requests[i].SetException(new IOException("Old request failed"));
+        public void Fail(int i, Exception? error = null) => requests[i].SetException(error ?? new IOException("Old request failed"));
         public void TimeOut(int i) => requests[i].SetCanceled();
         public void SetMessage(string value, string level = "info", bool playback = false) => Messages.Add(value);
         public void PinPlayback(string? id) { }
@@ -1170,6 +1199,11 @@ namespace FamilyHub.App.Services
         public void PinPreparingNextPlayback(string? id) { }
         // Connect to a device: the player tests run without a server.
         public string DeviceId { get; init; } = "0123456789abcdef0123456789abcdef";
+        public List<MusicTrack> Library { get; init; } = [];
+        public List<MusicTrack> Downloads { get; init; } = [];
+        public List<(double Volume, bool Shuffle, string? Repeat)> Saved { get; } = [];
+        public Task SavePreferencesAsync(double volume, bool shuffle, string? repeatMode = null) { Saved.Add((volume, shuffle, repeatMode)); return Task.CompletedTask; }
+        public Task ControlPlaybackAsync(string deviceId, string action, double? position = null, object? value = null) => Api.ControlPlaybackAsync(DeviceId, deviceId, action, position);
         public RemoteApi Api { get; } = new();
         public sealed class RemoteApi { public Task ControlPlaybackAsync(string from, string to, string action, double? position = null) => Task.CompletedTask;
             public List<PlaybackControl> Queued { get; } = [];

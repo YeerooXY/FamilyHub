@@ -20,11 +20,11 @@
     }
     </div>
     <div class="transport"><div class="transport-buttons">
-        <button id="shuffle-toggle" class="quiet" @onclick="ToggleShuffle" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Shuffle"].Value" aria-pressed="@Aria(Player.Shuffle)"><MusicIcon Name="shuffle" /></button>
+        <button id="shuffle-toggle" class="quiet" @onclick="ToggleShuffle" aria-disabled="@Aria(Player.FollowingHost || Off(RemoteControls.Shuffle) is not null)" data-off="@Off(RemoteControls.Shuffle)" title="@(Off(RemoteControls.Shuffle) ?? L["Shuffle"].Value)" aria-label="@L["Shuffle"].Value" aria-pressed="@Aria(Player.Shuffle)"><MusicIcon Name="shuffle" /></button>
         <button class="quiet" @onclick="Previous" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Previous song"].Value"><MusicIcon Name="previous" /></button>
         <button id="play" class="primary round @(Player.Preparing ? "is-preparing" : "")" @onclick="TogglePlayback" aria-busy="@Aria(Player.Preparing || Session.HandoffPending)" aria-label="@PlaybackButtonLabel"><MusicIcon Name='@(ShowPause ? "pause" : "play")' /></button>
         <button class="quiet" @onclick="Next" aria-disabled="@Aria(Player.FollowingHost)" aria-label="@L["Next song"].Value"><MusicIcon Name="next" /></button>
-        <button id="repeat-toggle" class="quiet" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@L["Repeat " + Player.RepeatMode].Value"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /></button>
+        <button id="repeat-toggle" class="quiet" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost || Off(RemoteControls.Repeat) is not null)" data-off="@Off(RemoteControls.Repeat)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@(Off(RemoteControls.Repeat) ?? L["Repeat " + Player.RepeatMode].Value)"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /></button>
         @if (Expanded)
         {
             <button id="player-queue" class="quiet player-queue" aria-label="@L["Open playback queue"].Value" title="@L["Queue"].Value" @onclick="OpenQueueFromPlayer"><MusicIcon Name="queue" /></button>
@@ -51,15 +51,16 @@
                 @if (sheetSong.Saved) { <TrimRequest Track="sheetSong" ShowText="true" /> }
             }
         }
-        <button id="sheet-repeat-toggle" class="quiet sheet-only" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@L["Repeat " + Player.RepeatMode].Value"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /><span class="toolbar-label">@L["Repeat " + Player.RepeatMode].Value</span></button>
+        <button id="sheet-repeat-toggle" class="quiet sheet-only" @onclick="ToggleRepeat" aria-disabled="@Aria(Player.FollowingHost || Off(RemoteControls.Repeat) is not null)" data-off="@Off(RemoteControls.Repeat)" aria-pressed="@Aria(Player.RepeatMode != "off")" aria-label="@L["Repeat " + Player.RepeatMode].Value" title="@L["Repeat " + Player.RepeatMode].Value"><MusicIcon Name="@(Player.RepeatMode == "one" ? "repeat-one" : "repeat")" /><span class="toolbar-label">@L["Repeat " + Player.RepeatMode].Value</span></button>
         <ListenTogetherPanel />
-        <AudioOutputPicker />
+        <button id="connect-device" class="quiet @(Player.RemoteActive ? "is-remote" : "")" aria-label="@ConnectLabel" title="@ConnectLabel" aria-haspopup="dialog" @onclick='() => OpenConnect.InvokeAsync("connect-device")'><MusicIcon Name="device" /><span class="toolbar-label">@ConnectLabel</span></button>
         @if (Player.Current is { Saved: true } reportTrack)
         {
             <button id="report-song" class="quiet" aria-haspopup="dialog" aria-label="@L["Report problem"].Value" title="@L["Report problem"].Value" @onclick='() => OpenReportSong.InvokeAsync((reportTrack, "report-song"))'><MusicIcon Name="alert" /><span class="toolbar-label">@L["Report problem"]</span></button>
         }
 
-        <label class="sr" for="volume">@L["Volume"]</label><button id="mute-toggle" class="quiet" @onclick="ToggleMute" aria-label="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" title="@L[Player.Volume == 0 ? "Unmute" : "Mute"].Value" aria-pressed="@Aria(Player.Volume == 0)"><MusicIcon Name="@(Player.Volume == 0 ? "volume-off" : "volume")" /></button><span class="volume-meter" style="--volume-level:@((Player.Volume * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"><span class="volume-bars" aria-hidden="true"><span></span></span><input id="volume" type="range" min="0" max="1" step="0.01" value="@Player.Volume" @oninput="VolumeChanged" @onchange="SavePlaybackPreferences" /></span>
+        <VolumeControl Id="volume" MuteId="mute-toggle" Value="@(Player.RemoteActive ? Player.RemoteDevice?.Volume ?? 0 : Player.Volume)" Off="@Off(RemoteControls.Volume)"
+                       ToggleMute="ToggleMute" Changed="VolumeChanged" Settled="SavePlaybackPreferences" />
     </div>
 </footer>
 
@@ -97,8 +98,15 @@
     [Parameter] public EventCallback<MusicTrack> Download { get; set; }
     [Parameter] public EventCallback<(MusicTrack Track, string Opener)> OpenReportSong { get; set; }
     [Parameter] public EventCallback ToggleMute { get; set; }
-    [Parameter] public EventCallback<ChangeEventArgs> VolumeChanged { get; set; }
+    [Parameter] public EventCallback<double> VolumeChanged { get; set; }
     [Parameter] public EventCallback SavePlaybackPreferences { get; set; }
+    /// <summary>Opens Connect; the id is the button that gets the focus back.</summary>
+    [Parameter] public EventCallback<string> OpenConnect { get; set; }
+
+    private string ConnectLabel => Player.RemoteActive ? L["Playing on {0}", Player.RemoteDeviceName].Value : L["Connect to a device"].Value;
+    // Why the device this one controls does not take a change from here. The buttons are that device's then.
+    private string? Off(string what) => Player is { RemoteActive: true, RemoteDevice: { } device } && !device.Takes(what)
+        ? L[RemoteControls.WhyNot(device, what), device.Name].Value : null;
 
     // While this device controls another one, the bar names the song that device plays, even when this device's queue does not hold it.
     private MusicTrack? RemoteStandIn =>
@@ -119,7 +127,7 @@
         List<ListenerProfile>? GuestProfiles, int ProfileCount, string RemoteDeviceName, MusicTrack? Current, bool Expanded, bool LyricsOpen,
         bool LyricsAvailable, bool ToolsOpen, bool ShowPause, bool HasHistory, bool InPlaylist, bool Preparing, bool HasQueuedSongs,
         bool FollowingHost, bool Shuffle, bool HandoffPending, bool RemotePeek, string PlaybackLabel, string Repeat, double Volume,
-        MenuInputs? Menu, string? RemoteTrackId, string? RemoteTitle);
+        MenuInputs? Menu, string? RemoteTrackId, string? RemoteTitle, double? RemoteVolume, string? RemoteTakes);
 
     private RenderInputs? renderedInputs;
     private RenderInputs Inputs
@@ -134,7 +142,8 @@
                 Session.HandoffPending, Player.RemotePeek, PlaybackButtonLabel, Player.RepeatMode, Player.Volume,
                 ToolsOpen && song is not null ? new MenuInputs(Session.KeptOnDevice(song), Session.DownloadingId == song.Id,
                     Session.DownloadingId is not null, Session.DownloadFailure is { } failure && failure.TrackId == song.Id ? failure.Message : null) : null,
-                Player.RemoteActive ? Player.RemoteTrack?.Id : null, Player.RemoteActive ? Player.RemoteTrack?.Title : null);
+                Player.RemoteActive ? Player.RemoteTrack?.Id : null, Player.RemoteActive ? Player.RemoteTrack?.Title : null,
+                Player.RemoteDevice?.Volume, Player.RemoteDevice is { } there ? there.Kind + string.Join(',', there.Accepts) : null);
         }
     }
 

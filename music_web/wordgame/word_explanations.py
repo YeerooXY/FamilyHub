@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from tempfile import NamedTemporaryFile
 from threading import Lock, Thread
 from time import monotonic, sleep, time
 from urllib.error import HTTPError
@@ -86,6 +85,25 @@ def picture_path(folder, name):
     except OSError as error:
         swallowed(__name__, "picture_path", error)
     return None
+
+
+def read_picture(folder, name):
+    """A picture an administrator chose, as its bytes and type, or None."""
+    path = picture_path(folder, name)
+    if path is None:
+        return None
+    try:
+        with path.open("rb") as stream:
+            data = stream.read(WORDLE_PICTURE_LIMIT + 1)
+        return (data, image_type(data)) if len(data) <= WORDLE_PICTURE_LIMIT else None
+    except (OSError, ValueError) as error:
+        swallowed(__name__, "read_picture", error)
+        return None
+
+
+def dictionary_word(word):
+    """A word the dictionaries can explain; names and made-up words are looked up nowhere."""
+    return word in word_deck("answers") or word in hard_answers()
 
 
 def fetch(url, limit):
@@ -342,7 +360,7 @@ class Explanations:
                               (word,)).fetchone()
 
 
-def register(app, cfg, puzzles, require_family, require_admin, api_error, current_day):
+def register(app, cfg, puzzles, require_family, api_error, current_day):
     explanations = Explanations(cfg, cfg.get("WORDLE_EXPLANATION_FETCH", fetch), app.logger)
 
     def allowed(day, today):
@@ -364,22 +382,23 @@ def register(app, cfg, puzzles, require_family, require_admin, api_error, curren
         override = puzzles.overrides().get(key)
         special = override_word(override) == word
         result = dict(date=key, word=word, special=special, phonetic=None, meanings=[], picture=None, pending=False)
-        if special:
-            if isinstance(override, dict):
-                english = text_value(override.get("meaning_en"))
-                hungarian = text_value(override.get("meaning_hu"))
-                if english or hungarian:
-                    result["meanings"] = [dict(part_of_speech="", definition_en=english or "", definition_hu=hungarian)]
-                result["phonetic"] = text_value(override.get("phonetic"))
-                if picture_path(explanations.pictures, override.get("picture")):
-                    result["picture"] = dict(url=url_for("wordle_explanation_picture", word=word, date=key),
-                                             credit="Image: FamilyHub")
-        else:
+        own = override if special and isinstance(override, dict) else {}
+        english, hungarian, phonetic = (text_value(own.get(field)) for field in TEXT_FIELDS)
+        # The administrator's text takes the place of the dictionary's. A day with only a picture keeps the dictionary's text.
+        if english:
+            result["meanings"] = [dict(part_of_speech="", definition_en=english, definition_hu=hungarian)]
+        elif hungarian:  # The clients need a first text.
+            result["meanings"] = [dict(part_of_speech="", definition_en=hungarian, definition_hu=None, language="hu")]
+        elif not special or dictionary_word(word):
             cached = explanations.get(word, True)
             if cached is None:
                 result["pending"] = True
             else:
                 result.update(cached)
+        if phonetic:
+            result["phonetic"] = phonetic
+        if picture_path(explanations.pictures, own.get("picture")):
+            result["picture"] = dict(url=url_for("wordle_explanation_picture", word=word, date=key), credit="Image: FamilyHub")
         return jsonify(result)
 
     @app.get("/api/wordle/explanation/word")
@@ -387,7 +406,7 @@ def register(app, cfg, puzzles, require_family, require_admin, api_error, curren
         # A free-play word (any word from the answer list) belongs to no day, so any family member may ask for it.
         require_family()
         word = request.args.get("word", "")
-        if not re.fullmatch(r"[a-z]{5}", word) or word not in word_deck("answers") and word not in hard_answers():
+        if not re.fullmatch(r"[a-z]{5}", word) or not dictionary_word(word):
             raise api_error("Choose a word from the free-play list.")
         cached = explanations.get(word, True)
         result = dict(date="practice", word=word, special=False, phonetic=None, meanings=[], picture=None, pending=cached is None)
@@ -412,58 +431,14 @@ def register(app, cfg, puzzles, require_family, require_admin, api_error, curren
                 raise missing
             if puzzles.answer(day, day.isoformat()) != word:
                 raise missing
-            path = picture_path(explanations.pictures, override.get("picture"))
-            if path is None:
-                raise missing
-            try:
-                with path.open("rb") as stream:
-                    data = stream.read(WORDLE_PICTURE_LIMIT + 1)
-                if len(data) > WORDLE_PICTURE_LIMIT:
-                    raise missing
-                mime = image_type(data)
-            except (OSError, ValueError):
-                raise missing from None
+            picture = read_picture(explanations.pictures, override.get("picture"))
         else:
             picture = explanations.cached_picture(word)
-            if picture is None:
-                raise missing
-            data, mime = picture
+        if picture is None:
+            raise missing
+        data, mime = picture
         response = send_file(BytesIO(data), mimetype=mime, etag=sha256(data).hexdigest(), max_age=86400 * 30)
         response.cache_control.public = None
         response.cache_control.private = True
         response.vary.add("Cookie")
         return response
-
-    @app.put("/api/wordle/overrides/picture")
-    def wordle_override_picture():
-        require_admin()
-        day = iso_day(request.args.get("date"))
-        if day is None:
-            raise api_error("Choose today or a later day.")
-        puzzles.check_override_editable(day)
-        data = request.get_data()
-        if len(data) > WORDLE_PICTURE_LIMIT:
-            raise api_error("Use an image of up to 3 MB.", 413)
-        try:
-            image = upload_jpeg(data)
-        except OSError:
-            raise api_error("Picture conversion is unavailable on the server.", 503) from None
-        except ValueError as error:
-            raise api_error(str(error)) from None
-        filename = f"{day.isoformat()}.jpg"
-        with puzzles.answer_lock:
-            puzzles.check_override_editable(day)
-            folder = explanations.pictures
-            if folder.is_symlink():
-                raise api_error("The Wordle pictures folder is unavailable.", 503)
-            folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-            with NamedTemporaryFile(dir=folder, suffix=".tmp", delete=False) as stream:
-                temporary = Path(stream.name)
-                try:
-                    stream.write(image)
-                    stream.close()
-                    temporary.replace(folder / filename)
-                finally:
-                    stream.close()
-                    temporary.unlink(missing_ok=True)
-        return jsonify(picture=filename)

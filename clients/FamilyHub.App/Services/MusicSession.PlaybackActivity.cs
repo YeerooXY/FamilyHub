@@ -35,6 +35,26 @@ public sealed partial class MusicSession
     public static string DeviceKind => DeviceInfo.Current.Platform == DevicePlatform.WinUI ? "windows" : DeviceInfo.Current.Platform == DevicePlatform.Android ? "android"
         : DeviceInfo.Current.Platform == DevicePlatform.MacCatalyst ? "mac" : DeviceInfo.Current.Idiom == DeviceIdiom.Tablet ? "ipad" : DeviceInfo.Current.Platform == DevicePlatform.iOS ? "iphone" : "other";
 
+    public bool MeteredNetwork { get; set; }
+
+    /// <summary>A computer can be sent music while its window is behind others, and any device can be told to play again for a while after
+    /// another one paused it. The server has to know such devices: an older one would show the person as online.</summary>
+    public bool StaysReachable => serverKnowsBackground && (AwaitsPlay || !MeteredNetwork && DeviceKind is "windows" or "mac");
+    private bool serverKnowsBackground;
+
+    /// <summary>Another device paused this one a short while ago, and Play can come from there.</summary>
+    public bool AwaitsPlay => Environment.TickCount64 < playAwaitedUntil;
+    private long playAwaitedUntil;
+    /// <summary>As long as a paused phone keeps itself awake (PlaybackService.IdleLockTimeoutMs). An iPhone ends it earlier by itself.</summary>
+    public const double AwaitPlayMinutes = 15;
+    public void AwaitPlay(double minutes = AwaitPlayMinutes) => playAwaitedUntil = minutes > 0 ? Environment.TickCount64 + (long)(minutes * 60_000) : 0;
+
+    /// <summary>The other devices have to hear of a pause here: they still see this one playing, or one of them asked for it.</summary>
+    public bool OwesReport => lastActivityPlaying || pendingAcks.Count > 0;
+
+    /// <summary>The server has not answered for a while: after sleep, a restart or a lost connection.</summary>
+    public bool OutOfTouch => !Connected || lastServerAnswer is not { } last || Environment.TickCount64 - last > 60_000;
+
     /// <summary>Raised for playback transfers and another device becoming active.</summary>
     public event Action<PlaybackHandover>? PlaybackHandedOver;
 
@@ -42,6 +62,21 @@ public sealed partial class MusicSession
     public event Action<PlaybackControl>? RemoteControlReceived;
 
     public event Func<Task>? PlaybackCheckInRequested;
+
+    /// <summary>Raised after a press for another device, whose id it carries, has reached the server: that device's new state is worth
+    /// looking up soon.</summary>
+    public event Action<string>? RemotePressed;
+
+    /// <summary>Sends a press to another device of this profile. "volume", "shuffle" and "repeat" carry the new value.</summary>
+    public async Task ControlPlaybackAsync(string deviceId, string action, double? position = null, object? value = null)
+    {
+        if (Api is not { } api) throw new InvalidOperationException("Connect to the server to control another device.");
+        await api.ControlPlaybackAsync(DeviceId, deviceId, action, position, value: value);
+        RemotePressed?.Invoke(deviceId);
+    }
+
+    // What other devices may change here. An iPhone leaves its volume to its buttons: it reports none and does not take one.
+    private static readonly string[] TakesVolume = ["volume", "shuffle", "repeat", "stop"], KeepsVolume = ["shuffle", "repeat", "stop"];
 
     public bool HasReceivedPlaybackCommand(string id) { lock (handovers) return handovers.Contains(id); }
 
@@ -57,12 +92,23 @@ public sealed partial class MusicSession
         _ = RequestPlaybackCheckInAsync();
     }
 
+    /// <summary>How long an idle device may wait now. A change can have sent a report between two ticks, and a device that skips a tick
+    /// after that leaves the server's list for a moment.</summary>
+    public TimeSpan NextCheckIn
+    {
+        get
+        {
+            var wait = IdleHeartbeatSeconds * 1000 - (Environment.TickCount64 - lastActivity);
+            return TimeSpan.FromMilliseconds(wait > 200 ? wait : IdleHeartbeatSeconds * 1000);
+        }
+    }
+
     public Task ReportPlaybackActivityAsync(bool playing, double? position = null, bool followingHost = false, string remoteDeviceId = "", bool background = true,
         string? status = null, double? duration = null, MusicTrack? track = null, IReadOnlyList<MusicTrack>? queue = null, int queueIndex = -1, bool force = false,
         bool? shuffle = null, string? repeatMode = null, bool? autoplay = null, bool radio = false,
-        IReadOnlySet<MusicTrack>? queued = null)
+        IReadOnlySet<MusicTrack>? queued = null, double? volume = null)
     {
-        if (DateTime.UtcNow - lastHistorySync > TimeSpan.FromMinutes(1)) { lastHistorySync = DateTime.UtcNow; _ = SyncHistoryAsync(); }
+        if (DateTime.UtcNow - lastHistorySync > TimeSpan.FromMinutes(UiActive || playing ? 1 : 10)) { lastHistorySync = DateTime.UtcNow; _ = SyncHistoryAsync(); }
         if (queue is not null)
         {
             // A radio holds suggestions without a recording yet. One of them made the whole queue invalid, and "Play here" on
@@ -82,13 +128,13 @@ public sealed partial class MusicSession
             activityQueueIndex = queueIndex;
             queueModes = modes;
         }
-        return SendPlaybackActivityAsync(new(playing, position, followingHost, remoteDeviceId, background, status, duration, status is null ? activityTrack : track, force));
+        return SendPlaybackActivityAsync(new(playing, position, followingHost, remoteDeviceId, background, status, duration, status is null ? activityTrack : track, force, volume));
     }
 
     private async Task SendPlaybackActivityAsync(Activity activity)
     {
         var api = Api;
-        if (!Connected || api is null || !UiActive && !activity.Playing && !HandoffPending) return;
+        if (!Connected || api is null || !UiActive && !activity.Playing && !HandoffPending && !StaysReachable && !OwesReport) return;
         if (activityInFlight)
         {
             pendingActivity = activity with { Background = activity.Background && pendingActivity?.Background != false, Force = activity.Force || pendingActivity?.Force == true };
@@ -114,7 +160,9 @@ public sealed partial class MusicSession
         // Allow timer jitter around five-second check-ins (server expiry is 15 seconds).
         var interval = !activity.Playing && activity.Status != "buffering" && !HandoffPending
             ? IdleHeartbeatSeconds : 5;
+        // A volume slider that is being dragged is reported once a second at most.
         if (!activity.Force && acks.Length == 0 && !queueChanged && !localPlay && trackId == lastActivityTrackId
+            && (activity.Volume == lastActivityVolume || activityAt - lastActivity < 1000)
             && activity.Playing == lastActivityPlaying && activity.Status == lastActivityStatus && activity.Duration == lastActivityDuration
             && activity.FollowingHost == lastActivityFollowingHost && activity.RemoteDeviceId == lastActivityRemoteDevice && activityAt - lastActivity < interval * 1000 - 200) return;
         var ids = queueIds;
@@ -145,7 +193,8 @@ public sealed partial class MusicSession
                 if (!snapshot.IsValid) snapshot = null;
             }
         }
-        if (queueChanged && compactIndex is null && revision != 0) snapshot ??= new() { Index = -1 };
+        if (queueChanged && compactIndex is null && revision != 0)
+            snapshot ??= new() { Index = -1, Shuffle = modes.Shuffle, RepeatMode = modes.RepeatMode, Autoplay = modes.Autoplay, Radio = modes.Radio };
         activityInFlight = true;
         try
         {
@@ -154,13 +203,17 @@ public sealed partial class MusicSession
             var counters = journal?.Pending();
             var receipt = await api.ReportPlaybackActivityAsync(activityDevice, activity.Playing, timeout.Token, counters, journal?.DeviceId, activity.Track, DeviceName, DeviceKind,
                 activity.Position, activation, ++activitySequence, activity.FollowingHost, activity.RemoteDeviceId, activity.Background,
-                activity.Status, activity.Duration, snapshot, revision, localPlay ? localPlaybackEpoch : playbackEpoch, localPlay, acks, compactIndex);
+                activity.Status, activity.Duration, snapshot, revision, localPlay ? localPlaybackEpoch : playbackEpoch, localPlay, acks, compactIndex,
+                activity.Volume, activity.Volume is null ? KeepsVolume : TakesVolume, inBackground: !UiActive,
+                // A computer behind other windows is there to be sent music. Its paused song takes no other device's own bar away.
+                resting: !UiActive && !AwaitsPlay && !OwesReport);
             if (receipt.CountersAccepted && journal is not null && counters is { Count: > 0 }) journal.Acknowledge(counters);
             if (profileVersion != accountVersion || !ReferenceEquals(api, Api)) return;
             var announced = receipt.RestartInSeconds is >= 0 and <= 60;
             lastServerAnswer = Environment.TickCount64;
             var noticeChanged = restartAnnounced != announced;
             restartAnnounced = announced;
+            serverKnowsBackground = receipt.InBackground;
             if (ReconnectingToServer) ServerAnswered();
             else if (noticeChanged) Changed?.Invoke();
             var epoch = receipt.Epoch ?? receipt.Command?.Epoch;
@@ -169,7 +222,7 @@ public sealed partial class MusicSession
             pendingAcks.ExceptWith(acks);
             lastActivity = activityAt; lastActivityPlaying = activity.Playing; lastActivityTrackId = trackId; lastActivityApi = api;
             if (localPlay) lastActivityActivation = activation;
-            lastActivityStatus = activity.Status; lastActivityDuration = activity.Duration;
+            lastActivityStatus = activity.Status; lastActivityDuration = activity.Duration; lastActivityVolume = activity.Volume;
             lastActivityFollowingHost = activity.FollowingHost; lastActivityRemoteDevice = activity.RemoteDeviceId;
             sentQueueRevision = revision;
             sentQueueIds = serverRestarted ? null : ids;

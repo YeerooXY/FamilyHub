@@ -117,14 +117,14 @@ public sealed partial class MusicSession
     private ListeningJournal? listeningJournal;
     private MusicTrack? activityTrack;
     private sealed record Activity(bool Playing, double? Position, bool FollowingHost, string RemoteDeviceId,
-        bool Background, string? Status, double? Duration, MusicTrack? Track, bool Force);
+        bool Background, string? Status, double? Duration, MusicTrack? Track, bool Force, double? Volume);
     private long lastActivity;
     private bool lastActivityPlaying, activityInFlight;
     private Activity? pendingActivity;
     private TaskCompletionSource? pendingActivityCompletion;
     private string lastActivityTrackId = "";
     private string? lastActivityStatus;
-    private double? lastActivityDuration;
+    private double? lastActivityDuration, lastActivityVolume;
     private string lastActivityRemoteDevice = "";
     private bool lastActivityFollowingHost;
     private FamilyHubApi? lastActivityApi;

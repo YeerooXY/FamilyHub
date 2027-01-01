@@ -60,6 +60,8 @@ def register(app, ctx):
             raise ApiError("Enter the password for this profile.", 403)
         if not check_password_hash(digest, password):
             raise ApiError("Incorrect password. Try again.", 403)
+        # Only wrong passwords count: the app signs in again after every lost connection, and a weak one locked an administrator out.
+        ctx.give_back("profile-login", "profile-login:" + user)
 
     @app.get("/api/connect")
     def family_connect():

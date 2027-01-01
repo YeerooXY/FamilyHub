@@ -136,7 +136,7 @@ public partial class Music
     [JSInvokable] public async Task ResizeSidebar(int width, bool collapsed) { sidebarWidth = Math.Clamp(width, 180, 420); sidebarCollapsed = collapsed; await JS.InvokeVoidAsync("familyhub.saveAppearance", AppearanceKey, theme, sidebarCollapsed, themeEffects, sidebarWidth); await InvokeAsync(StateHasChanged); }
     protected override async Task OnInitializedAsync()
     {
-        Session.Changed += Changed; Session.UiActiveChanged += ActiveChanged; Player.Changed += PlayerChanged;
+        Session.Changed += Changed; Session.UiActiveChanged += ActiveChanged; Player.Changed += PlayerChanged; Controls.Lost += PressLost; Session.RemotePressed += PressTaken;
         BackNavigation.Handler = async () => { var handled = false; await InvokeAsync(async () => handled = await StepBack()); return handled; };
         await Session.InitializeAsync(); server = Session.Server;
         GameLinks.Arrived += OpenSharedGame;
@@ -294,9 +294,9 @@ public partial class Music
         {
             if (appliedProfile != Session.Server + Session.User) unmutedVolume = Session.PlaybackPreferences.Volume > 0 ? Session.PlaybackPreferences.Volume : 1;
             appliedProfile = Session.Server + Session.User; appliedPreferences = Session.PlaybackPreferences;
-            if (!Player.FollowingHost) { Player.AutoDj = appliedPreferences.AutoDj; Player.CrossfadeSeconds = appliedPreferences.CrossfadeSeconds; Player.RepeatMode = appliedPreferences.RepeatMode; }
-            await Player.SetVolumeAsync(PhoneVolume ? 1 : appliedPreferences.Volume);
-            if (!Player.FollowingHost && Player.Shuffle != appliedPreferences.Shuffle) Player.ToggleShuffle();
+            if (!Player.FollowingHost) { Player.AutoDj = appliedPreferences.AutoDj; Player.CrossfadeSeconds = appliedPreferences.CrossfadeSeconds; if (!Player.RemoteActive) Player.RepeatMode = appliedPreferences.RepeatMode; }
+            await Player.SetVolumeAsync(MusicPlayer.KeepsOwnVolume ? 1 : appliedPreferences.Volume);
+            if (!Player.FollowingHost && !Player.RemoteActive && Player.Shuffle != appliedPreferences.Shuffle) Player.ToggleShuffle();
         }
         if (renderedSearching != searching)
         {
@@ -307,5 +307,5 @@ public partial class Music
     }
     private void Changed() => _ = InvokeAsync(StateHasChanged);
     private void ActiveChanged() { if (Session.UiActive) Changed(); }
-    public void Dispose() { musicDisposed = true; queueFeed?.Stop(); navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); GameLinks.Arrived -= OpenSharedGame; Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; }
+    public void Dispose() { musicDisposed = true; queueFeed?.Stop(); navigationDelay?.Cancel(); CancelCatalogueVisit(); if (BackNavigation.Handler is not null) BackNavigation.Handler = null; updateChecksStopped = true; _ = PlaybackInterop.TryInvokeVoidAsync(JS, "familyhub.stopUpdatePolling"); resizeReference?.Dispose(); radioCancellation?.Cancel(); radioCancellation?.Dispose(); CancelAlbumLookup(); CancelSearch(); GameLinks.Arrived -= OpenSharedGame; Session.Changed -= Changed; Session.UiActiveChanged -= ActiveChanged; Player.Changed -= PlayerChanged; Controls.Lost -= PressLost; Session.RemotePressed -= PressTaken; }
 }

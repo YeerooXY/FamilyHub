@@ -162,14 +162,56 @@ class Routes(test_music_web.Base):
         client, _ = self.viewer()
         for query in ('', 'kind=movie', 'kind=person&imdb=tt1', 'kind=movie&imdb=1', 'kind=episode&tmdb=5', 'kind=movie&tmdb=0'):
             self.assertEqual(self.go(client, 'GET', '/api/movies/ratings?' + query).status_code, 400)
-        self.assertIn(self.go(self.viewer('sample-b')[0], 'GET', '/api/movies/ratings?kind=movie&imdb=tt1').status_code, (403, 404))
+        unlinked, token = self.viewer('sample-b')
+        self.assertIn(self.go(unlinked, 'GET', '/api/movies/ratings?kind=movie&imdb=tt1').status_code, (403, 404))
+        rated = self.post(unlinked, token, '/api/movies/ratings', json={'kind': 'movie', 'imdb': 'tt1', 'hearts': 3})
+        self.assertIn(rated.status_code, (403, 404))
         self.assertEqual(fake.calls, [])
 
     def test_ratings_failure_gives_an_empty_list_not_an_error(self):
         self.services(error=OSError('fixture-secret'))
         client, _ = self.viewer()
         result = self.go(client, 'GET', '/api/movies/ratings?kind=movie&imdb=tt1')
-        self.assertEqual((result.status_code, result.json), (200, {'ratings': []}))
+        self.assertEqual((result.status_code, result.json), (200, {'ratings': [], 'family': []}))
+
+
+class FamilyHearts(Routes):
+    extra = {**Routes.extra, 'JELLYFIN_PROFILES': {name: {'username': name, 'password': 'fixture'} for name in ('sample-a', 'sample-b')}}
+
+    def test_hearts_of_the_family_join_the_outside_scores(self):
+        self.services()
+        (one, token), (two, second) = self.viewer(), self.viewer('sample-b')
+        film = {'kind': 'movie', 'imdb': 'tt0111161', 'tmdb': '278'}
+        self.assertEqual(self.post(one, token, '/api/movies/ratings', json=dict(film, hearts=3)).json,
+                         {'family': [{'profile_id': 'sample-a', 'name': 'sample-a', 'hearts': 3}]})
+        self.post(two, second, '/api/movies/ratings', json=dict(film, hearts=4))
+        changed = self.post(one, token, '/api/movies/ratings', json=dict(film, hearts=5)).json['family']
+        self.assertEqual([row['hearts'] for row in changed], [5, 4])
+        # A later copy of the film may lack its IMDb number; the TMDB number finds the same hearts.
+        for query in ('imdb=tt0111161&tmdb=278', 'tmdb=278'):
+            found = self.go(two, 'GET', '/api/movies/ratings?kind=movie&' + query).json
+            self.assertEqual((found['family'], found['ratings'][-1]), (changed, {'source': 'family', 'name': 'Family', 'value': '4.5'}))
+            self.assertEqual(len(found['ratings']), 4)
+        # A series has the same numbers on its own, and an episode carries no hearts.
+        self.assertEqual(self.go(one, 'GET', '/api/movies/ratings?kind=tv&tmdb=278').json['family'], [])
+        self.assertEqual(self.go(one, 'GET', '/api/movies/ratings?kind=episode&imdb=tt0111161').json['family'], [])
+        # They are on the disk, and nobody's settings carry them.
+        stored = json.loads((Path(self.ws) / '.family-profiles.json').read_text(encoding='utf-8'))
+        self.assertEqual(stored['movie_hearts'], {'movie:278': {'sample-a': 5, 'sample-b': 4}})
+        self.assertNotIn('movie_hearts', self.go(one, 'GET', '/api/profile/preferences').get_data(as_text=True))
+
+    def test_hearts_need_a_title_and_one_to_five(self):
+        self.services()
+        client, token = self.viewer()
+        film = {'kind': 'movie', 'tmdb': '278', 'hearts': 3}
+        for wrong in ({'hearts': 0}, {'hearts': 6}, {'hearts': True}, {'hearts': 2.5}, {'hearts': None}, {'kind': 'person'}, {'tmdb': '0'},
+                      {'tmdb': None}, {'kind': 'episode', 'imdb': 'tt0111161'}, {'tmdb': ['278']}):
+            self.assertEqual(self.post(client, token, '/api/movies/ratings', json=dict(film, **wrong)).status_code, 400, wrong)
+        self.assertIn(self.go(client, 'POST', '/api/movies/ratings', json=film).status_code, (400, 403))
+        self.assertEqual(self.go(client, 'GET', '/api/movies/ratings?kind=movie&tmdb=278').json['family'], [])
+
+    test_ratings_come_from_one_cached_lookup = test_ratings_by_tmdb_id_and_series_kind = None
+    test_ratings_reject_bad_input_and_unlinked_profiles = test_ratings_failure_gives_an_empty_list_not_an_error = None
 
 
 class NoKey(Routes):
@@ -179,7 +221,7 @@ class NoKey(Routes):
         fake = self.services()
         client, _ = self.viewer()
         result = self.go(client, 'GET', '/api/movies/ratings?kind=movie&imdb=tt0111161')
-        self.assertEqual((result.status_code, result.json), (200, {'ratings': []}))
+        self.assertEqual((result.status_code, result.json), (200, {'ratings': [], 'family': []}))
         self.assertEqual(fake.calls, [])
 
     test_ratings_come_from_one_cached_lookup = test_ratings_by_tmdb_id_and_series_kind = None

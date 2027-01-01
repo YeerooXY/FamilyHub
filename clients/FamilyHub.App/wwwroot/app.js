@@ -88,7 +88,13 @@ familyhub.centerProfileAvatar = ([x, y, width]) => {
 };
 
 appRecovery.registerFeedback();
-document.addEventListener('click', event => { if(event.target.closest('[aria-disabled="true"]')) { event.preventDefault(); event.stopImmediatePropagation(); } },true);
+document.addEventListener('click', event => {
+    const off = event.target.closest('[aria-disabled="true"]');
+    if (!off) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    // A control that is off for a reason tells it when pressed: a touch screen shows no tooltip.
+    if (off.dataset.off) FamilyHubNotices.toast(off.dataset.off, 'info');
+},true);
 
 appWindowAppearance.registerChromeAndAppearance();
 appPlaylistsLibrary.registerCollectionStorage();
@@ -126,8 +132,8 @@ appMusicPlayer.registerSeek();
         // The movie player names its transport buttons itself, above the seek row (movie-player.css); the workout's music
         // grab line moves under the pointer while dragged, so a tooltip would be left behind. Shapes squares and pieces are
         // dragged too, and their names are for screen readers; the board itself shows what they are. Topple's arrows need no label, nor do the
-        // + and - on a product's photo, which the label would cover.
-        if (button.closest('.movie-ui-transport, .fit-player-handle, .sh-board, .sh-tray, .tp-pad, .gro-count')) return;
+        // + and - on a product's photo, which the label would cover, nor the hearts for a film, which show their number.
+        if (button.closest('.movie-ui-transport, .movie-end-hearts, .fit-player-handle, .sh-board, .sh-tray, .tp-pad, .gro-count')) return;
         if (active === button) return;
         hide(); active = button;
         if (!tip) { tip = document.createElement('div'); tip.id = 'app-control-tooltip'; tip.className = 'app-tooltip'; tip.setAttribute('role','tooltip'); document.body.append(tip); }
@@ -141,10 +147,11 @@ appMusicPlayer.registerSeek();
             && !(active.classList.contains('stats-chart-point-button') && active === document.activeElement)) hide();
     });
     // Touch screens: a popup that moves focus to its close button would show the label under the finger (Wordle's
-    // About the word on iPhone, 16 Dec 2026), so there focus shows labels only after a real key press.
+    // About the word on iPhone, 16 Dec 2026), so there focus shows labels only after a real key press. Typing into a field is none:
+    // it comes from the keyboard on the screen.
     let keyedAt = 0;
-    document.addEventListener('keydown', () => { keyedAt = Date.now(); }, true);
     const touchOnly = matchMedia('(hover: none)');
+    document.addEventListener('keydown', event => { if (!touchOnly.matches || !event.target.matches?.('input, textarea')) keyedAt = Date.now(); }, true);
     document.addEventListener('focusin', event => {
         if (!event.target.matches?.(':focus-visible')) return;
         if (touchOnly.matches && Date.now() - keyedAt > 1500) return;

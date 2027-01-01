@@ -21,7 +21,8 @@
   --menu-row-size:var(--fh-text-md);
 }
 @media(min-width:721px) {
-  body:has(#device-strip) { --popup-player-bottom:calc(var(--player-height) + 32px); }
+  /* Said again here, because the strip makes the player row on body taller than the one on :root. */
+  body:has(#device-strip) { --popup-player-bottom:calc(var(--player-height) + var(--fh-space-2)); }
 }
 /* Screens that hide the player (hub.css) keep no room for it: popups and the poke sheet sit on the bottom edge or the
    phone navigation instead of floating a player's height above it (owner, 13 Dec 2026). */
@@ -156,6 +157,8 @@ body:has(.workspace:is([data-app-view="Hub"], [data-game], [data-app-view="Games
   --popup-padding:0px;
 }
 .connect-panel.popup-panel[open] { display:flex; padding-bottom:0; }
+/* On a phone on its side the panel takes the whole height; next to the player bar it would show little more than its heading. */
+@media(min-width:721px) and (max-height:480px) { .connect-panel.popup-panel[open] { inset-block:var(--fh-space-2); } }
 .report-dialog { --popup-width:460px; }
 #report-song-track { margin:0 0 var(--fh-space-4); color:var(--muted); overflow-wrap:anywhere; }
 

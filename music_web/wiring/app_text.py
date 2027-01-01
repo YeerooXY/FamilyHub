@@ -1,4 +1,5 @@
 """Messages the music web server shows for job steps, upload failures and HTTP errors."""
+from flask import request
 
 STEP_TEXT = {"fetch": "Downloading audio", "stage": "Checking the audio file", "import": "Importing to the library",
              "prepare": "Preparing listening audio"}
@@ -24,3 +25,8 @@ FAIL_TEXT = {"fetch": "Download failed. Check the link and try again.",
 DONE_TEXT = "Saved to your library."
 HTTP_TEXT = {400: "Request rejected. Reload the page and try again.", 401: "Sign in required.", 403: "Request rejected.",
              404: "Not found.", 405: "Method not allowed.", 413: "The upload is too large.", 429: "Too many requests."}
+
+
+def in_hungarian():
+    """Whether a program wants its answers in Hungarian. The app sends no language and translates the English ones itself."""
+    return request.accept_languages.best_match(('en', 'hu')) == 'hu'

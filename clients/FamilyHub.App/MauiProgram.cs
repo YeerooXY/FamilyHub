@@ -47,7 +47,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<MovieSaves>();
         builder.Services.AddSingleton<PlaylistSaves>();
         builder.Services.AddSingleton<PlaybackConnection>();
+        builder.Services.AddSingleton<RemoteControls>();
         builder.Services.AddSingleton<PlaybackDevicePoll>();
+        builder.Services.AddSingleton<PlaybackBell>();
+        builder.Services.AddSingleton<PlaybackLink>();
 #if WINDOWS
         builder.Services.AddSingleton<DiscordPresence>();
         // MAUI shows its own title row again when the window style changes; hide it in the same message.
@@ -59,6 +62,10 @@ public static class MauiProgram
         builder.Services.AddSingleton(services => new FamilyHub.Client.Core.TreadmillSession(services.GetRequiredService<FamilyHub.Client.Core.ITreadmillTransport>()));
         builder.Services.AddSingleton<FamilyHub.Client.Core.IHeartRateTransport, BleHeartRateTransport>();
         builder.Services.AddSingleton(services => new FamilyHub.Client.Core.HeartRateSession(services.GetRequiredService<FamilyHub.Client.Core.IHeartRateTransport>()));
+#endif
+#if ANDROID
+        if (OperatingSystem.IsAndroidVersionAtLeast(34) && HealthConnect.Find() is { } health) builder.Services.AddSingleton(health);
+        builder.Services.AddSingleton<FamilyHub.Client.Core.PhoneVolume, AndroidVolume>();
 #endif
         builder.Services.AddSingleton<ListenTogether>();
         builder.Services.AddSingleton<IPlaceFinder, DevicePlaceFinder>();

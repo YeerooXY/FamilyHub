@@ -6,6 +6,7 @@ from unittest import mock
 from tests.test_music_web import Base
 
 from music_web.http_dispatch import RequestDispatcher
+from music_web.listening.watch_together import GONE, GONE_ON_BREAK, LEAD, LOADING
 
 
 API = '/api/watch'
@@ -53,6 +54,24 @@ class WatchTests(Base):
 
     def toggle(self, member, path):
         return self.call(member, 'POST', path + '/break', json={})['room']
+
+    def pair(self, **media):
+        """A room where two people watch."""
+        path, _ = self.create(**media)
+        self.invite('a', 'b', path)
+        return path, self.join('b', path)
+
+    def loaded(self, member, path):
+        wait = self.poll(member, path)['wait']
+        return self.call(member, 'POST', path + '/loaded', json={'wait': wait})['room']
+
+    def play(self, path, room, position=0):
+        """The film runs at this position for both, and everyone had it loaded."""
+        self.change('a', path, room['revision'], position=position, playing=True)
+        for member in 'ab' if position else '':
+            self.loaded(member, path)
+        self.now += LEAD if position else 0
+        return self.poll('a', path)
 
     def statuses(self, room):
         return [member['status'] for member in room['members']]
@@ -103,7 +122,12 @@ class WatchTests(Base):
         self.call('b', 'POST', path + '/join', 404)
         self.now += 60
         self.invite('a', 'b', path)
-        self.now += 120
+        self.now += 60
+        self.invite('a', 'b', path)
+        self.now += 840
+        inbox = self.call('b', 'GET', API + '/invites')['requests']
+        self.assertEqual(len(inbox), 1)  # the second invitation replaced the first
+        self.now += 60
         self.assertEqual(self.call('b', 'GET', API + '/invites')['requests'], [])
         self.call('b', 'POST', path + '/join', 404)
 
@@ -130,10 +154,8 @@ class WatchTests(Base):
         })
 
     def test_two_person_break_blocks_play_and_resumes(self):
-        path, _ = self.create()
-        self.invite('a', 'b', path)
-        joined = self.join('b', path)
-        self.change('a', path, joined['revision'], position=5, playing=True)
+        path, joined = self.pair()
+        self.play(path, joined, 5)
         self.now += 2
         away = self.toggle('b', path)
         self.assertEqual(self.statuses(away), ['watching', 'away'])
@@ -141,12 +163,161 @@ class WatchTests(Base):
         blocked = self.change('a', path, away['revision'], 409, playing=True)
         self.assertEqual(blocked['room']['reason'], 'break')
         self.now += 10
+        self.poll('a', path)
         ready = self.toggle('b', path)
         self.assertEqual(self.statuses(ready), ['watching', 'watching'])
         self.assertEqual((ready['position'], ready['reason'], ready['playing']), (7, None, True))
         self.assertGreater(ready['revision'], away['revision'])
-        self.now += 3
-        self.assertEqual(self.poll('a', path)['position'], 10)
+        self.assertAlmostEqual(ready['starts_in'], LEAD)
+        self.now += LEAD + 3
+        self.assertAlmostEqual(self.poll('a', path)['position'], 10)
+
+    def test_a_jump_waits_until_both_loaded_and_starts_together(self):
+        path, joined = self.pair()
+        playing = self.play(path, joined)
+        self.now += 4
+        nudged = self.change('a', path, playing['revision'], position=5)['room']
+        self.assertTrue(nudged['playing'])  # a second more or less needs no waiting
+        jumped = self.change('a', path, nudged['revision'], position=600)['room']
+        self.assertEqual((jumped['playing'], jumped['reason'], jumped['position']), (False, 'loading', 600))
+        self.assertEqual(self.statuses(jumped), ['loading', 'loading'])
+        self.now += 2
+        half = self.loaded('a', path)
+        self.assertEqual((half['playing'], self.statuses(half)), (False, ['watching', 'loading']))
+        blocked = self.change('a', path, half['revision'], 409, playing=True)
+        self.assertEqual(blocked['room']['reason'], 'loading')
+        old = self.call('b', 'POST', path + '/loaded', json={'wait': half['wait'] - 1})['room']
+        self.assertEqual(old['reason'], 'loading')  # this device had loaded the moment before the jump
+        started = self.loaded('b', path)
+        self.assertEqual((started['playing'], started['reason'], started['position']), (True, None, 600))
+        self.assertAlmostEqual(started['starts_in'], LEAD)
+        self.assertEqual(self.statuses(started), ['watching', 'watching'])
+        self.now += 1
+        waiting = self.poll('a', path)
+        self.assertEqual(waiting['position'], 600)
+        self.assertAlmostEqual(waiting['starts_in'], LEAD - 1)
+        self.now += LEAD
+        self.assertAlmostEqual(self.poll('b', path)['position'], 601)
+        for body in ({'wait': True}, {'wait': -1}, {}, {'wait': 1, 'profile_id': 'sample-b'}):
+            self.call('a', 'POST', path + '/loaded', 400, json=body)
+
+    def test_a_wait_ends_by_itself_and_a_pause_or_break_replaces_it(self):
+        path, joined = self.pair()
+        playing = self.play(path, joined)
+        self.change('a', path, playing['revision'], position=100)
+        for _ in range(LOADING - 1):  # both keep asking, but one of them never gets the film loaded
+            self.now += 1
+            self.poll('a', path), self.poll('b', path)
+        self.assertEqual(self.loaded('a', path)['reason'], 'loading')
+        self.now += 1
+        started = self.poll('b', path)
+        self.assertEqual((started['playing'], started['position'], self.statuses(started)), (True, 100, ['watching'] * 2))
+
+        jumped = self.change('b', path, started['revision'], position=300)['room']
+        paused = self.change('a', path, jumped['revision'], playing=False)['room']
+        self.assertEqual((paused['playing'], paused['reason'], self.statuses(paused)), (False, None, ['watching'] * 2))
+        self.assertFalse(self.loaded('b', path)['playing'])
+
+        playing = self.play(path, self.poll('a', path), 400)
+        self.change('a', path, playing['revision'], position=700)
+        away = self.toggle('b', path)
+        self.assertEqual((away['reason'], self.statuses(away)), ('break', ['watching', 'away']))
+        jumped = self.change('a', path, away['revision'], position=20)['room']
+        self.assertEqual((jumped['reason'], jumped['position']), ('break', 20))
+        self.assertTrue(self.toggle('b', path)['playing'])
+
+    def test_a_stall_holds_the_others_up_three_times_at_most(self):
+        path, joined = self.pair()
+        self.play(path, joined, 50)
+        for _ in range(3):
+            self.now += 6
+            at = self.poll('a', path)['position']
+            held = self.call('b', 'POST', path + '/loading', json={'position': at - 2})['room']
+            self.assertEqual((held['reason'], self.statuses(held)), ('loading', ['watching', 'loading']))
+            self.assertAlmostEqual(held['position'], at - 2)
+            self.assertTrue(self.loaded('b', path)['playing'])
+            self.now += LEAD
+        self.now += 6
+        self.poll('a', path)
+        self.assertTrue(self.call('b', 'POST', path + '/loading', json={'position': 50})['room']['playing'])
+        far = self.call('a', 'POST', path + '/loading', json={'position': 1})['room']
+        self.assertTrue(far['playing'])  # that far behind it catches up by itself
+        for body in ({'position': 'now'}, {'position': -1}, {}):
+            self.call('a', 'POST', path + '/loading', 400, json=body)
+
+    def test_someone_alone_never_waits(self):
+        path, room = self.create(position=640.5, playing=True)
+        self.assertEqual((room['position'], room['playing'], room['starts_in']), (640.5, True, 0))
+        jumped = self.change('a', path, room['revision'], position=30)['room']
+        self.assertEqual((jumped['playing'], jumped['reason'], jumped['starts_in']), (True, None, 0))
+        self.assertTrue(self.call('a', 'POST', path + '/loading', json={'position': 29})['room']['playing'])
+        following = self.call('a', 'PUT', path + '/media', json=dict(
+            ITEM, item_id='b' * 32, title='Second film', revision=self.poll('a', path)['revision']))['room']
+        self.assertEqual((following['title'], following['position'], following['playing']), ('Second film', 0, True))
+        for invalid in ({'position': -1}, {'position': 'x'}, {'playing': 'yes'}):
+            self.call('b', 'POST', API + '/rooms', 400, json=dict(ITEM, **invalid))
+
+    def test_everyone_goes_on_to_the_next_title_together(self):
+        path, joined = self.pair(type='episode')
+        playing = self.play(path, joined, 60)
+        credits = self.change('b', path, playing['revision'], credits=True)['room']
+        following = dict(ITEM, type='episode', item_id='c' * 32, title='Second episode')
+        self.call('a', 'PUT', path + '/media', 409, json=dict(following, revision=playing['revision']))
+        self.call('a', 'PUT', path + '/media', 400, json=dict(following, revision=credits['revision'], item_id='x'))
+        changed = self.call('b', 'PUT', path + '/media', json=dict(following, revision=credits['revision']))['room']
+        self.assertEqual((changed['item_id'], changed['position'], changed['credits'], changed['reason']),
+                         ('c' * 32, 0, False, 'loading'))
+        # Both pressed "watch next" at once: the second request finds the title already chosen.
+        again = self.call('a', 'PUT', path + '/media', json=dict(following, revision=credits['revision']))['room']
+        self.assertEqual(again['revision'], changed['revision'])
+        self.loaded('a', path)
+        self.assertTrue(self.loaded('b', path)['playing'])
+        self.call('c', 'PUT', path + '/media', 404, json=dict(following, revision=1))
+        # The third one is half watched already: everyone goes on from the place where the chooser goes on.
+        third = dict(ITEM, type='episode', item_id='d' * 32, title='Third episode')
+        revision = self.poll('b', path)['revision']
+        for wrong in (-1, True, '600', 60 * 60 * 24 * 2):
+            self.call('b', 'PUT', path + '/media', 400, json=dict(third, revision=revision, position=wrong))
+        saved = self.call('b', 'PUT', path + '/media', json=dict(third, revision=revision, position=600.5))['room']
+        self.assertEqual((saved['item_id'], saved['position'], saved['reason']), ('d' * 32, 600.5, 'loading'))
+
+    def test_a_lost_person_is_not_waited_for_and_finds_the_way_back(self):
+        path, joined = self.pair()
+        playing = self.play(path, joined)
+        for _ in range(9):
+            self.now += 1
+            self.poll('a', path)
+        alone = self.poll('a', path)
+        self.assertEqual(self.statuses(alone), ['watching', 'lost'])
+        self.assertGreater(alone['revision'], playing['revision'])
+        self.assertTrue(self.change('a', path, alone['revision'], position=500)['room']['playing'])
+        way_back = self.call('b', 'GET', API + '/invites')['requests']
+        self.assertEqual([(item['kind'], item['name'], item['room_id']) for item in way_back],
+                         [('return', 'sample-a', joined['id'])])
+        self.assertEqual(self.statuses(self.join('b', path)), ['watching', 'watching'])
+        self.assertEqual(self.call('b', 'GET', API + '/invites')['requests'], [])
+        for _ in range(GONE // 5 + 1):
+            self.now += 5
+            self.poll('a', path)
+        self.assertEqual(self.statuses(self.poll('a', path)), ['watching'])
+        # Whoever was in the room may come back without a new invitation.
+        self.assertEqual(self.statuses(self.join('b', path)), ['watching', 'watching'])
+        self.call('c', 'POST', path + '/join', 404)
+
+    def test_a_break_waits_for_a_locked_phone_and_an_empty_room_ends(self):
+        path, joined = self.pair()
+        self.play(path, joined)
+        self.toggle('b', path)
+        for _ in range(GONE // 5 + 1):
+            self.now += 5
+            self.poll('a', path)
+        self.assertEqual(self.poll('a', path)['reason'], 'break')
+        self.assertTrue(self.toggle('b', path)['playing'])
+        self.now += GONE + 1  # the last one out keeps the room for a while
+        self.assertEqual(self.statuses(self.poll('a', path)), ['watching'])
+        self.now += GONE_ON_BREAK + 1
+        self.assertEqual(self.call('b', 'GET', API + '/rooms'), {'room': None})
+        self.assertEqual(self.poll('a', path)['state'], 'ended')
 
     def test_three_person_break_join_and_extend(self):
         path, _ = self.create()
@@ -209,16 +380,14 @@ class WatchTests(Base):
         self.assertEqual(self.poll('b', path, '?after=55')['messages'], [])
 
     def test_credits_and_end_are_shared_and_chat_is_deleted(self):
-        path, _ = self.create(type='episode')
-        self.invite('a', 'b', path)
+        path, joined = self.pair(type='episode')
         self.invite('a', 'c', path)
-        joined = self.join('b', path)
         self.assertFalse(joined['credits'])
-        playing = self.change('a', path, joined['revision'], position=7, playing=True)['room']
+        playing = self.play(path, joined, 7)
         self.now += 3
         credits = self.change('b', path, playing['revision'], credits=True)['room']
         self.now += 3
-        self.assertEqual(self.poll('a', path)['position'], 13)
+        self.assertAlmostEqual(self.poll('a', path)['position'], 13)
         self.assertTrue(self.poll('a', path)['credits'])
         self.assertEqual(credits['changed_by'], 'sample-b')
         self.call('b', 'POST', path + '/chat', 201, json={'text': 'Private'})
@@ -231,8 +400,48 @@ class WatchTests(Base):
         self.call('b', 'POST', path + '/chat', 404, json={'text': 'Late'})
         _, new_room = self.create('b')
         self.assertEqual(new_room['messages'], [])
-        self.now += 300
+        self.now += 301
         self.call('b', 'GET', path + '/state', 404)
+
+    def test_going_back_before_the_credits_ends_them_for_everyone(self):
+        path, joined = self.pair()
+        playing = self.play(path, joined, 5000)
+        rolling = self.change('b', path, playing['revision'], credits=True)['room']
+        self.now += 60
+        # Another place in the credits, and the few seconds of a slow connection, are still the credits.
+        for position in (5200, rolling['position'] - 1):
+            self.change('a', path, self.poll('a', path)['revision'], position=position, playing=False)
+            self.assertTrue(self.poll('b', path)['credits'])
+        back = self.change('a', path, self.poll('a', path)['revision'], position=4000)['room']
+        self.assertFalse(back['credits'])
+        self.assertFalse(self.poll('b', path)['credits'])
+        self.assertTrue(self.change('b', path, back['revision'], credits=True, position=5100)['room']['credits'])
+
+    def test_whoever_chooses_the_next_title_is_not_waited_for(self):
+        path, joined = self.pair()
+        self.play(path, joined, 5000)
+        self.invite('a', 'c', path)
+        playing = self.join('c', path)
+        for wrong in ({}, {'choosing': 1}, {'choosing': True, 'item_id': 'c' * 32}):
+            self.call('a', 'POST', path + '/choose', 400, json=wrong)
+        chosen = self.call('a', 'POST', path + '/choose', json={'choosing': True})['room']
+        self.assertEqual(self.statuses(chosen), ['choosing', 'watching', 'watching'])
+        self.assertGreater(chosen['revision'], playing['revision'])
+        self.assertEqual(self.call('a', 'POST', path + '/choose', json={'choosing': True})['room']['revision'], chosen['revision'])
+        # The others go back for another look. The one who chooses has no film open.
+        jumped = self.change('b', path, chosen['revision'], position=600)['room']
+        self.assertEqual(self.statuses(jumped), ['choosing', 'loading', 'loading'])
+        self.loaded('b', path)
+        self.assertTrue(self.loaded('c', path)['playing'])
+        # The new title is there: from now on everyone is waited for again.
+        following = dict(ITEM, item_id='c' * 32, title='Second film')
+        changed = self.call('a', 'PUT', path + '/media', json=dict(following, revision=self.poll('a', path)['revision']))['room']
+        self.assertEqual(self.statuses(changed), ['loading'] * 3)
+        # Whoever has to be waited for and goes to choose instead holds nobody up, and may change their mind.
+        self.loaded('b', path)
+        self.loaded('c', path)
+        self.assertTrue(self.call('a', 'POST', path + '/choose', json={'choosing': True})['room']['playing'])
+        self.assertEqual(self.statuses(self.call('a', 'POST', path + '/choose', json={'choosing': False})['room']), ['watching'] * 3)
 
     def test_room_isolation_and_one_room_per_profile_across_devices(self):
         path, room = self.create()
@@ -244,6 +453,8 @@ class WatchTests(Base):
         for method, suffix, kwargs in (
                 ('GET', '/state', {}), ('POST', '/join', {}), ('POST', '/leave', {}),
                 ('PUT', '/state', {'json': {'revision': room['revision'], 'playing': True}}),
+                ('PUT', '/media', {'json': dict(ITEM, revision=room['revision'])}),
+                ('POST', '/loading', {'json': {'position': 1}}), ('POST', '/loaded', {'json': {'wait': 0}}),
                 ('POST', '/break', {}), ('POST', '/chat', {'json': {'text': 'Hidden'}}),
                 ('POST', '/end', {}), ('POST', '/invite', {'json': {'target': 'sample-c'}})):
             self.call('b', method, path + suffix, 404, **kwargs)

@@ -38,7 +38,7 @@
             case "stretch": <FitnessStretch Focus="@stretchFocus" Exercises="stretchExercises" Done="StretchDone" /> break;
             case "muscles": <FitnessMuscleMap State="state" Entries="entries" Save="SaveAsync" Back="Back" Lift="OpenTest" /> break;
             case "history": <FitnessHistory Entries="entries" Activity="OpenActivity" Note="@note" Back="Back" Correct="CorrectLift" /> break;
-            case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' /> break;
+            case "devices": <FitnessDevices Back='() => { screen = "settings"; focus = "fit-set-devices"; }' Fill="() => AddHeart()" /> break;
             case "settings": <FitnessSettings State="state" Open="OpenSection" Back="Back" Restart="Restart" /> break;
             case "results": <FitnessResults State="state" Entries="entries" /> break;
             case "records": <FitnessRecordList Entries="entries" Back="Back" /> break;
@@ -111,11 +111,9 @@
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var (before, waiting) = (saves, Waiting());
-            var loaded = await Session.Api!.GetFitnessAsync(null, timeout.Token);
+            var loaded = await FetchAsync(timeout.Token);
             // A save still on its way is newer than what this refresh loaded, such as an exercise just added to the plan.
             if (quiet && refreshed && saving > 0) return;
-            loaded = WithUnsent(loaded, before, waiting);
             lock (Recent) Recent[Profile] = loaded;
             // The first refresh after opening decides the weigh-in again; later ones keep the screen and any open dialog as they are.
             if (quiet && refreshed)
@@ -130,6 +128,7 @@
             if (loadFailed) focus = "fit-retry";
             refreshed = true;
             foreach (var outbox in FitnessLocal.Outboxes(Session)) _ = SendAsync(outbox);
+            _ = AddHeart(fresh: true);
         }
         catch (Exception) { if (!quiet) { loadFailed = true; focus = "fit-retry"; } }
         finally { loading = false; }
@@ -183,6 +182,13 @@
     }
 
     List<PendingFitness> Waiting() => FitnessLocal.Outboxes(Session).SelectMany(outbox => outbox.Pending()).ToList();
+
+    // The server's entries with this device's newer changes on top.
+    async Task<IReadOnlyList<FitnessEntry>> FetchAsync(CancellationToken cancel)
+    {
+        var (before, waiting) = (saves, Waiting());
+        return WithUnsent(await Session.Api!.GetFitnessAsync(null, cancel), before, waiting);
+    }
 
     // A waiting plan older than the server's is dropped, so it is never sent over the newer one.
     IReadOnlyList<FitnessEntry> WithUnsent(IReadOnlyList<FitnessEntry> loaded, int before, List<PendingFitness> waiting)
@@ -262,6 +268,7 @@
     {
         if (tile.Name is "start" or "lift" or "equipment" or "settings") await RefreshFamily();
         Open(tile);
+        if (tile.Name == "history") _ = AddHeart();
         if (tile.Name == "muscles") await Load();
     }
 
@@ -287,7 +294,7 @@
 
     // A finished workout shows its summary first; so does cardio that followed the lifting.
     (int Seconds, double Kcal) finished;
-    void OpenSummary((int Seconds, double Kcal) workout) { finished = workout; screen = "summary"; focus = "fit-screen-title"; }
+    void OpenSummary((int Seconds, double Kcal) workout) { finished = workout; screen = "summary"; focus = "fit-screen-title"; _ = AddHeart(); }
     void CardioAfterLift((CardioProgram Program, int Seconds, double Kcal) next)
     {
         Open(("treadmill", "fit-start-day"));
@@ -299,6 +306,7 @@
     void TreadmillBack() { if (cardioFromLift is null) Back(); else CardioFinished(); }
     void CardioFinished()
     {
+        _ = AddHeart();
         if (cardioFromLift is not null || entries.Any(entry => entry.Kind == "lift" && DateOnly.FromDateTime(entry.When.LocalDateTime) == DateOnly.FromDateTime(DateTime.Now)))
         {
             cardioFromLift = null; screen = "summary"; focus = "fit-screen-title"; return;
@@ -361,5 +369,10 @@
         try { await JS.InvokeVoidAsync("familyhub.focusVisible", target); } catch (Exception unexpected) { Session.Report("fitness", "fitness_view_unexpected_1", unexpected); }
     }
 
-    public void Dispose() => disposed = true;
+    public void Dispose()
+    {
+        disposed = true;
+        Session.UiActiveChanged -= CameBack;
+        closing.Cancel();
+    }
 }

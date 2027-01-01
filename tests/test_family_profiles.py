@@ -61,6 +61,26 @@ class FirstPassword(Base):
         self.assertEqual(right.status_code, 200)
 
 
+class RepeatedSignIn(Base):
+    extra = {'FAMILY_PROFILES': True, 'ADMIN_USERS': ['sample-a'], 'PROFILE_PASSWORD_HASHES': {'sample-a': PROFILE_HASH}}
+
+    def test_only_wrong_passwords_use_up_the_attempts(self):
+        client = self.app.test_client()
+        token = self.go(client, 'GET', '/api/connect').json['csrf_token']
+
+        def sign_in(password):
+            nonlocal token
+            answer = self.post(client, token, '/api/profile/select', json={'profile_id': 'sample-a', 'password': password})
+            token = answer.json.get('csrf_token', token)
+            return answer.status_code
+
+        # The app signs in again after every lost connection, on a weak one many times within minutes.
+        self.assertEqual([sign_in(PASSWORD) for _ in range(40)], [200] * 40)
+        # A right password in between leaves the wrong ones counted.
+        self.assertEqual([sign_in('wrong') for _ in range(5)] + [sign_in(PASSWORD)] + [sign_in('wrong') for _ in range(3)], [403] * 5 + [200] + [403] * 3)
+        self.assertEqual([sign_in('wrong'), sign_in(PASSWORD)], [429, 429])
+
+
 class FamilyProfiles(Base):
     extra = {'FAMILY_PROFILES': True}
 

@@ -256,6 +256,18 @@ class HostedListenTogetherMoves(unittest.TestCase):
         with self.assertRaises(self.RoomError):
             self.rooms.update(self.room, self.pc, self.state)
 
+    def test_music_by_name_starts_for_a_host_and_not_for_a_listener(self):
+        queue = {key: RESUME[key] for key in ('track_ids', 'index')}
+        sent = self.devices.start('me', PHONE, queue, self.rooms)
+        command = self.devices.report_command('me', PHONE, dict(name='Pixel'), True, dict(id='abcdefghijk'))
+        self.assertEqual((command['id'], command['asked'], command['resume']['track_ids']), (sent['id'], True, RESUME['track_ids']))
+        self.assertNotIn('listening_room', command)
+        self.assertTrue(self.rooms.update(self.room, self.phone, self.state)['is_host'], 'the session stays with its host')
+        self.devices.report('mum', OTHER, dict(name='Mum phone'), False, session=self.mum)
+        with self.assertRaises(DeviceError) as listening:
+            self.devices.start('mum', OTHER, queue, self.rooms)
+        self.assertEqual((str(listening.exception), listening.exception.status), ('Leave Listen Together first.', 409))
+
     def test_listeners_still_cannot_move_playback(self):
         self.devices.report('mum', OTHER, dict(name='Mum phone'), False, session=self.mum)
         self.devices.report('mum', PC, dict(name='Mum PC'), False, session=('mum', 'other'))

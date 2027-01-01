@@ -214,7 +214,7 @@ export function createMovieCollections(ctx) {
         const released = sortItems(items, "release"), story = sortItems(items, "story");
         const sorted = order === "story" ? story : released;
         rows.append(...sorted.map(item => cards.get(item)));
-        const {lane, update, reset} = ctx.shelfLane(rows, group.name, signal);
+        const {lane, steps, update, reset} = ctx.shelfLane(rows, group.name, signal);
         const arrows = lane.querySelectorAll(".movie-shelf-arrow");
         arrows[0].setAttribute("aria-label", t("Previous titles in {0}", group.name));
         arrows[1].setAttribute("aria-label", t("Next titles in {0}", group.name));
@@ -239,7 +239,7 @@ export function createMovieCollections(ctx) {
         }
         lanes.append(lane);
         section.append(header, lanes);
-        return {section, update};
+        return {section, steps};
     }
 
     async function load() {
@@ -256,7 +256,7 @@ export function createMovieCollections(ctx) {
                 if (items.length >= 2) groups.push(buildGroup(group, items, data.order));
             }
             shelves.append(...groups.map(group => group.section));
-            groups.forEach(group => group.update());
+            ctx.updateLanes(groups.map(group => group.steps));
             attempts = 0;
         } catch {
             if (ctx.active && !signal.aborted && attempts++ < 3) retryTimer = setTimeout(load, 15000 * attempts);

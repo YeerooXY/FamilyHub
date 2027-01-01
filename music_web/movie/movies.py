@@ -87,7 +87,7 @@ supported stream network aborted source invalid could not no to open parse initi
 """.split())
 
 
-def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, watching, movie_index):
+def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, movie_hearts, watching, movie_index):
     base = service_url(cfg.get('JELLYFIN_INTERNAL_URL', 'http://127.0.0.1:8096'))
     public = service_url(cfg.get('JELLYFIN_PUBLIC_URL'), ('https',))
     releases = cfg.get('MOVIE_RELEASE_SEARCH') or {}
@@ -144,7 +144,7 @@ def register_movies(app, cfg, body, allow, session_is_live, movie_dismissals, wa
     issue_media, audio_library = movie_media.register(app, base, body, allow, session_is_live, movie_dismissals,
         cfg.get('JELLYFIN_API_KEY'), cached_search, watching, traffic)
     movie_saves.register(app, cfg, body, allow, audio_library, traffic)
-    movie_trakt.register(app, cfg, body, allow, base)
+    movie_trakt.register(app, cfg, body, allow, base, movie_hearts)
     audio_items = audio_tracks.register(app, cfg, body, allow, audio_access, audio_library)
     subtitle_provider = movie_subtitles.register(app, cfg, body, allow, audio_library)
     movie_import.start(cfg, service_url(qb.get('url')), base)

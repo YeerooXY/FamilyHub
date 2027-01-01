@@ -75,6 +75,8 @@
     const viewport = window.visualViewport;
     const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight);
     const top = Math.min(bottom, ...bars.flatMap(bar => {
+      // The full-screen player is a page of its own, not a bar below the message.
+      if (bar.matches(".is-expanded")) return [];
       const box = bar.getBoundingClientRect();
       const side = bar.matches("#music-navigation, .sidebar");
       return box.height && box.bottom > 0 && box.top < bottom
@@ -88,7 +90,7 @@
   window.visualViewport?.addEventListener("resize", positionToasts);
   window.visualViewport?.addEventListener("scroll", positionToasts);
 
-  function toast(message) {
+  function toast(message, level = "success") {
     if (!message) return;
     if (!stack) {
       stack = document.createElement("div");
@@ -103,7 +105,7 @@
     const root = document.createElement("div");
     root.tabIndex = 0;
     stack.append(root);
-    set(root, message, { level: "success" });
+    set(root, message, { level });
     barObserver.disconnect();
     bars = [...document.querySelectorAll(".player-bar, .remote-mini, #device-strip, #handoff-message, #music-navigation, body > .sidebar")];
     bars.forEach(bar => barObserver.observe(bar));

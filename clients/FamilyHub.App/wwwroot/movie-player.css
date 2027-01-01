@@ -1,3 +1,5 @@
 /* movie-player.css keeps its place; the rules live in the parts below, in the same order. */
 @import url("movie-player-1.css");
 @import url("movie-player-2.css");
+@import url("movie-watch.css");
+@import url("movie-watch-end.css");

@@ -30,6 +30,8 @@ public sealed partial class MusicPlayer
     public bool RemotePlaying { get; private set; }
     /// <summary>The other device's song as it reported it. This device's queue may not hold it, so the bar names it from here.</summary>
     public PlaybackDeviceTrack? RemoteTrack { get; private set; }
+    /// <summary>The device this one controls, as last seen, with what was chosen for it here. Null until its first report.</summary>
+    public PlaybackDevice? RemoteDevice { get; private set; }
 
     // Remote mode: this device's copy of the queue follows the other device; resumePosition holds
     // its position, and the transport buttons send actions there instead of playing here.
@@ -37,6 +39,7 @@ public sealed partial class MusicPlayer
     {
         if (FollowingHost) return;
         FinishListening("stopped");
+        RemoteDevice = null;
         RemoteDeviceId = deviceId; RemoteDeviceName = name; RemotePlaying = playing; remoteAt = System.Diagnostics.Stopwatch.GetTimestamp();
         remotePauseRequestedAt = null;
         remoteValidFor = PlaybackDevice.OnlineSeconds; remoteDuration = 0;
@@ -46,6 +49,41 @@ public sealed partial class MusicPlayer
         if (deck is not null) { deck.TransportEnabled = false; deck.SetPlaying(false); }
         session.PinPreparingPlayback(null);
         resumePosition = Math.Max(0, position); ControlRevision++;
+        Changed?.Invoke();
+    }
+
+    /// <summary>The other device before its first report of this music: it goes on with the modes it was given here.</summary>
+    internal void MeetRemote(PlaybackDevice device)
+    {
+        if (!RemoteActive || RemoteDevice is not null || device.Id != RemoteDeviceId) return;
+        RemoteDevice = device with { Shuffle = Shuffle, RepeatMode = repeatMode };
+        Changed?.Invoke();
+    }
+
+    /// <summary>Follows the other device's song, position and modes. This device's copy of the list goes on with the same modes.</summary>
+    public void FollowRemote(PlaybackDevice device)
+    {
+        if (!RemoteActive || device.Id != RemoteDeviceId) return;
+        RemoteDevice = device;
+        Shuffle = device.Shuffle ?? Shuffle; repeatMode = device.RepeatMode ?? repeatMode;
+        ApplyRemoteState(device.Track?.Id ?? "", device.IsPlaying, device.PositionAt(0), device.Age, device.Duration, device.Track);
+        // A song that still loads there stands still.
+        if (device.Loading) remoteValidFor = 0;
+    }
+
+    /// <summary>Takes the list of the device this one controls: the queue page and the next song are the ones that play there.</summary>
+    internal void MirrorQueue(PlaybackResume state)
+    {
+        if (!RemoteActive || !state.IsValid) return;
+        var (songs, queued, _) = SongsOf(state, session.Library.Concat(session.Downloads));
+        if (!songs.Select(t => t.Id).SequenceEqual(queue.Select(t => t.Id)) || queued.Count != queue.Skip(state.Index + 1).Count(manualQueue.Contains))
+        {
+            queueSnapshot = null; queue.Clear(); queue.AddRange(songs); order = songs.Where(t => !queued.Contains(t)).ToList();
+            manualQueue.Clear(); manualQueue.UnionWith(queued);
+            partialRestore = null; QueueIdentity = new() { Radio = state.Radio };
+        }
+        Autoplay = state.Autoplay ?? Autoplay;
+        index = state.Index; Current = queue[index];
         Changed?.Invoke();
     }
 
@@ -85,15 +123,20 @@ public sealed partial class MusicPlayer
     {
         if (!RemoteActive) return;
         resumePosition = Position;
-        RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
+        ForgetRemote();
         Changed?.Invoke();
+    }
+
+    private void ForgetRemote()
+    {
+        RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null; RemoteDevice = null;
     }
 
     private async Task SendRemoteAsync(string action, double? position = null)
     {
         var target = RemoteDeviceId;
-        if (session.Api is not { } api || target.Length == 0) return;
-        try { await api.ControlPlaybackAsync(session.DeviceId, target, action, position); }
+        if (session.Api is null || target.Length == 0) return;
+        try { await session.ControlPlaybackAsync(target, action, position); }
         catch (Exception error) when (error is HttpRequestException or FamilyHubApiException or OperationCanceledException)
         { await MainThread.InvokeOnMainThreadAsync(LeaveRemote); }
     }
@@ -102,7 +145,7 @@ public sealed partial class MusicPlayer
 
     private async Task RemoteToggleAsync()
     {
-        if (remoteTogglePending || session.Api is not { } api) return;
+        if (remoteTogglePending || session.Api is null) return;
         remoteTogglePending = true;
         var target = RemoteDeviceId;
         try
@@ -113,7 +156,7 @@ public sealed partial class MusicPlayer
                     session.SetMessage(error, "error");
                 return;
             }
-            await api.ControlPlaybackAsync(session.DeviceId, target, "pause");
+            await session.ControlPlaybackAsync(target, "pause");
             if (RemoteDeviceId != target) return;
             remotePauseRequestedAt = System.Diagnostics.Stopwatch.GetTimestamp();
             resumePosition = Position; RemotePlaying = false; Changed?.Invoke();
@@ -212,23 +255,8 @@ public sealed partial class MusicPlayer
         Func<Task<bool>> confirm, CancellationToken token)
     {
         if (deck is null || standby is not { } incoming || receivingHandoff) return false;
-        var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
-        var names = (state.Songs ?? []).DistinctBy(t => t.Id).ToDictionary(t => t.Id);
-        var queued = new HashSet<MusicTrack>(ReferenceEqualityComparer.Instance);
-        var tracks = new MusicTrack[state.TrackIds.Count];
-        for (var i = 0; i < tracks.Length; i++)
-        {
-            var id = state.TrackIds[i];
-            if (!recordings.TryGetValue(id, out var recording))
-            {
-                if (id.StartsWith("local-", StringComparison.Ordinal)) return false;
-                recording = Named(id, names.GetValueOrDefault(id));
-            }
-            tracks[i] = recording;
-        }
-        // Queued songs are separate entries, because the same song can be in the list as well.
-        foreach (var place in (state.Queued ?? []).Where(place => place > state.Index && place < tracks.Length))
-            queued.Add(tracks[place] = tracks[place] with { });
+        var (tracks, queued, playable) = SongsOf(state, available);
+        if (!playable) return false;
         var at = state.Index;
         var track = tracks[at];
         var action = play ? BeginPlayback() : null;
@@ -275,7 +303,7 @@ public sealed partial class MusicPlayer
             ++requestVersion; preparation?.Cancel(); preparing = false;
             standby = deck; deck = incoming;
             standby.TransportEnabled = false; standby.Stop();
-            RemoteDeviceId = RemoteDeviceName = ""; RemotePlaying = false; RemoteTrack = null;
+            ForgetRemote();
             queueSnapshot = null; queue.Clear(); queue.AddRange(tracks); order = tracks.Where(t => !queued.Contains(t)).ToList();
             manualQueue.Clear(); manualQueue.UnionWith(queued); QueueIdentity = new() { Radio = state.Radio };
             // Nothing of this device's earlier list may act on the new one: not its end, its half-finished restore, nor songs still being prepared for it.
@@ -305,6 +333,19 @@ public sealed partial class MusicPlayer
         }
     }
 
+    /// <summary>The songs of a list from another device as this one knows them. An upload that only the other device knows cannot play here.</summary>
+    private static (MusicTrack[] Songs, HashSet<MusicTrack> Queued, bool Playable) SongsOf(PlaybackResume state, IEnumerable<MusicTrack> available)
+    {
+        var recordings = available.DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        var names = (state.Songs ?? []).DistinctBy(t => t.Id).ToDictionary(t => t.Id);
+        var songs = state.TrackIds.Select(id => recordings.TryGetValue(id, out var recording) ? recording : Named(id, names.GetValueOrDefault(id))).ToArray();
+        // Queued songs are separate entries, because the same song can be in the list as well.
+        var queued = new HashSet<MusicTrack>(ReferenceEqualityComparer.Instance);
+        foreach (var place in (state.Queued ?? []).Where(place => place > state.Index && place < songs.Length))
+            queued.Add(songs[place] = songs[place] with { });
+        return (songs, queued, state.TrackIds.All(id => recordings.ContainsKey(id) || !id.StartsWith("local-", StringComparison.Ordinal)));
+    }
+
     private static MusicTrack Named(string id, PlaybackDeviceTrack? name) => new()
     {
         Id = id, Title = name?.Title ?? id, Channel = name?.Channel ?? "",
@@ -330,7 +371,7 @@ public sealed partial class MusicPlayer
         if (command.Action == "pause" && command.DeviceId.Length == 32 && command.DeviceId != session.DeviceId)
         {
             if (RemoteDeviceId != command.DeviceId) EnterRemote(command.DeviceId, command.FromName, command.Position ?? 0, command.Playing);
-            ApplyRemoteState(command.Track?.Id ?? "", command.Status is null ? command.Playing : command.Status == "playing", command.Position, duration: command.Duration, track: command.Track);
+            ApplyRemoteState(command.Track?.Id ?? "", command.Status is null ? command.Playing : command.Status != "paused", command.Position, duration: command.Duration, track: command.Track);
             return RemoteDeviceId == command.DeviceId;
         }
         return command is { Action: "play", Resume.IsValid: true }
@@ -339,6 +380,12 @@ public sealed partial class MusicPlayer
 
     public Task ApplyRemoteControlAsync(PlaybackControl control) => MainThread.InvokeOnMainThreadAsync(async () =>
     {
+        // The volume belongs to this device, whatever it plays.
+        if (control.Action == "volume")
+        {
+            if (control.Volume is { } wanted && !KeepsOwnVolume) await SetVolumeAsync(wanted);
+            return;
+        }
         if (FollowingHost || RemoteActive || Current is null) return;
         switch (control.Action)
         {
@@ -348,6 +395,9 @@ public sealed partial class MusicPlayer
             case "previous": await PreviousAsync(background: true); break;
             case "queue": AddToQueue(ControlSongs(control), control.PlayNext); break;
             case "seek" when control.Position is { } seconds: await SeekAsync(seconds, background: true); break;
+            case "shuffle" when control.Shuffle is { } on && on != Shuffle: ToggleShuffle(); break;
+            case "repeat" when control.Repeat is { } mode: RepeatMode = mode; break;
+            case "stop": await ToggleCoreAsync(false, false); break;
         }
     });
 }

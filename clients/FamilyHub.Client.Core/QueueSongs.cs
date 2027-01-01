@@ -3,6 +3,9 @@ namespace FamilyHub.Client.Core;
 /// <summary>What travels with a queue's song IDs to another device: which songs the listener queued, and the songs' names.</summary>
 public static class QueueSongs
 {
+    /// <summary>What the repeat button chooses next: off, the whole list, one song.</summary>
+    public static string NextRepeat(string? mode) => mode switch { "all" => "one", "one" => "off", _ => "all" };
+
     /// <summary>Start a new shuffle pass with the selected song, preserving queued songs and an audible crossfade.</summary>
     public static List<MusicTrack> ShuffledPass(IReadOnlyList<MusicTrack> songs, int current,
         IReadOnlySet<MusicTrack> queued, Random random, bool crossfading = false)

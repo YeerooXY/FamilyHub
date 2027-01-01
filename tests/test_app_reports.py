@@ -1,10 +1,22 @@
 import logging
+from pathlib import Path
+import re
 import unittest
 
 from music_web.listening import app_reports
 
+APP = Path(__file__).resolve().parents[1] / "clients/FamilyHub.App"
+SENT = re.compile(r'\bReport(?:Code)?\("([^"]+)", "([^"]+)"')
+
 
 class AppReportTests(unittest.TestCase):
+    def test_takes_every_report_the_app_sends(self):
+        """The app drops a report the server refuses, so an area missing here hides its failures for good."""
+        sent = {pair for folder in ("Components", "Pages", "Platforms", "Services") for path in (APP / folder).rglob("*")
+                if path.suffix in (".cs", ".razor") for pair in SENT.findall(path.read_text(encoding="utf-8"))}
+        self.assertGreater(len(sent), 100)
+        self.assertEqual([pair for pair in sorted(sent) if app_reports.parse({"area": pair[0], "event": pair[1]}) is None], [])
+
     def test_accepts_categories_and_rejects_free_text(self):
         good = app_reports.parse({"area": "fitness", "event": "save_failed", "reason": "HttpRequestException",
                                   "occurred_at_ms": 1796745954000, "platform": "android", "version": "3.0.6"})
