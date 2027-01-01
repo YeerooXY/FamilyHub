@@ -204,6 +204,8 @@ def register(app, ctx):
             raise ApiError("Recording unavailable.", 404)
         if digest is not None and ("ticket" not in request.args or not re.fullmatch(r"[0-9a-f]{64}", digest)):
             raise ApiError("Recording unavailable.", 404)
+        if digest and ctx.fallback and ctx.fallback.needed() and (held := ctx.fallback.file(source_id, digest)):
+            return send_file(held[1], conditional=True, etag=digest, max_age=0, as_attachment=True, download_name=source_id + held[1].suffix.lower())
         item = saved_source(source_id)
         if not item:
             raise ApiError("Recording unavailable.", 404)

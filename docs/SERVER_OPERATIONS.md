@@ -129,6 +129,8 @@ ReadWritePaths=/mnt/second-disk/familyhub-songs
 
 The first copy starts with the service, the others at the chosen hour. Only new and changed files are copied. The folder holds the songs under their own names, the manifest of each recording, profile pictures and playlist covers. Films, prepared playback versions and the small state of the section above are not part of it. `status.json` says how the last night went. When more than half of the files are suddenly missing from the original, the copy takes that for a disk that is not there and changes nothing.
 
+When the disk with the library gives no answer, songs play from the copy. The server makes a small test read at most every five seconds while somebody plays, waits three seconds for it, and asks a silent disk again after fifteen seconds. The journal names each change. Songs play as their original files then; downloads to a phone wait until the disk is back.
+
 To bring it up to date by hand, run `python -m music_web.library.song_copy` as the service user with the same `FAMILYHUB_MUSIC_CONFIG`. To restore, stop the service and copy `songs/` back to `LIBRARY` and `items/` into `WORKSPACE`.
 
 ## Audio verification across disk moves

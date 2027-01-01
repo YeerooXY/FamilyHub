@@ -8,6 +8,8 @@ from .app_errors import ApiError
 def register(app, ctx):
     catalogue_review, library_record, listener_identity, lyrics_cache, lyrics_enabled, mobile_record, playback_diagnostics, resources, saved_source, stream_url = ctx.catalogue_review, ctx.library_record, ctx.listener_identity, ctx.lyrics_cache, ctx.lyrics_enabled, ctx.mobile_record, ctx.playback_diagnostics, ctx.resources, ctx.saved_source, ctx.stream_url
 
+    fallback = ctx.fallback
+
     @app.get("/api/library/<source_id>/playback-info")
     def playback_info(source_id):
         quality = request.args.get("quality", "normal")
@@ -19,7 +21,12 @@ def register(app, ctx):
         except ValueError: raise ApiError("Invalid lead time.", 400)
         if not background_activity() or (streaming and lead <= 0 and playback_diagnostics.valid(action)):
             resources.presence(listener_identity(), "listening")
-        if quality == "max":
+        if fallback and fallback.needed():
+            # A download waits for the finished version; a listener hears the original from the copy.
+            track = fallback.track(source_id, catalogue_review.overrides) if streaming else None
+            if not track:
+                raise ApiError("This song cannot be reached right now. Try again in a few minutes.", 503)
+        elif quality == "max":
             item = saved_source(source_id) if re.fullmatch(r"(?:[A-Za-z0-9_-]{11}|local-[0-9a-f]{16})", source_id) else None
             if not item:
                 raise ApiError("Recording unavailable.", 404)

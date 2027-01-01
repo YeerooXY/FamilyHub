@@ -23,7 +23,7 @@ from .state import StateWriter, migrate_state, state_path, start_backups
 from .library.audio_profile import profile
 from .sources import better_quality
 from .sources import lossless_upgrade
-from .library import mobile_audio, song_copy
+from .library import mobile_audio, song_copy, song_fallback
 from . import access_keys
 from . import app_updates
 from . import profile_artwork
@@ -389,12 +389,13 @@ def create_app(test_config=None):
     loudness_directory = state_path(cfg, ".library-loudness-v1")
 
     phone_encodes = threading.BoundedSemaphore(2)
-    moved_library_record_routes = library_record_routes.register(app, SimpleNamespace(artwork_cache=artwork_cache, artwork_lock=artwork_lock, catalogue_review=catalogue_review, cfg=cfg, finished_audio=finished_audio, genre_labels=genre_labels, lib=lib, listener_identity=listener_identity, listening_versions=listening_versions, loudness_directory=loudness_directory, opus_warmer=opus_warmer, phone_encodes=phone_encodes, playback_diagnostics=playback_diagnostics, profile=lambda *a, **k: profile(*a, **k), resources=resources, saved_source=saved_source, song_analysis=song_analysis))
+    fallback = app.extensions["music"].song_fallback = song_fallback.start(cfg)
+    moved_library_record_routes = library_record_routes.register(app, SimpleNamespace(fallback=fallback, artwork_cache=artwork_cache, artwork_lock=artwork_lock, catalogue_review=catalogue_review, cfg=cfg, finished_audio=finished_audio, genre_labels=genre_labels, lib=lib, listener_identity=listener_identity, listening_versions=listening_versions, loudness_directory=loudness_directory, opus_warmer=opus_warmer, phone_encodes=phone_encodes, playback_diagnostics=playback_diagnostics, profile=lambda *a, **k: profile(*a, **k), resources=resources, saved_source=saved_source, song_analysis=song_analysis))
     library_measurement, library_record, mobile_record = moved_library_record_routes.library_measurement, moved_library_record_routes.library_record, moved_library_record_routes.mobile_record
 
     lyrics_cache = LyricsCache(cfg, cfg.get("LYRICS_LOOKUP"))
     lyrics_enabled = cfg.get("LYRICS_LOOKUP") is not None or cfg["PUBLIC_ORIGIN"] != "https://music.test"
-    moved_lyrics_routes = lyrics_routes.register(app, SimpleNamespace(catalogue_review=catalogue_review, library_record=library_record, listener_identity=listener_identity, lyrics_cache=lyrics_cache, lyrics_enabled=lyrics_enabled, mobile_record=mobile_record, playback_diagnostics=playback_diagnostics, resources=resources, saved_source=saved_source, stream_url=stream_url))
+    moved_lyrics_routes = lyrics_routes.register(app, SimpleNamespace(fallback=fallback, catalogue_review=catalogue_review, library_record=library_record, listener_identity=listener_identity, lyrics_cache=lyrics_cache, lyrics_enabled=lyrics_enabled, mobile_record=mobile_record, playback_diagnostics=playback_diagnostics, resources=resources, saved_source=saved_source, stream_url=stream_url))
 
     scan_lock = threading.Lock()
     pending_scan = [None]
