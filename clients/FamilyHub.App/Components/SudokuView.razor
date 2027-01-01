@@ -57,7 +57,7 @@
                             var visitor = AtSquare(cell);
                             var isSelected = cell == selected;
                             var related = !isSelected && Sudoku.ArePeers(cell, selected);
-                            var same = value != '0' && value == values[selected] && !isSelected;
+                            var same = value != '0' && value == Highlighted && !isSelected;
                             <div role="gridcell" class="sd-gridcell" aria-selected="@(isSelected ? "true" : "false")">
                                 <button type="button" data-cell="@cell" tabindex="@(isSelected ? "0" : "-1")"
                                         class="sd-cell @(given ? "sd-given" : value == '0' ? "" : SinceCheckpoint(cell) ? "sd-entered sd-guess" : "sd-entered") @(Unsure(cell) ? "sd-unsure" : "") @(isSelected ? "sd-selected" : related ? "sd-related" : "") @(same ? "sd-same" : "") @(conflicts[cell] && !given ? "sd-conflict" : "")"
@@ -73,7 +73,7 @@
                                             @for (var digit = 1; digit <= 9; digit++)
                                             {
                                                 var noted = (notes[cell] & 1 << digit) != 0;
-                                                <i class="@(noted && values[selected] == '0' + digit ? "sd-same" : null)">@(noted ? digit.ToString() : "")</i>
+                                                <i class="@(noted && Highlighted == '0' + digit ? "sd-same" : null)">@(noted ? digit.ToString() : "")</i>
                                             }
                                         </span>
                                     }

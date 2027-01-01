@@ -1046,6 +1046,6 @@ Up to three equal cards over the film's picture, stacked on phones: quality, wha
 
 ## 1 January 2027 Sudoku pens, Topple falls, Bricks Away physics
 
-Sudoku: notes of the highlighted number light up, Not sure writes in purple, and a shared board has the colours of a game alone. Rendered on PC 1280, Mac 1280, iPhone, Android 412 and 360 and a phone on its side, in English and Hungarian, in both themes; keys U, N, C, B and undo. Topple: presses that wait are dropped by a fall, on PC, Mac, Android and iPhone (reduced motion). Bricks Away: speed, gravity and ball weight measured from video frames of the original; 18 levels and their challenges solved again, alone, in the editor and with two players in step; looks on iPhone and Android. Emulated only.
+Sudoku: notes of the highlighted number light up, the number stays lit on empty squares while notes are written, Not sure writes in purple, and a shared board has the colours of a game alone. Rendered on PC 1280, Mac 1280, iPhone, Android 412 and 360 and a phone on its side, in English and Hungarian, in both themes; keys U, N, C, B and undo. Topple: presses that wait are dropped by a fall, on PC, Mac, Android and iPhone (reduced motion). Bricks Away: speed, gravity and ball weight measured from video frames of the original; 18 levels and their challenges solved again, alone, in the editor and with two players in step; looks on iPhone and Android. Emulated only.
 
 Tests: `sudoku_games.cjs`, `sudoku_together.cjs`, `topple.cjs`, `games_bricks.cjs`.

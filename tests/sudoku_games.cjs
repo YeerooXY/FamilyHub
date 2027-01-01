@@ -135,10 +135,24 @@ async function check(name, engine, options) {
         const glow = await page.evaluate(at => ({notes: [...document.querySelectorAll(`.sd-cell[data-cell="${at}"] .sd-notes .sd-same`)].map(item => item.textContent + getComputedStyle(item).backgroundColor),
             number: getComputedStyle(document.querySelector('.sd-cell.sd-same:not(.sd-conflict)')).backgroundColor}), empty[1]);
         assert.deepEqual(glow.notes, [givens[lit] + glow.number], name + ': the note of the highlighted number lights up');
+        // It stays lit on an empty square while notes are on, and a typed note lights up its own number (owner, 1 Jan 2027).
+        const lights = (digit, what) => page.waitForFunction(([digit, givens]) => {
+            const all = [...document.querySelectorAll('.sd-cell.sd-same')].map(item => +item.dataset.cell), same = [...givens].flatMap((value, at) => value === digit ? [at] : []);
+            return same.every(at => all.includes(at)) && all.every(at => document.querySelector(`.sd-cell[data-cell="${at}"] .sd-digit`).textContent === digit);
+        }, [digit, givens], {timeout: 5000}).catch(() => assert.fail(name + ': ' + what));
+        await cell(empty[1]).click();
+        await until(empty[1], 'class', /sd-selected/);
+        await lights(givens[lit], 'the number went dark on an empty square');
+        const typed = [...'123456789'].find(digit => digit !== givens[lit] && counts[digit] > 1);
+        await pad(typed).click();
+        await lights(typed, 'the number of a typed note went dark');
+        await pad(typed).click();
+        await until(empty[1], 'aria-label', /notes 1 2 3 4 5 6 7 8 9$/);
+        await lights(typed, 'the number of a removed note went dark');
         await shot('4-sudoku-playing');
         await checkClear(page, name, {labels, height});
         await notes.click();
-        for (let i = 0; i < 10; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
+        for (let i = 0; i < 12; i++) await page.getByRole('button', {name: 'Undo', exact: true}).click();
         await until(first, 'aria-label', /empty$/);
         await until(empty[1], 'aria-label', /empty$/);
         await checkUnsure(page, name, {shot, empty, options, givens});

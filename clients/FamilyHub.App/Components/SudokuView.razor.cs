@@ -32,6 +32,7 @@ public partial class SudokuView : IAsyncDisposable
     private int[] notes = new int[Sudoku.Cells];
     private readonly Stack<List<Move>> undo = new();
     private int selected = 40;
+    private char lit = '0'; // the number touched last
     private long activeMs;
     private readonly PuzzleClock playClock = new();
     private bool solved;
@@ -266,7 +267,15 @@ public partial class SudokuView : IAsyncDisposable
         StateHasChanged();
     });
 
-    private void Select(int cell) { selected = cell; announcement = ""; }
+    private void Select(int cell)
+    {
+        selected = cell;
+        if (values[cell] != '0') lit = values[cell];
+        announcement = "";
+    }
+
+    // The number that lights up on the whole board. While notes are written it stays lit on empty squares too.
+    private char Highlighted => values[selected] != '0' ? values[selected] : noteMode ? lit : '0';
 
     private bool Locked(int cell) => solved || puzzle.Givens[cell] != '0';
 
@@ -277,10 +286,12 @@ public partial class SudokuView : IAsyncDisposable
         if (noteMode)
         {
             if (values[selected] != '0') return;
+            lit = digit;
             play.NoteToggled();
             Apply([new(selected, '0', notes[selected] ^ bit)]);
             return;
         }
+        lit = digit;
         var mark = unsureMode ? Sudoku.Unsure : 0;
         if (values[selected] == digit)
         {
@@ -427,6 +438,7 @@ public partial class SudokuView : IAsyncDisposable
     {
         celebrate = false;
         noteMode = unsureMode = false;
+        lit = '0';
         Sound("newboard");
         Resume();
         announcement = SharedFrom is { } from ? SharedText.Puzzle(L, from) + ", " + L[LevelName(puzzle.Level)].Value
