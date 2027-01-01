@@ -22,7 +22,7 @@ class Cache:
     def __init__(self, limit=CACHE_LIMIT, clock=monotonic):
         self.store, self.pending, self.lock, self.limit, self.clock = {}, {}, Lock(), limit, clock
 
-    def get(self, key, ttl, fetch):
+    def get(self, key, ttl, fetch, *, empty_ttl=None):
         with self.lock:
             stored = self.store.get(key)
             if stored and stored[0] > self.clock():
@@ -35,6 +35,8 @@ class Cache:
             return waiting.result()
         try:
             value = fetch()
+            if empty_ttl is not None and value == []:
+                ttl = empty_ttl
             with self.lock:
                 self.store[key] = (self.clock() + (ttl if value is not None else FAILED_SECONDS), value)
                 while len(self.store) > self.limit:

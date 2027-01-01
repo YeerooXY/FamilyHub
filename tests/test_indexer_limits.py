@@ -65,6 +65,41 @@ class Routes(Base):
              'MOVIE_DOWNLOADS': {**MovieDownloads.extra['MOVIE_DOWNLOADS'], 'profiles': ['sample-a', 'sample-b']}}
     select = MovieSessions.select
 
+    @patch('music_web.movie.movies.monotonic')
+    @patch('music_web.movie.movie_releases.urllib.request.build_opener')
+    def test_private_results_survive_repeat_searches_and_empty_replies_expire(self, opener, clock):
+        clock.return_value = 100
+        requests = []
+
+        def upstream(req, timeout):
+            params = urllib.parse.parse_qs(urllib.parse.urlsplit(req.full_url).query)
+            if params['indexerIds'] != ['3']:
+                return upstream_json([])
+            requests.append(params['query'][0])
+            if len(requests) == 1:
+                return upstream_json([])
+            return upstream_json([dict(title='Old Harbour 1080p', indexer='nCore', guid='private',
+                                       indexerId=3, ageHours=800)])
+
+        opener.return_value.open.side_effect = upstream
+        client, profile = self.select('sample-a')
+
+        def search(title):
+            return self.post(client, profile['csrf_token'], '/api/movies/releases',
+                             json={'query': title}).json['results']
+
+        self.assertEqual(search('Old Harbour'), [])
+        clock.return_value += 61
+        first = search('Old Harbour')[0]
+        clock.return_value += 3600
+        second = search('old harbour')[0]
+        self.assertEqual(first['title'], second['title'])
+        self.assertNotEqual(first['guid'], second['guid'])
+        self.assertEqual(len(requests), 2)
+        clock.return_value += 86400
+        search('Old Harbour')
+        self.assertEqual(len(requests), 3)
+
     @patch('music_web.movie.movies.urllib.request.build_opener')
     def test_only_the_owner_searches_and_downloads_and_the_third_download_waits(self, opener):
         asked, sent, answer = [], [], [None]

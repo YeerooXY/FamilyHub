@@ -184,16 +184,28 @@ def register(app, ctx):
                 timeout = min(timeout, 4 if season is not None else 8)
             return search_prowlarr(prowlarr, releases['api_key'], ids, term, timeout, limits.ripe)
 
+        profile = g.user
+
+        def release_page(ids, term):
+            def fetch():
+                return search_indexer(ids, term)
+
+            if any(indexer in limits.rules for indexer in ids):
+                # Prowlarr also returns [] when the private query allowance runs out.
+                cache_key = ('releases', ids, term.casefold(), profile)
+                return cached_search(cache_key, 24 * 3600, fetch, empty_ttl=60)
+            return cached_search(('releases', ids, term), 300 if prefetch else 60, fetch)
+
         def lookup(indexer):
             if season is None:
-                return search_indexer((indexer,), query)
-            rows = search_indexer((indexer,), f'{title} S{season:02d}')
+                return release_page((indexer,), query)
+            rows = release_page((indexer,), f'{title} S{season:02d}')
             if rows is None:
                 return None
             matches = [row for row in rows if season_pack(row['title'], wanted_words, season)]
             if matches:
                 return matches
-            rows = search_indexer((indexer,), title)
+            rows = release_page((indexer,), title)
             if rows is None:
                 return None
             return [row for row in rows if season_pack(row['title'], wanted_words, season)]
@@ -204,7 +216,7 @@ def register(app, ctx):
             if not alias or not phase_indexers:
                 return metadata, []
             term = alias if season is None else f'{alias} S{season:02d}'
-            page = cached_search(('releases', phase_indexers, term), 60, lambda: search_indexer(phase_indexers, term))
+            page = release_page(phase_indexers, term)
             if page is not None and season is not None:
                 words = movie_search.words(alias)
                 page = [row for row in page if season_pack(row['title'], words, season)]
@@ -217,7 +229,7 @@ def register(app, ctx):
 
                 def indexed_lookup(indexer, name):
                     term = name if season is None else f'{name} S{season:02d}'
-                    page = cached_search(('releases', (indexer,), term), 300 if prefetch else 60, lambda: search_indexer((indexer,), term))
+                    page = release_page((indexer,), term)
                     learning = (*key, name) if fold(name) not in known else None
                     return [dict(row, learning=learning) for row in page] if page is not None else None
 
