@@ -163,8 +163,8 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
                 </button>
                 <span class="sh-step"><b>@L["{0} of {1}", step, shown.Steps.Count]</b><small>@Time(shown.Steps[step - 1].Ms)</small></span>
-                <button class="sd-tool" type="button" aria-keyshortcuts="ArrowRight" @onclick="() => Step(1)">
-                    <span>@L[replaying ? "Next shape" : "First shape"]</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                <button class="sd-tool" type="button" aria-label="@L[replaying ? "Next shape" : "First shape"].Value" title="@L[replaying ? "Next shape" : "First shape"].Value" aria-keyshortcuts="ArrowRight" @onclick="() => Step(1)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
                 </button>
             </div>
         }

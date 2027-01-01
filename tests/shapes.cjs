@@ -356,6 +356,9 @@ async function check(name, engine, options, reducedMotion) {
         const done = await screen.locator('.sh-steps').boundingBox();
         assert.ok(done.y + done.height <= height + 1 && steppedBoard.y + steppedBoard.height <= done.y, `${name}: the solved screen does not fit (${done.y + done.height} > ${height})`);
         await noSideScroll('the solved board');
+        assert.equal((await screen.locator('.sh-steps button').allInnerTexts()).join('').trim(), '', name + ': the step buttons are arrows only');
+        const [left, count, right] = await Promise.all(['.sh-steps button:first-child', '.sh-step', '.sh-steps button:last-child'].map(one => screen.locator(one).boundingBox()));
+        assert.ok(Math.abs((left.x + left.width / 2 + right.x + right.width / 2) / 2 - count.x - count.width / 2) < 2, name + ': the count stands in the middle of the arrows');
         for (const label of ['Previous shape', 'Next shape']) {
             const target = await button(label).boundingBox();
             assert.ok(target.height >= 44 && target.width >= 44, `${name}: ${label} is ${target.width} by ${target.height}`);
