@@ -23,7 +23,7 @@ from .state import StateWriter, migrate_state, state_path, start_backups
 from .library.audio_profile import profile
 from .sources import better_quality
 from .sources import lossless_upgrade
-from .library import mobile_audio
+from .library import mobile_audio, song_copy
 from . import access_keys
 from . import app_updates
 from . import profile_artwork
@@ -490,4 +490,5 @@ def create_app(test_config=None):
         perf.flush()
     app.extensions["music"].close_state = close_state
     start_backups(cfg)
+    song_copy.start(cfg)
     return app

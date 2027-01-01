@@ -96,6 +96,41 @@ state directory and stop it before changing state files during maintenance.
 Graceful shutdown flushes queued writes. A forced stop or power loss can discard
 writes that are still in memory.
 
+## A second copy of the songs
+
+The server can keep a copy of the songs on another disk and bring it up to date every night. It is off until `SONG_COPY` names a folder in the JSON file named by `FAMILYHUB_MUSIC_CONFIG`:
+
+```json
+{
+  "SONG_COPY": {
+    "folder": "/mnt/second-disk/familyhub-songs",
+    "hour": 3,
+    "free_gb": 30,
+    "keep_removed_days": 30,
+    "speed_mb": 40
+  }
+}
+```
+
+| Value | Meaning | Without it |
+|---|---|---|
+| `folder` | Full path of the copy. It must lie outside `LIBRARY` and `WORKSPACE`, and helps only on another disk. | The copy is off |
+| `hour` | The hour of the night it starts, 0 to 23, in the server's time zone | 3 |
+| `free_gb` | The copy stops before less than this stays free on its disk | 30 |
+| `keep_removed_days` | How long a song that was removed or replaced stays in `removed/` | 30 |
+| `speed_mb` | The most it copies in a second, so playing goes on undisturbed | 40 |
+
+Create the folder for the service user and allow it in a systemd override, then restart the service. A wrong value stops the start and the journal names it.
+
+```ini
+[Service]
+ReadWritePaths=/mnt/second-disk/familyhub-songs
+```
+
+The first copy starts with the service, the others at the chosen hour. Only new and changed files are copied. The folder holds the songs under their own names, the manifest of each recording, profile pictures and playlist covers. Films, prepared playback versions and the small state of the section above are not part of it. `status.json` says how the last night went. When more than half of the files are suddenly missing from the original, the copy takes that for a disk that is not there and changes nothing.
+
+To bring it up to date by hand, run `python -m music_web.library.song_copy` as the service user with the same `FAMILYHUB_MUSIC_CONFIG`. To restore, stop the service and copy `songs/` back to `LIBRARY` and `items/` into `WORKSPACE`.
+
 ## Audio verification across disk moves
 
 Verified audio rows use the path, byte size, nanosecond modification time and a

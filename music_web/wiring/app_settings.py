@@ -21,6 +21,7 @@ DEFAULTS = {
     "WORKSPACE": "/srv/familyhub/data/quarantine/music/intake",
     "STATE_DIR": None,
     "STATE_BACKUP_DIR": None,
+    "SONG_COPY": None,
     "WAITRESS_THREADS": 4,
     "LIBRARY": "/srv/familyhub/data/media/music",
     "NAVIDROME_URL": "http://127.0.0.1:4533",
