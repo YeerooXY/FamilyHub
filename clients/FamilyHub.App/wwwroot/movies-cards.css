@@ -176,6 +176,19 @@ body[data-effects="off"] .movie-library .movie-hero-pager :is(button, .movie-her
     .movie-catalogue, .movie-session-loading { --movie-gap: var(--fh-space-3); --movie-peek-edge: var(--fh-space-4); }
     .movie-library .movie-shelf > .service-status { width: auto; margin-inline: var(--movie-peek-edge); }
 }
+/* Poster rows: a poster is taller than a wide picture, so more of them share a row. The width repeats the catalogue's own
+   sums, because a length made of other values is worked out where it is written. */
+.movie-shelf:not([data-format="resume"]:not([data-resume-style="poster"]), [data-format="recent"], [data-format="related"], [data-format="because"], .movie-loading-landscape) {
+    --movie-page-size: 7;
+    --movie-card-width: calc((var(--movie-row-width) - (var(--movie-page-size) + 1) * var(--movie-gap)) / var(--movie-page-size));
+}
+@media (max-width: 1100px) { .movie-shelf:not([data-format="resume"]:not([data-resume-style="poster"]), [data-format="recent"], [data-format="related"], [data-format="because"], .movie-loading-landscape) { --movie-page-size: 5; } }
+@media (hover: none), (pointer: coarse), (max-width: 720px) {
+    .movie-shelf:not([data-format="resume"]:not([data-resume-style="poster"]), [data-format="recent"], [data-format="related"], [data-format="because"], .movie-loading-landscape) {
+        --movie-card-width: calc((var(--movie-row-width) - var(--movie-peek-edge) - var(--movie-page-size) * var(--movie-gap)) / (var(--movie-page-size) + var(--movie-peek)));
+    }
+}
+@media (max-width: 600px) { .movie-shelf:not([data-format="resume"]:not([data-resume-style="poster"]), [data-format="recent"], [data-format="related"], [data-format="because"], .movie-loading-landscape) { --movie-page-size: 3; --movie-gap: var(--fh-space-2); } }
 /* A film page fills the window, while the home's rows sit inside the window's and the workspace's insets. The film page
    takes the home's row width and pads its sides by that inset, so its poster, text and related posters line up with the
    home's banner text and shelves, and its related row is clipped at the same edges (owner, 15 Dec 2026). The backdrop
@@ -298,8 +311,8 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
     transition: transform 210ms ease-out, box-shadow 120ms ease-out;
 }
 .movie-shelf-scroll .movie-art { width: 100%; border-radius: .75rem .75rem 0 0; }
-:is([data-format="resume"], [data-format="recent"], [data-format="related"], .movie-loading-landscape) .movie-art { aspect-ratio: 16 / 9; }
-:is([data-format="resume"], [data-format="recent"], [data-format="related"]) .movie-card { --movie-grow: 1.08; }
+:is([data-format="resume"], [data-format="recent"], [data-format="related"], [data-format="because"], .movie-loading-landscape) .movie-art { aspect-ratio: 16 / 9; }
+:is([data-format="resume"], [data-format="recent"], [data-format="related"], [data-format="because"]) .movie-card { --movie-grow: 1.08; }
 .movie-shelf-scroll :is(.movie-card[data-edge="first"], [data-edge="first"] > .movie-card) { transform-origin: left center; }
 .movie-shelf-scroll :is(.movie-card[data-edge="last"], [data-edge="last"] > .movie-card) { transform-origin: right center; }
 .movie-shelf-scroll :is(.movie-card[data-edge="peek"], [data-edge="peek"] > .movie-card) { --movie-grow: 1; }
@@ -330,3 +343,5 @@ body[data-effects="off"] .movie-library .movie-shelf-scroll .movie-resume-card {
 .movie-card-new { inset-inline: .35rem auto; padding-inline: var(--fh-space-2); font-weight: 700; font-size: var(--fh-text-xs); background: #b88af7; color: var(--fh-raised); }
 .movie-shelf-scroll .movie-caption { padding: var(--fh-space-1) var(--fh-space-2) var(--fh-space-1); }
 .movie-shelf-scroll .movie-card-name { min-height: 0; }
+/* The home screen takes the focus from code when it opens; a glow around the whole page showed as a strip at both sides. */
+.movie-library .movie-browse:focus-visible { box-shadow: none; scale: 1; }

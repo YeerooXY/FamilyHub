@@ -114,8 +114,8 @@ async function moviePage(page, {shell = false, nested = false} = {}) {
 }
 
 async function movieHomeFixture(page, {preview = false, matches = [], resumeItems, nextUp = [], played = [],
-    downloads = false, releaseSearch = matches.length > 0, movieReplies = {}, playableFirstFilm = false} = {}) {
-    await moviePage(page, {shell: true});
+    downloads = false, releaseSearch = matches.length > 0, movieReplies = {}, playableFirstFilm = false, nested = false} = {}) {
+    await moviePage(page, {shell: true, nested});
     const library = await page.evaluate(async () => (await import("/movies.js")).moviePreviewLibrary());
     const favoriteWrites = [], hiddenResume = new Set(), hiddenNext = new Map();
     await page.route(jellyfin + "/**", route => {
@@ -204,6 +204,7 @@ async function movieHomeFixture(page, {preview = false, matches = [], resumeItem
         const bridge = {invokeMethodAsync: async (method, ...args) => {
             window.movieCalls.push([method, ...args]);
             if (method === "MovieDownloads") return JSON.stringify({available: true, items: window.queue});
+            if (method === window.heldMovieMethod) await new Promise(resolve => { window.releaseHeldMethod = resolve; });
             return JSON.stringify(movieReplies[method] ?? (method === "MovieMatches" ? {matches} : {results: []}));
         }};
         window.movies = preview ? openMovies(host, null, bridge, viewer) :

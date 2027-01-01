@@ -247,11 +247,12 @@ async function render(browser, label, options) {
     const movieShelf = shelves.filter({has:page.getByRole("heading", {name:"Movies", exact:true})});
     const moviesCards = movieShelf.locator(".movie-card");
     await moviesCards.last().waitFor();
-    assert.equal(await shelves.locator('.movie-card[data-item-id="s"]').count(), 1, label + " has one card for the series");
+    assert.equal(await shelves.locator('.movie-card[data-item-id="s"]').count() >= 1, true, label + " has a card for the series");
     await shelves.filter({has:page.getByRole("heading", {name:"Series", exact:true})}).locator('.movie-card[data-item-id="s"]').waitFor();
     assert.deepEqual(await shelves.locator("h2").allTextContents(), ["Continue watching", "My list", "Recently added", "Series", "Movies", "Collections"]);
     const regularIds = await shelves.locator(".movie-card").evaluateAll(cards => cards
-        .filter(card => card.closest("section").querySelector("h2").textContent !== "Continue watching")
+        // Series and Movies show the whole library; the other rows share the titles among themselves.
+        .filter(card => !["Continue watching", "Series", "Movies"].includes(card.closest("section").querySelector("h2").textContent))
         .map(card => card.dataset.titleKey));
     assert.equal(new Set(regularIds).size, regularIds.length);
     assert.equal(await shelves.locator('.movie-card[data-item-id="m1"]').count(), 2, "a title can also appear in Continue watching");
@@ -270,8 +271,8 @@ async function render(browser, label, options) {
                 return (Math.min(rect.right, frame.right) - Math.max(rect.left, frame.left)) / rect.width;
             }).filter(fraction => fraction > 0);
         });
-        assert.equal(visible.filter(fraction => fraction >= .99).length, 2);
-        assert.ok(visible[2] >= .15 && visible[2] <= .40, `phone shows a peek of the third card: ${visible[2]}`);
+        assert.equal(visible.filter(fraction => fraction >= .99).length, 3);
+        assert.ok(visible[3] >= .15 && visible[3] <= .40, `phone shows a peek of the fourth card: ${visible[3]}`);
     }
     const art = await shelves.locator(".movie-card .movie-art").evaluateAll(nodes =>
         nodes.map(node => [node.offsetWidth, node.offsetHeight, node.style.getPropertyValue("--art-hue")]));
@@ -385,8 +386,8 @@ async function render(browser, label, options) {
     const resume = details.getByRole("button", {name: "Resume from 40:00", exact:true});
     await resume.waitFor();
     assert.equal(await details.getByRole("button", {name:"Add audio track for The Long Way Home"}).count(), 0);
-    await details.getByRole("button", {name:"Delete source file"}).waitFor();
-    assert.equal(await details.getByRole("button", {name:"Delete source file"}).count(), 1);
+    // A finished audio job leaves nothing on the film's page.
+    assert.equal(await details.getByRole("button", {name:"Delete source file"}).count(), 0);
     const backdrop = details.locator(".movie-hero-art");
     const related = details.locator('.movie-shelf[data-format="related"]');
     const relatedArt = related.locator(".movie-art img").first();

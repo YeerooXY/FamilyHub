@@ -10,9 +10,10 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scroll-padding-inline: .25rem;
-    scrollbar-width: thin;
     padding: var(--fh-space-1) var(--fh-space-1) var(--fh-space-2);
 }
+.movie-show-info .movie-cast ul::-webkit-scrollbar { height: 6px; }
+.movie-show-info .movie-cast ul::-webkit-scrollbar-thumb { border-radius: var(--fh-radius-pill); background: color-mix(in srgb, var(--fh-ink) 25%, transparent); }
 .movie-show-info .movie-cast li { scroll-snap-align: start; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
     .movie-show-info .movie-cast ul { scroll-behavior: smooth; }

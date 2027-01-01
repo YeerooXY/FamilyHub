@@ -1,3 +1,4 @@
+import { resultsPerRow } from "./movie-shelves.js";
 import { text as t } from "./strings.js";
 import { button, el, icon } from "./movie-dom.js";
 import { readMoviePreferences } from "./movie-preferences.js";
@@ -232,13 +233,14 @@ export function createMovieCards(ctx) {
         const artwork = cardArtwork(display, ["resume", "recent", "related"].includes(format) && !(continuing && ctx.movieUi.resumeStyle === "poster"));
         // An episode the viewer has not seen would otherwise show its still.
         if (continuingEpisode && item.FamilyHubNextUp && ctx.movieUi.spoilerBlur) artwork.dataset.spoiler = "";
-        if (findRelease && format !== "search") {
+        const marked = ["related", "franchise"].includes(format);
+        if (findRelease && format !== "search" && !title.FamilyHubOwned) {
             const action = el("span");
             action.className = "movie-card-find";
             action.append(icon(searchPath));
             artwork.append(action);
-            b.setAttribute("aria-label", format === "related" ? t("{0}, not in your library", name) : t("Find releases for {0}", name));
-        } else if (format === "related") {
+            b.setAttribute("aria-label", marked ? t("{0}, not in your library", name) : t("Find releases for {0}", name));
+        } else if (marked) {
             const check = el("span");
             check.className = "movie-card-find movie-card-owned";
             check.append(icon("m5 12 4 4L19 6"));
@@ -308,12 +310,12 @@ export function createMovieCards(ctx) {
         shelf.dataset.movieMatches = "";
         shelf.append(el("h2", t("Titles")));
         ctx.results.prepend(shelf);
-        for (let i = 0; i < matches.length; i += 10) {
+        for (let i = 0; i < matches.length; i += resultsPerRow) {
             const row = el("div");
             row.className = "movie-cards";
-            const {lane, update} = ctx.shelfLane(row, t("matching titles, row {0}", i / 10 + 1), signal);
+            const {lane, update} = ctx.shelfLane(row, t("matching titles, row {0}", i / resultsPerRow + 1), signal);
             shelf.append(lane);
-            for (const match of matches.slice(i, i + 10)) {
+            for (const match of matches.slice(i, i + resultsPerRow)) {
                 const item = lookupTitle(match, match.kind === "tv" ? "Series" : "Movie");
                 item.Id = `match-${match.kind}-${match.id}`;
                 item.Overview = typeof match.overview === "string" ? match.overview : undefined;

@@ -131,7 +131,8 @@ export function createDownloadsUi(ctx) {
         const season = SeasonId ?? ParentId;
         const jobs = new Map();
         for (const item of audioJobs) {
-            if (item.state === "Failed") continue;
+            // A finished track is in the film; its source file can be deleted under Add audio track.
+            if (!audioJobRunning(item)) continue;
             const direct = item.item === Id;
             if (!direct && (!season || item.item !== season)) continue;
             const running = audioJobRunning(item);

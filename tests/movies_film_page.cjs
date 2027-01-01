@@ -14,7 +14,7 @@ async function check(browser, profile, options) {
         const film = page.getByRole("region", {name: "First Orbit", exact: true});
         const heading = film.getByRole("heading", {name: "First Orbit", exact: true});
         const artwork = film.locator(".movie-hero-art");
-        const firstOrbit = () => home.locator('.movie-card[data-item-id="film-a"]');
+        const firstOrbit = () => home.locator('.movie-card[data-item-id="film-a"]').first();
         const focused = target => target.evaluate(node => node === document.activeElement);
         await page.evaluate(() => { window.failNextRelated = true; });
         await firstOrbit().press("Enter");
@@ -73,7 +73,8 @@ async function check(browser, profile, options) {
         await film.getByRole("button", {name: "Back to titles"}).press("Enter");
         const myList = home.locator('.movie-shelf[data-format="favorites"]');
         assert.equal(await myList.getByRole("button", {name: "First Orbit"}).isVisible(), true);
-        assert.equal(await focused(firstOrbit()), true);
+        // The card that was pressed keeps the focus, also when My list shows the film as well.
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.itemId), "film-a");
         await firstOrbit().press("Enter");
 
         const related = film.locator('.movie-shelf[data-format="related"]');
@@ -308,7 +309,7 @@ async function check(browser, profile, options) {
             await firstOrbit().press("Enter");
             assert.ok(await artwork.getAttribute("src"));
             await film.getByRole("button", {name: "Back to titles"}).press("Enter");
-            await home.locator('.movie-card[data-item-id="film-b"]').press("Enter");
+            await home.locator('.movie-card[data-item-id="film-b"]').first().press("Enter");
             assert.equal(await sequel.evaluate(node => node.style.getPropertyValue("--movie-hero-start")), "#34374d");
         }
     } finally {

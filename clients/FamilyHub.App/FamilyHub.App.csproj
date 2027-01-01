@@ -13,8 +13,8 @@
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
     <ApplicationTitle>FamilyHub</ApplicationTitle>
     <ApplicationId>org.familyhub.music</ApplicationId>
-    <ApplicationDisplayVersion>3.24.0</ApplicationDisplayVersion>
-    <ApplicationVersion>240</ApplicationVersion>
+    <ApplicationDisplayVersion>3.25.0</ApplicationDisplayVersion>
+    <ApplicationVersion>241</ApplicationVersion>
     <Version>$(ApplicationDisplayVersion)</Version>
     <WindowsPackageType>None</WindowsPackageType>
     <DefineConstants Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
@@ -52,6 +52,8 @@
     <Content Include="..\..\music_web\static\notices.js" Link="wwwroot\notices.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\music_web\static\vendor\hls.light.min.js" Link="wwwroot\vendor\hls.light.min.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\music_web\static\vendor\hls.LICENSE" Link="wwwroot\vendor\hls.LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The action games: the games site's own pages, shown in a frame (ArcadeView). -->
+    <Content Include="..\..\games_site\public\**" Link="wwwroot\arcade\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\FamilyHub.Client.Core\FamilyHub.Client.Core.csproj" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="10.0.130" />

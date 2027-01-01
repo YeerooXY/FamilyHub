@@ -243,7 +243,7 @@ async function checkVidea(browser, name, options, screenshots) {
     assert.deepEqual(await cards.locator(".movie-release-health .movie-release-stat-value").allTextContents(),
         ["Available", "Available"]);
     assert.equal(await cards.first().getByText("YouTube", {exact: true}).count(), 1);
-    const videa = cards.filter({hasText: "Hungarian audio listed"});
+    const videa = cards.filter({has: page.getByRole("img", {name: "Hungarian audio"})});
     assert.equal(await videa.getByText("Videa", {exact: true}).count(), 1);
     assert.equal(await match.isVisible(), false);
     assert.equal(await videa.getByRole("link").count(), 0);
@@ -281,8 +281,8 @@ async function checkVidea(browser, name, options, screenshots) {
     await page.getByRole("list", {name: "Release results"}).waitFor();
     const allAgain = page.getByRole("button", {name: /^Show all releases/});
     if (await allAgain.isVisible()) await allAgain.evaluate(button => button.click());
-    await videa.getByText("Hungarian audio listed").waitFor();
-    assert.equal(await cards.first().getByText("Hungarian audio listed").isVisible(), false);
+    await videa.getByRole("img", {name: "Hungarian audio"}).waitFor();
+    assert.equal(await cards.first().getByRole("img", {name: "Hungarian audio"}).isVisible(), false);
     assert.deepEqual(await cards.locator(".movie-release-quality").allTextContents(), qualities);
 
     await query.fill("Most Wanted A hajsza S2");

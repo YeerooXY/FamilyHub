@@ -11,7 +11,7 @@ async function check(browser, profile, options) {
         page.setDefaultTimeout(7000);
         const writes = await movieDetailFixture(page, {denseSeries: true});
         const home = page.getByRole("region", {name: "Movie library"});
-        const opener = home.getByRole("button", {name: "Night Signal", exact: true});
+        const opener = home.getByRole("button", {name: "Night Signal", exact: true}).first();
         const series = page.getByRole("region", {name: "Night Signal", exact: true});
         const title = series.getByRole("heading", {name: "Night Signal"});
         const season = number => series.getByRole("button", {name: `Season ${number}`, exact: true});
@@ -252,8 +252,8 @@ async function check(browser, profile, options) {
         assert.equal(await episode.evaluate(node => getComputedStyle(node).transform), "none");
         assert.equal(await outline.evaluate(node => getComputedStyle(node).transitionDuration), "0s");
         await page.keyboard.press("Escape");
-        assert.equal(await focused(home.locator('.movie-card[data-item-id="show-a"]')), true);
-        const quietPort = home.getByRole("button", {name: "Quiet Port", exact: true});
+        assert.equal(await focused(home.locator('.movie-card[data-item-id="show-a"]').first()), true);
+        const quietPort = home.getByRole("button", {name: "Quiet Port", exact: true}).first();
         await quietPort.press("Enter");
         const noCast = page.getByRole("region", {name: "Quiet Port"});
         await noCast.getByRole("button", {name: "Season 1", exact: true}).waitFor();

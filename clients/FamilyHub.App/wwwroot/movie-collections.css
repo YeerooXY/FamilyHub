@@ -3,157 +3,30 @@
 .movie-collections-area { display: contents; }
 .movie-collections-area[data-row-hidden="true"] { display: none; }
 
-.movie-collection-group {
-    margin-block: 0 var(--fh-space-2);
-    min-width: 0;
-    max-inline-size: 2100px;
-    container-type: inline-size;
-}
-.movie-collection-group > .movie-shelf-lanes { overflow: hidden; }
-
 .movie-collection-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--fh-space-2) var(--fh-space-3);
-    margin-bottom: var(--fh-space-2);
+    gap: 0 var(--fh-space-3);
     padding-inline: var(--movie-peek-edge);
 }
-.movie-collection-group h2 {
-    margin: 0;
-    font-size: clamp(1.05rem, 1.4vw, 1.4rem);
-    overflow-wrap: anywhere;
-}
-.movie-collection-count {
-    font-size: .82em;
-    font-weight: 500;
-    color: var(--fh-muted);
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 25%, transparent);
-    border-radius: var(--fh-radius-pill);
-    padding: .18em .65em;
-}
+.movie-collection-group h2 { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.4rem); overflow-wrap: anywhere; }
 
-/* Release / Story order toggle — two pressed-state buttons */
-.movie-collection-sort {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fh-space-1);
-    margin-inline-start: auto;
-}
-.movie-collection-sort-btn {
-    padding: .2em .65em;
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: var(--fh-radius-pill);
-    background: transparent;
-    color: var(--fh-muted);
-    font: inherit;
-    font-size: .82em;
-    cursor: pointer;
+/* Release or story order: quiet words beside the name, the chosen one filled. */
+.movie-collection-sort { display: flex; flex-wrap: wrap; margin-inline-start: auto; }
+.movie-library .movie-collection-sort-btn {
     min-height: var(--fh-target);
-}
-.movie-collection-sort-btn[aria-pressed="true"] {
-    background: var(--fh-raised-2);
-    color: var(--fh-ink);
-    border-color: color-mix(in srgb, var(--fh-ink) 25%, transparent);
-}
-@media (max-width: 600px) {
-    .movie-collection-sort { margin-inline-start: 0; }
-}
-
-.movie-collection-card:is([data-collection-state="missing"], [aria-disabled="true"]) .movie-art {
-    background: linear-gradient(155deg, hsl(var(--art-hue) 22% 24%), hsl(calc(var(--art-hue) + 40) 25% 12%));
-}
-.movie-collection-card:is([data-collection-state="missing"], [aria-disabled="true"]) .movie-art img {
-    opacity: .55;
-    filter: saturate(.45);
-}
-
-/* Request badge: outlined chip in the top-right corner of the artwork */
-.movie-collection-request-badge {
-    position: absolute;
-    inset-block-start: .35rem;
-    inset-inline-end: .35rem;
-    display: inline-flex;
-    align-items: center;
-    padding: .18em .55em;
-    max-inline-size: calc(100% - .7rem);
-    box-sizing: border-box;
-    border: 1px solid var(--fh-accent);
+    padding: 0 var(--fh-space-3);
+    border: 0;
     border-radius: var(--fh-radius-pill);
-    background: var(--fh-surface);
-    color: #b8c8f0;
-    font-size: var(--fh-text-xs);
-    font-weight: 600;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    pointer-events: none;
-}
-
-/* Downloading / requested state: badge turns solid */
-.movie-collection-card:not([data-collection-state="missing"]) .movie-collection-request-badge {
-    background: var(--fh-raised-2);
-    border-color: color-mix(in srgb, var(--fh-accent) 80%, transparent);
-    color: #d4ddff;
-}
-.movie-collection-card :is(.movie-collection-request-badge, .movie-card-owned)[hidden] { display: none; }
-
-/* Request confirm sheet */
-.movie-collection-sheet {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    box-sizing: border-box;
-    max-width: min(22rem, calc(100vw - 2rem));
-    width: 100%;
-    padding: var(--fh-space-4) var(--fh-space-5) var(--fh-space-5);
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: var(--fh-radius-lg);
-    background: var(--fh-raised);
-    color: var(--fh-ink);
-    box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--fh-bg) 60%, transparent);
-}
-.movie-collection-sheet-feedback { margin: 0 0 var(--fh-space-3); color: #e4e9ff; }
-.movie-collection-sheet-feedback:empty { margin: 0; }
-.movie-collection-sheet::backdrop {
-    background: color-mix(in srgb, var(--fh-bg) 60%, transparent);
-}
-.movie-collection-sheet h3 {
-    margin: 0 0 var(--fh-space-2);
-    font-size: var(--fh-text-lead);
-}
-.movie-collection-sheet-name {
-    margin: 0 0 var(--fh-space-4);
-    color: var(--fh-muted);
-    font-size: var(--fh-text-md);
-}
-.movie-collection-sheet-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--fh-space-2);
-}
-.movie-collection-sheet-cancel,
-.movie-collection-sheet-confirm {
-    padding: var(--fh-space-2) var(--fh-space-4);
-    border: 1px solid color-mix(in srgb, var(--fh-ink) 15%, transparent);
-    border-radius: var(--fh-radius-md);
     background: transparent;
-    color: var(--fh-ink);
+    color: var(--fh-muted);
     font: inherit;
-    font-size: var(--fh-text-md);
+    font-size: var(--fh-text-sm);
     cursor: pointer;
-    min-height: 44px;
 }
-.movie-collection-sheet-confirm {
-    background: var(--fh-accent);
-    color: var(--fh-surface);
-    border-color: transparent;
-    font-weight: 700;
+.movie-library .movie-collection-sort-btn[aria-pressed="true"] { background: var(--fh-raised); color: var(--fh-ink); }
+@media (max-width: 600px) {
+    .movie-collection-sort { margin-inline: calc(-1 * var(--fh-space-3)) 0; }
 }
-.movie-collection-sheet-cancel:hover { background: color-mix(in srgb, var(--fh-ink) 9%, transparent); }
-.movie-collection-sheet-confirm:hover { background: #afc0f8; }
-.movie-collection-sheet button[aria-disabled="true"] { opacity: .6; cursor: default; }
-
-html[data-device="tv"] .movie-collection-sort-btn { min-height: var(--fh-control-lg); padding: .4em var(--fh-space-4); }
-html[data-device="tv"] .movie-collection-sheet-cancel,
-html[data-device="tv"] .movie-collection-sheet-confirm { min-height: 60px; }
-html[data-device="tv"] .movie-collection-group :is(.movie-collection-sort-btn, .movie-collection-request-badge) { font-size: var(--fh-text-md); }
+html[data-device="tv"] .movie-collection-sort-btn { min-height: var(--fh-control-lg); padding: .4em var(--fh-space-4); font-size: var(--fh-text-md); }

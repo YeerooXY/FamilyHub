@@ -236,6 +236,14 @@ async function verify(browser, name, options) {
         const names = await result.locator(".movie-release:not([hidden]) > .movie-release-name").evaluateAll(nodes =>
             nodes.map(node => node.getBoundingClientRect().height > 8 && getComputedStyle(node).visibility === "visible"));
         assert.ok(names.length && names.every(Boolean), "recommended cards show the file name");
+        const cards = await result.locator(".movie-release:not([hidden])").evaluateAll(nodes => nodes.map(li => {
+            const box = li.getBoundingClientRect(), file = li.querySelector(".movie-release-name > div > div"), from = li.querySelector(".movie-release-indexer");
+            return {left: Math.round(box.left), top: Math.round(box.top), width: Math.round(box.width), from: from.checkVisibility() && from.textContent.length > 5,
+                cut: file.scrollWidth > file.clientWidth + 1, cost: li.querySelector(".movie-release-size .movie-release-stat-value").className};
+        }));
+        assert.ok(cards.every(card => card.from && !card.cut && /cost-(green|amber|orange|red)/.test(card.cost)), "site, whole file name and the size's colour: " + JSON.stringify(cards));
+        if (page.viewportSize().width > 700) assert.ok(cards.every(card => card.top === cards[0].top && card.width === cards[0].width), "equal columns: " + JSON.stringify(cards));
+        else assert.ok(cards.every(card => card.left === cards[0].left), "phones stack the cards: " + JSON.stringify(cards));
         if (process.env.PICKS_SHOT) { await page.screenshot({path: path.join(process.env.PICKS_SHOT, "picks-" + name + ".png")}); }
         assert.equal(await page.getByRole("button", {name:/^Show all releases/}).count(), 1);
         await showAllReleases(page);
@@ -349,6 +357,8 @@ async function verify(browser, name, options) {
         await page.waitForFunction(() => typeof finishSlow === "function");
         await page.getByRole("status").filter({hasText: /^Searching…$/}).waitFor();
         assert.equal(await page.locator(".is-checking").count(), 1);
+        const spinner = await page.locator(".is-checking").evaluate(node => parseFloat(getComputedStyle(node, "::before").width));
+        assert.ok(spinner >= 72, "the first wait shows one big spinner: " + spinner);
         await page.getByRole("button", {name:"Clear", exact:true}).click();
         await page.evaluate(() => finishSlow());
         assert.equal(await page.locator(".is-checking").count(), 0);
@@ -419,18 +429,18 @@ async function verify(browser, name, options) {
                 await matchingShelf.locator(".movie-shelf-scroll").evaluate(viewport => { viewport.scrollLeft = 0; });
                 const edges = await cards.evaluateAll(nodes => {
                     const {left, right} = nodes[0].closest(".movie-shelf-scroll").getBoundingClientRect();
-                    return nodes.slice(0, 6).map(node => {
+                    return nodes.slice(0, 8).map(node => {
                         const rect = node.getBoundingClientRect();
                         return rect.left >= left && rect.right <= right ? "full" : rect.left < right - 1 && rect.right > left ? "peek" : "hidden";
                     });
                 });
-                // Five whole posters per page at every width; the sixth card waits off screen.
-                assert.deepEqual(edges, [...Array(5).fill("full"), "hidden"], `matching cards at ${width}px`);
+                // Seven whole posters per page at every width; the eighth card waits off screen.
+                assert.deepEqual(edges, [...Array(7).fill("full"), "hidden"], `matching cards at ${width}px`);
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
             }
             await cards.first().press("PageDown");
-            assert.equal(await focus(cards.nth(5)), true);
-            assert.equal(await cards.nth(5).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
+            assert.equal(await focus(cards.nth(7)), true);
+            assert.equal(await cards.nth(7).evaluate(node => getComputedStyle(node).outlineColor), "rgb(255, 255, 255)");
             await page.setViewportSize({width:1280, height:850});
         }
         await page.evaluate(async () => {

@@ -4,6 +4,9 @@ import { createServiceStatus } from "./service-status.js";
 import { chainImages, isShortMovie, playedAt, quietMotion, seriesCardItem, titleKey } from "./movie-helpers.js";
 import { sameDownloadedTitle } from "./movie-downloads-data.js";
 
+/** Search results stand in rows of two full pages on a wide window. */
+export const resultsPerRow = 14;
+
 export function createMovieShelves(ctx) {
     const { session, life, preview, shelfStatus, request, searchLibrary } = ctx;
 
@@ -213,7 +216,6 @@ export function createMovieShelves(ctx) {
             genreCards.set(shelf, new Set(available));
             for (const key of available) reserved.add(key);
         }
-        const inGenre = new Set([...genreCards.values()].flatMap(keys => [...keys]));
         let focusKey, fallback, originalShelf;
         for (const shelf of browseShelves) {
             const {section, heading, rows, cards, resume, format} = shelf;
@@ -226,9 +228,10 @@ export function createMovieShelves(ctx) {
             if (shelf === ctx.recentShelf) for (const entry of ctx.pendingCards.values()) keep.add(entry.node);
             for (const [key, node] of cards) {
                 if (format === "genre" && !genreCards.get(shelf)?.has(key)) continue;
-                if (format === "catalogue" && inGenre.has(key)) continue;
-                if (!resume && placed.has(key)) continue;
-                if (!resume) placed.add(key);
+                // Series and Movies hold the whole library; left with what the other rows did not show, they stood nearly empty.
+                const whole = resume || format === "catalogue";
+                if (!whole && placed.has(key)) continue;
+                if (!whole) placed.add(key);
                 visible.set(key, node);
                 keep.add(node);
             }
@@ -272,14 +275,19 @@ export function createMovieShelves(ctx) {
         const state = { section, heading, rows, more, cards, resume, format, load, items: [] };
         const lanes = el("div");
         lanes.className = "movie-shelf-lanes";
-        section.append(heading, lanes, outage.card, more); parent.append(section);
+        section.append(heading, lanes, outage.card); parent.append(section);
         if (!grid) {
             browseShelves.push(state);
             const {lane, steps, reset} = shelfLane(rows, title, signal);
             lanes.append(lane);
             state.steps = steps;
             state.resetScroll = reset;
-        }
+            // The next titles load while the last ones come into view.
+            const viewport = lane.querySelector(".movie-shelf-scroll");
+            viewport.addEventListener("scroll", () => {
+                if (!more.hidden && viewport.scrollLeft + 2 * viewport.clientWidth >= viewport.scrollWidth) void load(false);
+            }, {passive: true});
+        } else section.append(more);
         let offset = 0, busy = false, searchRow, searchLane;
         async function load(reset, quiet = false, bounded = signal, batch = false) {
             if (busy || !ctx.active) return;
@@ -351,7 +359,7 @@ export function createMovieShelves(ctx) {
                     node.dataset.titleKey = key;
                     cards.set(key, node);
                     if (grid) {
-                        if (!searchRow || searchRow.childElementCount === 10) {
+                        if (!searchRow || searchRow.childElementCount === resultsPerRow) {
                             searchRow = el("div");
                             searchRow.className = "movie-cards";
                             searchLane = shelfLane(searchRow, `${title}, row ${lanes.childElementCount + 1}`, signal);

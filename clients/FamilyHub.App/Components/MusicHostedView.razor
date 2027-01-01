@@ -18,6 +18,14 @@ else if (View == "Topple")
 {
     <ToppleView @key="AppearanceKey" />
 }
+else if (View == "ThreeHeroes")
+{
+    <ArcadeView @key="AppearanceKey" Page="index.html" FrameId="three-heroes-frame" Title="@L["Three heroes"].Value" />
+}
+else if (View == "BricksAway")
+{
+    <ArcadeView @key="AppearanceKey" Page="bricks/index.html" FrameId="bricks-away-frame" Title="@L["Bricks Away"].Value" />
+}
 else if (View == "WordFamilies")
 {
     <WordFamiliesView @key="AppearanceKey" />

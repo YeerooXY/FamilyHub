@@ -78,7 +78,7 @@ async function checkWidth(browser, width, height) {
         const small = await measure(compact);
         assert.equal(small.full, 3);
         assert.deepEqual([...small.left, ...small.right], []);
-        near(small.width, initial.width, "short row card width");
+        near(small.width, (initial.rowWidth - 8 * initial.gap) / 7, "seven posters share a row");
         near(small.firstLeft, initial.firstLeft, "short row start");
         near(small.headingLeft, small.firstLeft, "short row heading");
         near(initial.headingLeft, initial.firstLeft, "full row heading");
@@ -149,7 +149,7 @@ async function checkWidth(browser, width, height) {
         await waitPage(row, 0);
 
         if (width === 1280) {
-            const ids = await page.locator('.movie-shelf:not([hidden]):not([data-format="resume"]) .movie-card').evaluateAll(cards => cards.map(card => card.dataset.titleKey));
+            const ids = await page.locator('.movie-shelf:not([hidden], [data-format="resume"], [data-format="catalogue"]) .movie-card').evaluateAll(cards => cards.map(card => card.dataset.titleKey));
             assert.equal(new Set(ids).size, ids.length);
             assert.equal(await shelf(page, "Recently added").locator(".movie-card-new").count(), 8);
             const genres = page.locator('.movie-shelf[data-format="genre"]:not([hidden])');
@@ -180,7 +180,7 @@ async function checkWidth(browser, width, height) {
             await results.waitFor();
             const searchFirst = results.locator(".movie-shelf-lane").first();
             const resultGeometry = await measure(searchFirst);
-            assert.equal(resultGeometry.full, count);
+            assert.equal(resultGeometry.full, 7);
             checkPeek(resultGeometry.right, "search right");
             assert.equal(await row.isVisible(), false);
             await page.keyboard.press("Escape");

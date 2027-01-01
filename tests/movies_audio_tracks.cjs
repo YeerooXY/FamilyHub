@@ -137,18 +137,26 @@ verifyMovieProfiles(async (browser, profile, options) => {
     await closeTracks.press("Enter");
     await back.press("Enter");
     await focused(play);
-    await library.getByText(jobName()).waitFor();
-    audioImported = true;
-    const remove = library.getByRole("button", {name: "Delete source file"});
+    // A finished track leaves nothing on the film's page. Its source file can be deleted where the track was added.
+    assert.equal(await library.isVisible(), false);
+    await play.press("Enter");
+    await audio.press("Enter");
+    await findAudio.press("Enter");
+    const remove = sheet.getByRole("button", {name: "Delete source file"});
     await remove.press("Enter");
-    const keep = library.getByRole("button", {name: "Keep file"});
+    const keep = sheet.getByRole("button", {name: "Keep file"});
     await focused(keep);
     await keep.press("Enter");
     await focused(remove);
     await remove.press("Enter");
-    await library.getByRole("button", {name: "Delete file", exact: true}).press("Enter");
-    await library.getByText("Source file deleted.").waitFor();
+    await sheet.getByRole("button", {name: "Delete file", exact: true}).press("Enter");
+    await sheet.getByText("Source file deleted.").waitFor();
     assert.equal(await page.evaluate(() => window.removedAudio), true);
+    await close.press("Enter");
+    await closeTracks.press("Enter");
+    await back.press("Enter");
+    await focused(play);
+    audioImported = true;
 
     await play.press("Enter");
     await audio.press("Enter");
@@ -198,4 +206,4 @@ verifyMovieProfiles(async (browser, profile, options) => {
     await page.close();
 }).catch(error => { console.error(error); process.exitCode = 1; });
 
-function jobName() { return "Adding Hungarian audio to In Time"; }
+

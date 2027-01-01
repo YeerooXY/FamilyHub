@@ -1,6 +1,7 @@
 // Release rows, artwork lookups, list keyboard navigation and download actions.
 import { fixed, locale, serverError, text as t } from "./strings.js";
 import { appendSoundChip, ASSUMED_MBPS, chip, formatMinutes, gib, releaseKind, releaseStats, upscaleWarning } from "./movie-releases-metadata.js";
+import { languageFlags } from "./movie-releases-languages.js";
 import { confirmDownload } from "./movie-releases-confirm.js";
 import { toggleDisclosure } from "./movie-releases-filters.js";
 
@@ -72,7 +73,11 @@ export function createReleaseRows({panel, list, signal, canDownload, download, i
         image.referrerPolicy = "no-referrer";
         const sourceBlock = document.createElement("div");
         sourceBlock.className = "movie-release-block";
-        sourceBlock.append(chip("movie-chip movie-release-quality", row.picture, row.quality.tier));
+        const quality = chip("movie-chip movie-release-quality", row.picture, row.quality.tier);
+        const [, size4k, extra] = /^(4K) (.+)$/.exec(row.picture) ?? [];
+        if (extra) quality.replaceChildren(size4k + " ", chip("movie-release-range", extra));
+        quality.toggleAttribute("data-long", !extra && row.picture.length > 7);
+        sourceBlock.append(quality);
         const head = document.createElement("div"), title = document.createElement("h3");
         head.className = "movie-release-head";
         title.className = "movie-release-title";
@@ -83,7 +88,8 @@ export function createReleaseRows({panel, list, signal, canDownload, download, i
         if (row.upscaled) badges.append(upscaleWarning());
         if (row.kind) badges.append(chip("movie-release-kind", t(row.kind)));
         if (row.source && !row.picture.endsWith(row.source)) badges.append(chip("movie-release-source", row.source));
-        if (row.audio.includes("hu")) badges.append(chip("movie-release-kind", t("Hungarian audio listed")));
+        const flags = languageFlags(row.languages);
+        if (flags) badges.append(flags);
         const provider = row.site || row.indexer;
         if (provider) {
             const key = provider.toLowerCase();

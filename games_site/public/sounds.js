@@ -15,13 +15,13 @@
     /** kept(value): reads or keeps the choice on this device. */
     root.makeSounds = kept => {
         const Context = root.AudioContext ?? root.webkitAudioContext, buffers = new Map(), last = new Map(), log = [];
-        let on = kept() !== 'off', context = null, output = null, loop = null, known = new Map(), bodies = null, waiting = 0;
+        let on = root.INSIDE ? root.INSIDE.volume > 0 : kept() !== 'off', context = null, output = null, loop = null, known = new Map(), bodies = null, waiting = 0;
 
         /** Browsers allow sound only after a press, and Safari only inside of it. */
         function wake() {
             if (!on || !Context) return;
             try {
-                if (!context) { context = new Context(); const limit = context.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 8; output = context.createGain(); output.connect(limit).connect(context.destination); }
+                if (!context) { context = new Context(); const limit = context.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 8; output = context.createGain(); output.gain.value = (root.INSIDE?.volume ?? 1) ** 1.5; output.connect(limit).connect(context.destination); }
                 if (context.state !== 'running' && !document.hidden) context.resume().catch(() => {}); decode();
             } catch { context = null; }
         }

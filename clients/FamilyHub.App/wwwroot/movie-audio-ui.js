@@ -238,7 +238,10 @@ export function addAudioDialog({parent, opener, item, signal, call, onJob, langu
     load();
     request("MovieDownloads").then(reply => {
         if (!dialog.open || previous || start.getAttribute("aria-disabled") === "true") return;
-        const job = reply?.items?.find(itemJob => itemJob.item === item.Id);
+        const season = item.SeasonId ?? item.ParentId;
+        const ofSeason = reply?.items?.find(itemJob => season && itemJob.item === season && itemJob.results?.some(part => part.title === item.Name));
+        const job = reply?.items?.find(itemJob => itemJob.item === item.Id) ??
+            (ofSeason && {...ofSeason, results: ofSeason.results.filter(part => part.title === item.Name)});
         if (!job) return;
         show(job);
         if (audioJobRunning(job)) {

@@ -592,7 +592,19 @@
   <data name="How scores are counted" xml:space="preserve"><value>A pontszámok számítása</value></data>
   <data name="How to play" xml:space="preserve"><value>Játékszabályok</value></data>
   <data name="Hungarian" xml:space="preserve"><value>Magyar</value></data>
-  <data name="Hungarian audio listed" xml:space="preserve"><value>Magyar hangsáv szerepel a listában</value></data>
+  <data name="Best quality" xml:space="preserve"><value>Legjobb minőség</value></data>
+  <data name="Best middle ground" xml:space="preserve"><value>Arany középút</value></data>
+  <data name="Budget" xml:space="preserve"><value>Takarékos</value></data>
+  <data name="The best picture and sound among well shared releases. Ready in {0}." xml:space="preserve"><value>A legjobb kép és hang a sokak által megosztott kiadások közül. Letöltési idő: {0}.</value></data>
+  <data name="A good picture without a huge file. Ready in {0}." xml:space="preserve"><value>Jó kép, kezelhető méretű fájl. Letöltési idő: {0}.</value></data>
+  <data name="The smallest file that still looks good. Ready in {0}." xml:space="preserve"><value>A legkisebb fájl, amely még jól néz ki. Letöltési idő: {0}.</value></data>
+  <data name="Hungarian audio" xml:space="preserve"><value>Magyar hang</value></data>
+  <data name="English audio" xml:space="preserve"><value>Angol hang</value></data>
+  <data name="Hungarian and English audio" xml:space="preserve"><value>Magyar és angol hang</value></data>
+  <data name="Hungarian subtitles" xml:space="preserve"><value>Magyar felirat</value></data>
+  <data name="English subtitles" xml:space="preserve"><value>Angol felirat</value></data>
+  <data name="Hungarian and English subtitles" xml:space="preserve"><value>Magyar és angol felirat</value></data>
+  <data name="Season {0}, episodes {1} to {2}" xml:space="preserve"><value>{0}. évad, {1}–{2}. rész</value></data>
   <data name="IMDb,Rotten Tomatoes,Metacritic,TMDB,episode scores" xml:space="preserve"><value>IMDb,Rotten Tomatoes,Metacritic,TMDB,epizódértékelés</value></data>
   <data name="Import from a link" xml:space="preserve"><value>Importálás linkről</value></data>
   <data name="Import playlist link" xml:space="preserve"><value>Lista importálása linkről</value></data>
@@ -2440,24 +2452,12 @@
   <data name="Try again to reconnect." xml:space="preserve"><value>Próbáld újra a csatlakozást.</value></data>
   <data name="Watch a movie to appear for this period." xml:space="preserve"><value>Nézz meg egy filmet, hogy megjelenj ebben az időszakban.</value></data>
   <data name="{0} pp" xml:space="preserve"><value>{0} százalékpont</value></data>
-  <data name="Already available or requested" xml:space="preserve"><value>Már elérhető vagy kérve van</value></data>
   <data name="Next titles in {0}" xml:space="preserve"><value>Következő címek ebben a gyűjteményben: {0}</value></data>
-  <data name="Not on the server" xml:space="preserve"><value>Nincs a szerveren</value></data>
   <data name="Previous titles in {0}" xml:space="preserve"><value>Előző címek ebben a gyűjteményben: {0}</value></data>
   <data name="Reconnect to load film collections." xml:space="preserve"><value>Csatlakozz újra a filmgyűjtemények betöltéséhez.</value></data>
   <data name="Release order" xml:space="preserve"><value>Megjelenési sorrend</value></data>
-  <data name="Request this film" xml:space="preserve"><value>Film kérése</value></data>
-  <data name="Request this series" xml:space="preserve"><value>Sorozat kérése</value></data>
-  <data name="Requested {0}." xml:space="preserve"><value>Kérve: {0}.</value></data>
-  <data name="Requesting…" xml:space="preserve"><value>Kérés küldése…</value></data>
   <data name="Retry film collections" xml:space="preserve"><value>Filmgyűjtemények újratöltése</value></data>
   <data name="Story order" xml:space="preserve"><value>Történeti sorrend</value></data>
-  <data name="There are no seasons to request." xml:space="preserve"><value>Nincs kérhető évad.</value></data>
-  <data name="{0} is already on the server or requested." xml:space="preserve"><value>Már elérhető a szerveren vagy kérve van: {0}.</value></data>
-  <data name="{0} is on the server." xml:space="preserve"><value>Elérhető a szerveren: {0}.</value></data>
-  <data name="{0} of {1} on the server" xml:space="preserve"><value>{0}/{1} a szerveren</value></data>
-  <data name="{0}, already on the server or requested" xml:space="preserve"><value>{0}, már elérhető a szerveren vagy kérve van</value></data>
-  <data name="{0}, not on the server" xml:space="preserve"><value>{0}, nincs a szerveren</value></data>
   <data name="{0}, requested" xml:space="preserve"><value>{0}, kérve</value></data>
   <data name="Better quality" xml:space="preserve"><value>Jobb hangminőség</value></data>
   <data name="Lossless {0}" xml:space="preserve"><value>Veszteségmentes {0}</value></data>
@@ -2796,8 +2796,6 @@
   <data name="Sudoku" xml:space="preserve"><value>Sudoku</value></data>
   <data name="Games" xml:space="preserve"><value>Játékok</value></data>
   <data name="Daily Wordle and Sudoku" xml:space="preserve"><value>Napi Wordle és Sudoku</value></data>
-  <data name="Guess the five-letter word in six tries" xml:space="preserve"><value>Találd ki az ötbetűs szót hat tippből</value></data>
-  <data name="A new family puzzle every day" xml:space="preserve"><value>Minden nap új családi feladvány</value></data>
   <data name="New puzzle" xml:space="preserve"><value>Új feladvány</value></data>
   <data name="Sudoku grid" xml:space="preserve"><value>Sudoku tábla</value></data>
   <data name="Solved in {0}" xml:space="preserve"><value>Megoldva: {0}</value></data>
@@ -4566,7 +4564,6 @@
   <data name="Start with the family word" xml:space="preserve"><value>Kezdés a család szavával</value></data>
   <data name="Started with the family word" xml:space="preserve"><value>A család szavával kezdett</value></data>
   <data name="Word Families" xml:space="preserve"><value>Szócsaládok</value></data>
-  <data name="Sort sixteen words into four groups" xml:space="preserve"><value>Rendezz tizenhat szót négy csoportba</value></data>
   <data name="Daily Wordle, Sudoku and word puzzles" xml:space="preserve"><value>Napi Wordle, Sudoku és szójátékok</value></data>
   <data name="Check" xml:space="preserve"><value>Ellenőrzés</value></data>
   <data name="Close: three of these four belong together." xml:space="preserve"><value>Közel: ebből a négyből három összetartozik.</value></data>
@@ -4615,7 +4612,6 @@
   <data name="Board" xml:space="preserve"><value>Tábla</value></data>
   <data name="Cover the whole board with every piece. Pieces may not overlap or stick out, and any way that fills an easy or medium board wins. Some boards have barriers, which stay uncovered." xml:space="preserve"><value>Fedd le az egész táblát az összes elemmel. Az elemek nem fedhetik egymást és nem lóghatnak ki; könnyű és közepes táblán bármelyik kirakás nyer, amely kitölti a táblát. Némelyik táblán akadályok vannak, ezek fedetlenül maradnak.</value></data>
   <data name="Fastest" xml:space="preserve"><value>Leggyorsabb</value></data>
-  <data name="Fit every piece into the board" xml:space="preserve"><value>Illeszd az összes elemet a táblába</value></data>
   <data name="Flip" xml:space="preserve"><value>Tükrözés</value></data>
   <data name="Keyboard: R turns and F flips the picked piece, the one under the mouse or the one you are dragging. H gives a hint and Delete takes a piece back. Arrows move on the board and Enter places or picks." xml:space="preserve"><value>Billentyűzet: az R forgatja, az F tükrözi a kiválasztott, az egér alatti vagy az éppen húzott elemet. A H tippet ad, a Delete visszavesz egy elemet. A nyilak a táblán lépnek, az Enter lerak vagy kiválaszt.</value></data>
   <data name="No piece picked." xml:space="preserve"><value>Nincs kiválasztott elem.</value></data>
@@ -4910,12 +4906,15 @@
   <data name="{0} queued on {1}." xml:space="preserve"><value>{0} várólistán itt: {1}.</value></data>
   <data name="Playable songs queued on {0}." xml:space="preserve"><value>A lejátszható dalok várólistán itt: {0}.</value></data>
   <data name="Topple" xml:space="preserve"><value>Billenő</value></data>
-  <data name="Tip the block into the hole" xml:space="preserve"><value>Billentsd a hasábot a lyukba</value></data>
   <data name="Moves" xml:space="preserve"><value>Lépések</value></data>
   <data name="Fewest" xml:space="preserve"><value>Legkevesebb</value></data>
   <data name="Fewest moves" xml:space="preserve"><value>Legkevesebb lépés</value></data>
   <data name="Board, arrow keys tip the block" xml:space="preserve"><value>Pálya, a nyilak billentik a hasábot</value></data>
   <data name="Row {0}: {1}" xml:space="preserve"><value>{0}. sor: {1}</value></data>
+  <data name="Puzzles" xml:space="preserve"><value>Fejtörők</value></data>
+  <data name="Action games" xml:space="preserve"><value>Ügyességi játékok</value></data>
+  <data name="Three heroes" xml:space="preserve"><value>Három hős</value></data>
+  <data name="Bricks Away" xml:space="preserve"><value>Le a kockákkal</value></data>
   <data name="Tip the block" xml:space="preserve"><value>A hasáb billentése</value></data>
   <data name="Up" xml:space="preserve"><value>Fel</value></data>
   <data name="Down" xml:space="preserve"><value>Le</value></data>

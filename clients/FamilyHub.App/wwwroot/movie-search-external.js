@@ -31,11 +31,12 @@ export function createExternalSearch(ctx) {
         panel.append(runtime, alternate);
         const progress = el("div"), progressText = el("span");
         progress.className = "movie-search-progress";
-        progress.setAttribute("data-slow", "");
         progressText.setAttribute("role", "status");
         progress.append(progressText);
         panel.append(progress);
-        const showProgress = text => {
+        // The first wait stands large in the middle of the page; a check of more sites stays small beside the results.
+        const showProgress = (text, beside = false) => {
+            progress.toggleAttribute("data-slow", beside);
             progress.classList.toggle("is-checking", Boolean(text));
             progressText.textContent = text;
         };
@@ -168,7 +169,7 @@ export function createExternalSearch(ctx) {
                 const searchId = ++ctx.slowSearchNumber;
                 const abort = () => { void call("MovieCancelSlowReleases", searchId).catch(() => {}); };
                 controller.signal.addEventListener("abort", abort, {once: true});
-                showProgress(t("Searching {0}…", plural(count, "more site")));
+                showProgress(t("Searching {0}…", plural(count, "more site")), true);
                 try {
                     const reply = await call("MovieSlowReleases", term, searchId, kind, tmdbId);
                     if (!alive() || controller.signal.aborted || !Array.isArray(reply?.results)) return;

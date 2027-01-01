@@ -40,6 +40,15 @@ body:has(.workspace[data-app-view="Movies & TV"] > main .movie-library:not([hidd
         transition: background-color .2s ease;
     }
     &:has(.workspace > main[data-movie-scrolled]) .app-header { background-color: var(--frame-bg, var(--fh-bg)); }
+    /* Scrolled, the solid bar fades out below the search field; a hard edge right under the field looked cut off. */
+    &:has(.workspace > main[data-movie-scrolled]) :is(.app-header, .header-search)::after {
+        content: "";
+        position: absolute;
+        inset: 100% 0 auto;
+        height: var(--fh-space-5);
+        background: linear-gradient(180deg, var(--fh-bg), transparent);
+        pointer-events: none;
+    }
 
     .movie-library .movie-hero {
         /* Without the card frame, the banner fades into the page's black instead of ending on a grey edge. */

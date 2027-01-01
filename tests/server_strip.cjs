@@ -20,6 +20,7 @@ const screens = [
     ['hub', []],
     ['games', ['.hub-games']], ['wordle', ['.hub-games', '#game-wordle']], ['sudoku', ['.hub-games', '#game-sudoku']],
     ['word-families', ['.hub-games', '#game-word-families']], ['shapes', ['.hub-games', '#game-shapes']], ['topple', ['.hub-games', '#game-topple']],
+    ['three-heroes', ['.hub-games', '#game-three-heroes']], ['bricks-away', ['.hub-games', '#game-bricks-away']],
     ['fitness-setup', ['.hub-fitness']], ['fitness', ['.hub-fitness']], ['fitness-start', ['.hub-fitness', '#fit-tile-lift']], ['groceries', ['.hub-groceries']], ['movies', ['.hub-movies']], ['files', ['.hub-files']], ['leaderboard', ['.hub-leaderboard']],
     ['music', ['.hub-music']], ['settings', ['#profile-toggle', '#open-settings']],
 ];

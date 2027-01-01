@@ -38,8 +38,8 @@
         told: {lever: 'Egy kar átbillent.', key: 'Megvan egy kulcs.', torch: 'Ég egy fáklya.', bowl: 'Megtelt egy tál.', gap: 'Záródott egy áramkör.', wheel: 'Forog egy kerék.', light: 'A fény eléri a szemet.', flip: 'Egy kapcsoló átváltott.', open: 'Kinyílt egy kapu.', balance: 'A mérleg egyensúlyban van.', boom: 'Felrobbantak a golyók.', squash: 'Egy golyó összenyomódott.', gem: 'Megvan egy kő.'},
         fell: {pool: hero => `${hero} medencébe esett.`, spikes: hero => `${hero} tüskékhez ért.`, ball: hero => `${hero} golyóhoz ért.`},
     };
-    const ALL = {en: EN, hu: HU}, keep = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { } return null; };
-    let language = ALL[keep('language')] ? keep('language') : navigator.language?.toLowerCase().startsWith('hu') ? 'hu' : 'en';
+    const ALL = {en: EN, hu: HU}, mark = root.INSIDE ? 'games.' : '',  keep = (key, value) => { try { if (value === undefined) return localStorage.getItem(mark + key); localStorage.setItem(mark + key, value); } catch { } return null; };
+    let language = root.INSIDE ? ALL[root.INSIDE.language] ? root.INSIDE.language : 'en' : ALL[keep('language')] ? keep('language') : navigator.language?.toLowerCase().startsWith('hu') ? 'hu' : 'en';
 
     /** The text for a key; texts with something to fill in take it as further values. */
     const text = (key, ...more) => { const one = key.split('.').reduce((part, name) => part[name], ALL[language]); return typeof one === 'function' ? one(...more) : one; };

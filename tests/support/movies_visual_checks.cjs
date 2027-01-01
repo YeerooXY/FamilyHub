@@ -56,7 +56,7 @@ async function verifySeries({page, label, options, shelves, geometry, capture, h
     assert.match(await seriesView.locator('[data-episode="1"] button strong').textContent(), /Pilot$/);
     assert.match(await seriesView.locator('[data-episode="2"] button strong').textContent(), /The Move$/);
     assert.equal(await seriesView.locator('[data-episode="4"] button strong').textContent(), "Episode 4");
-    await seriesView.locator('[data-episode="2"]').getByRole("button", {name:"Delete source file"}).waitFor();
+    await seriesView.locator('[data-episode="2"]').getByRole("button", {name:"Delete source file"}).waitFor({state:"detached"});
     const image = seriesView.locator(".movie-episode-still img").first();
     await image.waitFor();
     (await seriesView.locator(".movie-episode-still").first().evaluate(geometry)).forEach((size, axis) =>

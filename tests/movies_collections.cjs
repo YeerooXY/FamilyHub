@@ -30,13 +30,20 @@ async function check(browser, label, options) {
         await shelf.waitFor();
         assert.equal(await page.locator(".movie-collection-group").count(), 2);
         assert.equal(await page.getByRole("heading", {name: "Standalone Collection"}).count(), 0);
-        assert.equal(await shelf.locator(".movie-collection-count").textContent(), "2 of 7 on the server");
-        const cards = shelf.locator(".movie-collection-card");
+        const cards = shelf.locator(".movie-card");
         const wars = shelf.locator('[data-tmdb-id="11"]'), jedi = shelf.locator('[data-tmdb-id="1892"]');
         const phantom = shelf.locator('[data-tmdb-id="1894"]');
         assert.equal(await cards.first().getAttribute("data-tmdb-id"), "11");
         assert.ok(await wars.locator(".movie-card-owned").isVisible());
-        assert.equal(await jedi.locator(".movie-collection-request-badge").textContent(), "Not on the server");
+        assert.equal(await jedi.getAttribute("aria-label"), "Return of the Jedi, not in your library");
+        assert.equal(await shelf.locator('[data-tmdb-id="1891"] .movie-card-new').textContent(), "Requested");
+        // One style for every row of posters: same left edge, same heading, same card.
+        const look = row => row.evaluate(node => {
+            const card = node.querySelector(".movie-card"), heading = getComputedStyle(node.querySelector("h2"));
+            return [card.getBoundingClientRect().left, card.getBoundingClientRect().width, getComputedStyle(card).borderRadius, heading.fontSize, heading.fontWeight];
+        });
+        const movies = page.locator(".movie-shelf").filter({has: page.getByRole("heading", {name: "Movies", exact: true})});
+        assert.deepEqual(await look(shelf), await look(movies));
         assert.equal(await phantom.locator(".movie-art").getAttribute("data-initial"), "T");
         const hues = await cards.locator(".movie-art").evaluateAll(nodes =>
             nodes.map(node => node.style.getPropertyValue("--art-hue")));
@@ -89,40 +96,16 @@ async function check(browser, label, options) {
         await film.getByRole("button", {name: "Back to titles"}).press("Enter");
         await shelf.waitFor();
 
-        const dialog = page.getByRole("dialog", {name: "Request this film"});
-        await phantom.press("Enter");
-        await dialog.waitFor();
-        const cancel = dialog.getByRole("button", {name: "Cancel"});
-        const confirm = dialog.getByRole("button", {name: "Request", exact: true});
-        assert.ok(await focused(cancel));
-        await page.keyboard.press("Tab");
-        assert.ok(await focused(confirm));
-        await page.keyboard.press("Shift+Tab");
-        assert.ok(await focused(cancel));
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({state: "hidden"});
-        assert.ok(await focused(phantom));
-        await phantom.press("Space");
-        await confirm.click();
-        await dialog.getByText("Could not confirm the request. Try again.", {exact: true}).waitFor();
-        assert.equal(await confirm.getAttribute("aria-disabled"), null);
-        await cancel.click();
-        await dialog.waitFor({state: "hidden"});
-        assert.equal(await phantom.getAttribute("data-collection-state"), "missing");
-
-        await jedi.click();
-        await dialog.waitFor();
-        await page.screenshot({path: path.join(output, label + "-request.png")});
-        await confirm.click();
-        await dialog.waitFor({state: "hidden"});
-        assert.equal(await jedi.locator(".movie-collection-request-badge").textContent(), "Requested");
-        assert.equal(await jedi.getAttribute("aria-disabled"), "true");
-        assert.ok(await focused(jedi));
-        assert.equal(await shelf.locator(".movie-collection-count").textContent(), "3 of 7 on the server");
-        await page.getByRole("status").filter({hasText: "Requested Return of the Jedi."}).waitFor();
-        await page.screenshot({path: path.join(output, label + "-requested.png")});
-        await story.press("Enter");
-        assert.equal(await jedi.locator(".movie-collection-request-badge").textContent(), "Requested");
+        // A film the server does not have opens its own page, where Find searches for it.
+        for (const key of ["Enter", "Space"]) {
+            await phantom.press(key);
+            const missing = page.getByRole("region", {name: "The Phantom Menace", exact: true});
+            await missing.getByRole("button", {name: "Find The Phantom Menace"}).waitFor();
+            await missing.getByRole("button", {name: "Back to titles"}).press("Enter");
+            await shelf.waitFor();
+            assert.ok(await focused(phantom));
+        }
+        assert.equal(await page.getByRole("dialog").count(), 0);
         console.log(label + " passed");
     } finally {
         await page.close();

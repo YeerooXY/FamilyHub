@@ -36,7 +36,7 @@ const skies = new Set();
 const density = [0, 22, 48, 90, 150]; // particles per 100 000 px²
 const particleBudget = 1450;
 const TAU = Math.PI * 2;
-let frame = 0, last = 0, level = 2, moving = true;
+let frame = 0, timer = 0, level = 2, moving = true;
 const sprites = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -92,7 +92,7 @@ class Sky {
     this.host = host; this.slot = slot;
     this.canvas = document.createElement('canvas'); this.canvas.className = 'panel-sky'; this.canvas.setAttribute('aria-hidden', 'true');
     this.context = this.canvas.getContext('2d'); this.particles = []; this.colors = ['#89b4ff', '#f19cda']; this.colorAge = 0;
-    this.random = seeded(slot * 9301 + 49297); this.elapsed = 0;
+    this.random = seeded(slot * 9301 + 49297); this.elapsed = 0; this.drawn = performance.now();
     this.shooting = null; this.nextShot = 4000 + Math.random() * 9000;
   }
   get theme() { return this.host.dataset.frame || this.host.closest('[data-frame]')?.dataset.frame || 'classic'; }
@@ -252,23 +252,35 @@ function rebalance() {
   for (let i = 0; i < spare; i++) entries[i].count++;
   for (const { sky, count } of entries) sky.count = count;
 }
+// How long a picture of a sky stays, in milliseconds. Stars and dust drift three pixels a second, and the sky
+// behind the consoles shows only in the gaps between them. Everything faster gets 24 pictures a second.
+function stay(sky) {
+  if (sky.host.id === 'consoles-page') return 250;
+  return ['stars', 'dust'].includes(sky.kind) && !sky.shooting ? 83 : 42;
+}
 function tick(now) {
   frame = 0;
   if (!skies.size || paused() || level === 0) return;
-  if (now - last >= 42) {
-    const dt = Math.min(.1, (now - last) / 1000); last = now;
-    rebalance();
-    for (const sky of skies) {
-      if (!sky.canvas.isConnected) { skies.delete(sky); continue; }
-      if (visible(sky)) sky.draw(now, dt);
-    }
+  rebalance();
+  let next = 250;
+  for (const sky of skies) {
+    if (!sky.canvas.isConnected) { skies.delete(sky); continue; }
+    if (!visible(sky)) continue;
+    const age = now - sky.drawn;
+    if (age >= stay(sky)) { sky.drawn = now; sky.draw(now, Math.min(.3, age / 1000)); }
+    next = Math.min(next, sky.drawn + stay(sky) - now);
   }
-  if (!paused() && level > 0) frame = requestAnimationFrame(tick);
+  // The loop sleeps until the next picture is due, instead of waking the page for every frame of the screen.
+  timer = setTimeout(() => { timer = 0; frame = requestAnimationFrame(tick); }, next - 4);
 }
-function wake() { if (!frame && skies.size && level > 0 && !paused()) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+function wake() {
+  if (frame || timer || !skies.size || level === 0 || paused()) return;
+  for (const sky of skies) sky.drawn = performance.now();
+  frame = requestAnimationFrame(tick);
+}
 function still() { rebalance(); for (const sky of skies) if (sky.canvas.isConnected && visible(sky)) sky.draw(performance.now(), 0); }
 function syncMotion() {
-  if (paused() || level === 0) { cancelAnimationFrame(frame); frame = 0; rebalance(); }
+  if (paused() || level === 0) { cancelAnimationFrame(frame); clearTimeout(timer); frame = timer = 0; rebalance(); }
   else wake();
 }
 

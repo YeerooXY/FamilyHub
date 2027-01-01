@@ -38,7 +38,7 @@
         },
         off: {none: 'Ezzel a linkkel nincs szoba. Kérj újat.', full: 'Ez a szoba megtelt.', twice: 'Ez a szoba egy másik ablakodban is nyitva van.', old: 'A játék frissült. Töltsd be újra az oldalt.', wrong: 'A szoba nem válaszolt. Próbáld újra.'},
     };
-    const ALL = {en: EN, hu: HU}, keep = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { } return null; }; let language = ALL[keep('language')] ? keep('language') : navigator.language?.toLowerCase().startsWith('hu') ? 'hu' : 'en';
+    const ALL = {en: EN, hu: HU}, mark = root.INSIDE ? 'games.' : '',  keep = (key, value) => { try { if (value === undefined) return localStorage.getItem(mark + key); localStorage.setItem(mark + key, value); } catch { } return null; }; let language = root.INSIDE ? ALL[root.INSIDE.language] ? root.INSIDE.language : 'en' : ALL[keep('language')] ? keep('language') : navigator.language?.toLowerCase().startsWith('hu') ? 'hu' : 'en';
     const text = (key, ...more) => { const one = key.split('.').reduce((part, name) => part[name], ALL[language]); return typeof one === 'function' ? one(...more) : one; };
     function fill() { document.documentElement.lang = language; document.title = text('title'); for (const one of document.querySelectorAll('[data-t]')) one.textContent = text(one.dataset.t); for (const one of document.querySelectorAll('[data-label]')) one.setAttribute('aria-label', text(one.dataset.label)); }
     /** The challenge of a level in words. */

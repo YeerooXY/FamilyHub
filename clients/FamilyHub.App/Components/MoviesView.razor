@@ -162,12 +162,9 @@
     public Task<string> MovieRate(string kind, string imdb, string tmdb, int hearts) =>
         SendMovieRequest("/api/movies/ratings", new { kind, imdb, tmdb, hearts });
 
-    // Franchise groups from the server's film index, and a request for a film we do not have yet.
+    // Franchise groups from the server's film index.
     [JSInvokable]
     public Task<string> MovieCollections() => SendMovieRequest("/api/movies/collections?limit=24");
-    [JSInvokable]
-    public Task<string> MovieCollectionRequest(string kind, int tmdbId) =>
-        SendMovieRequest("/api/movies/collections/request", new { kind, tmdb_id = tmdbId });
 
     [JSInvokable]
     public Task<string> MovieRelated(string tmdb, string kind) =>

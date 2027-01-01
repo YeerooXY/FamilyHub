@@ -16,6 +16,10 @@ Closing the window stops the site. It needs Node and nothing else. `public/index
 - The host is whoever opened the room. The host starts, pauses, resets, and can hand the role on or remove somebody. If the host is gone for eight seconds, somebody else takes over.
 - Whoever loses the connection comes back to the same place, and their hero is free meanwhile.
 
+## In the FamilyHub app
+
+The app carries `public/` under `wwwroot/arcade` and shows both games on its Games screen, for one player (`ArcadeView.razor`, `arcade.js`). `public/inside.js` reads the app's language and loudness and hides what only the site can do.
+
 ## Files
 
 | | |

@@ -1,36 +1,39 @@
 @inject IJSRuntime JS
-@* The Games screen (owner's pick B, 21 Dec 2026): Wordle as one large card, the other games as rows beside it on wide windows and
-   under it on phones; the whole list fits the window without scrolling. Each card's picture is a small copy of its game (GameArt). *@
-<section class="hub-apps games-apps" aria-labelledby="games-title">
+@* The Games screen (owner's pick C, 1 Jan 2027): rows of cards in one size, like the rows in Movies, each with the game's name under
+   its picture. The puzzles' pictures are small copies of their boards (GameArt); the action games show a moment of the game. *@
+<section class="games-apps" aria-labelledby="games-title">
     <h1 id="games-title" class="games-title" tabindex="-1">@L["Games"]</h1>
-    <nav class="hub-grid games-grid" aria-label="@L["Games"].Value">
-        <button id="game-wordle" type="button" class="hub-card hub-word" @ref="cards[0]" @onkeydown="e => MoveFocus(0, e)" @onclick='() => Open.InvokeAsync("Wordle")'>
-            <span class="hub-art"><GameArt Game="wordle" /></span>
-            <span class="hub-text"><span class="hub-label">@L["Daily Wordle"]</span><span class="hub-note">@L["Guess the five-letter word in six tries"]</span></span>
-        </button>
-        <button id="game-sudoku" type="button" class="hub-card hub-sudoku" @ref="cards[1]" @onkeydown="e => MoveFocus(1, e)" @onclick='() => Open.InvokeAsync("Sudoku")'>
-            <span class="hub-art"><GameArt Game="sudoku" /></span>
-            <span class="hub-text"><span class="hub-label">@L["Sudoku"]</span><span class="hub-note">@L["A new family puzzle every day"]</span></span>
-        </button>
-        <button id="game-word-families" type="button" class="hub-card hub-families" @ref="cards[2]" @onkeydown="e => MoveFocus(2, e)" @onclick='() => Open.InvokeAsync("WordFamilies")'>
-            <span class="hub-art"><GameArt Game="families" /></span>
-            <span class="hub-text"><span class="hub-label">@L["Word Families"]</span><span class="hub-note">@L["Sort sixteen words into four groups"]</span></span>
-        </button>
-        <button id="game-shapes" type="button" class="hub-card hub-shapes" @ref="cards[3]" @onkeydown="e => MoveFocus(3, e)" @onclick='() => Open.InvokeAsync("Shapes")'>
-            <span class="hub-art"><GameArt Game="shapes" /></span>
-            <span class="hub-text"><span class="hub-label">@L["Shapes"]</span><span class="hub-note">@L["Fit every piece into the board"]</span></span>
-        </button>
-        <button id="game-topple" type="button" class="hub-card hub-topple" @ref="cards[4]" @onkeydown="e => MoveFocus(4, e)" @onclick='() => Open.InvokeAsync("Topple")'>
-            <span class="hub-art"><GameArt Game="topple" /></span>
-            <span class="hub-text"><span class="hub-label">@L["Topple"]</span><span class="hub-note">@L["Tip the block into the hole"]</span></span>
-        </button>
-    </nav>
+    @foreach (var (title, games) in Shelves)
+    {
+        <h2 id="@(title == "Puzzles" ? "games-puzzles" : "games-action")">@L[title]</h2>
+        <nav class="games-row" aria-labelledby="@(title == "Puzzles" ? "games-puzzles" : "games-action")">
+            @foreach (var game in games)
+            {
+                <button id="@("game-" + game.Id)" type="button" class="games-card @game.Look" @onkeydown="e => MoveFocus(game.Id, e)" @onclick="() => Open.InvokeAsync(game.View)">
+                    <span class="games-picture">
+                        @if (game.Art is { } art) { <GameArt Game="@art" /> }
+                        else { <img src="@($"game-art/{game.Id}.webp")" alt="" width="960" height="540" /> }
+                    </span>
+                    <span class="games-name">@L[game.Name]</span>
+                </button>
+            }
+        </nav>
+    }
 </section>
 
 @code {
     [Parameter] public EventCallback<string> Open { get; set; }
 
-    private readonly ElementReference[] cards = new ElementReference[5];
+    /// <summary>Look gives the card its colours; Art names the drawn board, and a game without one has a picture in game-art.</summary>
+    private sealed record Card(string Id, string View, string Name, string Look = "", string? Art = null);
+
+    private static readonly (string Title, Card[] Games)[] Shelves =
+    [
+        ("Puzzles", [new("wordle", "Wordle", "Daily Wordle", "hub-word", "wordle"), new("sudoku", "Sudoku", "Sudoku", "hub-sudoku", "sudoku"),
+            new("word-families", "WordFamilies", "Word Families", "hub-families", "families"), new("shapes", "Shapes", "Shapes", "hub-shapes", "shapes"),
+            new("topple", "Topple", "Topple", "hub-topple", "topple")]),
+        ("Action games", [new("three-heroes", "ThreeHeroes", "Three heroes"), new("bricks-away", "BricksAway", "Bricks Away")]),
+    ];
 
     // The games share one file of sounds; it also gives every button in them its soft tick.
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -40,9 +43,9 @@
         catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
     }
 
-    private async Task MoveFocus(int from, KeyboardEventArgs e)
+    private async Task MoveFocus(string id, KeyboardEventArgs e)
     {
         if (e.Key is "ArrowRight" or "ArrowLeft" or "ArrowDown" or "ArrowUp")
-            await JS.InvokeVoidAsync("familyhub.moveGridFocus", cards[from], e.Key);
+            await JS.InvokeVoidAsync("familyhub.moveGridFocus", "game-" + id, e.Key);
     }
 }

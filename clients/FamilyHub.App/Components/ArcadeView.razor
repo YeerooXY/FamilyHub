@@ -1,0 +1,36 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* The action games are small web pages of their own (games_site/public, in the app under wwwroot/arcade). This screen shows one in
+   a frame that fills the window; arcade.js tells the page its language, how loud the games are and how much room the Back arrow
+   needs. In the app they are played alone: playing together needs the games site's rooms. *@
+<section class="arcade" aria-label="@Title">
+    <span class="fh-spinner" aria-hidden="true"></span>
+    <iframe id="@FrameId" title="@Title" allow="autoplay" @ref="frame"></iframe>
+</section>
+
+@code {
+    /// <summary>The page inside wwwroot/arcade.</summary>
+    [Parameter, EditorRequired] public string Page { get; set; } = "";
+    [Parameter, EditorRequired] public string FrameId { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    private ElementReference frame;
+    private IJSObjectReference? module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./arcade.js");
+            await module.InvokeVoidAsync("open", frame, Page, Language.Language);
+        }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (module is not null) await module.DisposeAsync(); }
+        catch (Exception error) when (error is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+}

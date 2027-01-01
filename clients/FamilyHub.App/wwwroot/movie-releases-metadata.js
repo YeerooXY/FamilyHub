@@ -90,17 +90,36 @@ export function appendSoundChip(target, sound, icon) {
 
 /** What the release holds when it is a series: one episode, a whole season, or several seasons. */
 export function releaseSeasons(title) {
+    // "S01-S02-S03", "S01 S02 S03" and "S01+S02" name every season on their own.
+    const named = [...title.matchAll(/\bS(\d{1,3})\b/gi)].map(match => Number(match[1]));
+    if (new Set(named).size > 1) return [Math.min(...named), Math.max(...named)];
     const range = title.match(/\bS(\d{1,3})[ ._]*[-–][ ._]*S?(\d{1,3})\b/i) ||
         title.match(/\b(?:seasons?|series)[ ._-]*(\d{1,3})[ ._-]*(?:-|–|to)[ ._-]*(\d{1,3})\b/i);
     if (range && Number(range[1]) <= Number(range[2])) return [Number(range[1]), Number(range[2])];
+    const hungarian = title.match(/(?<!\d)(\d{1,2})\.?[ ._]*(?:[-–][ ._]*(\d{1,2})\.?[ ._]*)?évad(?![a-záéíóöőúüű])/i);
+    if (hungarian) return [Number(hungarian[1]), Number(hungarian[2] ?? hungarian[1])];
     const single = title.match(/\bS(\d{1,3})\b/i) ||
-        title.match(/\b(?:season|(?:complete|full)[ ._-]+series)[ ._-]*(\d{1,3})\b/i);
+        title.match(/\b(?:season|(?:complete|full)[ ._-]+series)[ ._-]*(\d{1,3})\b/i) ||
+        title.match(/\b(\d{1,2})(?:st|nd|rd|th)\b\D{0,12}\bseason\b/i);
     return single ? [Number(single[1]), Number(single[1])] : null;
 }
 
+/** The episodes a release names, as {season, first, last}, or null for whole seasons and films. */
+export function releaseEpisodes(title) {
+    const match = title.match(/\bS(\d{1,3})[ ._-]*E(\d{1,3})(?:(?:[ ._]*[-–][ ._]*E?|[ ._]*E|[ ._](?=\d{2}[ ._]+\d{3,4}[pi]\b))(\d{1,3}))?(?![\dpi])/i) ||
+        title.match(/\b(\d{1,3})x(\d{2,3})\b/);
+    if (!match) return null;
+    const first = Number(match[2]), last = Number(match[3] ?? first);
+    return {season: Number(match[1]), first, last: last > first ? last : first};
+}
+
 export function releaseKind(title, catalogue = []) {
-    const episode = title.match(/\bS(\d{1,3})[ ._-]*E(\d{1,3})\b/i) || title.match(/\b(\d{1,3})x(\d{2,3})\b/);
-    if (episode) return `One episode, S${String(Number(episode[1])).padStart(2, "0")}E${String(Number(episode[2])).padStart(2, "0")}`;
+    const episodes = releaseEpisodes(title);
+    if (episodes) {
+        const {season, first, last} = episodes, two = value => String(value).padStart(2, "0");
+        return first === last ? t("One episode, S{0}E{1}", two(season), two(first))
+            : t("Season {0}, episodes {1} to {2}", season, first, last);
+    }
     const span = releaseSeasons(title);
     if (span) {
         const [first, last] = span;
@@ -240,11 +259,6 @@ export function displayTitle(name) {
     const year = name.match(/(?:^|[ ._([])((?:19|20)\d{2})(?=[ ._)\]]|$)/)?.[1];
     return (title || name) + (year && cut > 0 ? ` (${year})` : "");
 }
-
-export const audioMarkers = {
-    hu: /\b(?:hun|magyarul|hungarian[ ._-]+audio|magyar[ ._-]+szinkron)\b/i,
-    en: /\b(?:eng|english[ ._-]+audio)\b/i
-};
 
 export function releaseStats(row) {
     // Torrents show how many people share the file; a site such as Videa has no seeders and is simply available.

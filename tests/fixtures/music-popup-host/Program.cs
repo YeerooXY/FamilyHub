@@ -87,6 +87,7 @@ var app = builder.Build();
 
 app.MapGet("/strings.hu.json", () => Results.Json(new AppStrings("hu").GetAllStrings(false)
     .ToDictionary(entry => entry.Name, entry => entry.Value)));
+app.UseStaticFiles(new StaticFileOptions { RequestPath = "/arcade", FileProvider = new PhysicalFileProvider(Path.Combine(repo, "games_site", "public")) });
 foreach (var folder in new[] { "clients/FamilyHub.App/wwwroot", "music_web/static" })
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(folder.StartsWith("clients") && Environment.GetEnvironmentVariable("POPUP_BASELINE_ASSETS") is { } assets ? assets : Path.Combine(repo, folder)) });
 app.UseAntiforgery();

@@ -1029,3 +1029,17 @@ The rows of the Movies home are measured together instead of one by one (`movie-
 ## 1 January 2027 Movies on phones: arrow, three dots and the row under Play
 
 The back arrow is level with the search field, the three dots on a card stand in the middle of their circle, and the row of dots under Play is centred with equal gaps (`phone-nav.css`, `movies-cards.css`). `tests/movies_phone.cjs` measures them on three Android widths and the iPhone profile. [Record](movies-phone-alignment-2027-01-01/README.md). Emulated only; a real phone remains.
+
+## 1 January 2027 Movies rows, release search and Games rows
+
+| Screen and states | Layout and visual | Motion | Focus and keyboard | Accessibility | Wording and states |
+| --- | --- | --- | --- | --- | --- |
+| Movies home: all rows in one style, collections, cast, audio card | PC 1440 and 2000, Mac 1280, iPhone upright and on its side, Android 360. | Unchanged. | Arrows, Enter, Space, Back to the pressed card; the page itself no longer glows. | Card names say when a film is not in the library. | Missing film opens its page with Find. |
+| Release search: the first wait | PC 1920 and iPhone. | The shared spinner; still with reduced motion. | Unchanged. | The wait is read out. | The later check of more sites stays small. |
+| Games: two rows, seven games; Three heroes and Bricks Away in a frame | PC 1280 and 2560, Mac 1280, iPhone, Android 360 and 412, a phone on its side. | Cards grow; not with reduced motion. | Arrows across both rows; the game gets the keys; Back returns to Games. | Frames have names. Not tried with a screen reader. | English and Hungarian; the server notice over both games. |
+
+Tests: `movies_*.cjs`, `games_hub_phone.cjs`, `server_strip.cjs`. Emulated only. The two games have not been opened in the installed Windows, Android or iPhone app yet.
+
+## 1 January 2027 Movies: recommended downloads in columns
+
+Up to three equal cards over the film's picture, stacked on phones: quality, what it holds (episode, season, seasons), flags for sound and subtitles, size in colour, site and whole file name. Rendered on PC 1280 and 2000, Mac 1440, iPhone, Android 360 and a phone on its side, in English and Hungarian. Keyboard: the card glows with its download button; reduced motion keeps the glow. Tests: `movies_releases.cjs`, `movies_release_languages.cjs`, `movies_release_layout.cjs`. Emulated only; not tried with a screen reader.

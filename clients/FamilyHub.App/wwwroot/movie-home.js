@@ -161,7 +161,9 @@ export function createMovieHome(ctx, homeBudget) {
         for (const item of watched.slice(0, 3)) {
             if (!ctx.active || life.signal.aborted) return;
             const section = el("section");
-            section.className = "movie-shelf movie-because";
+            section.className = "movie-shelf";
+            section.dataset.format = "because";
+            section.append(el("h2", t("Because you watched {0}", item.Name)));
             section.hidden = true;
             try {
                 const found = await ctx.loadRelated(item, section, t("Because you watched {0}", item.Name), life.signal, life.signal);
@@ -217,12 +219,6 @@ export function createMovieHome(ctx, homeBudget) {
                 Promise.all([resumeShelf, favoriteShelf, recentShelf, tvShelf, moviesShelf, collectionsShelf]
                     .map(shelf => shelf.load(true, quiet, bounded, true))).then(async () => {
                         await loadGenres(bounded, quiet);
-                        for (let page = 0; page < 3 && !bounded.aborted; page++) {
-                            ctx.placeBrowseCards();
-                            const missing = [tvShelf, moviesShelf].filter(shelf => shelf.section.hidden && !shelf.more.hidden);
-                            if (!missing.length) break;
-                            await Promise.all(missing.map(shelf => shelf.load(false, quiet, bounded, true)));
-                        }
                     }),
                 quiet ? undefined : ctx.updateDownloads(bounded),
                 quiet ? ctx.seriesView?.refreshProgress?.() : undefined
@@ -296,7 +292,7 @@ export function createMovieHome(ctx, homeBudget) {
     // A page key moves to the same position on the next page. Side buttons keep their own focus.
     library.addEventListener("keydown", event => {
         const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-        const pageSize = Number(getComputedStyle(event.target.closest?.(".movie-catalogue") ?? library).getPropertyValue("--movie-page-size")) || 5;
+        const pageSize = Number(getComputedStyle(event.target.closest?.(".movie-shelf, .movie-catalogue") ?? library).getPropertyValue("--movie-page-size")) || 5;
         const page = {PageUp: -pageSize, PageDown: pageSize}[event.key];
         const details = event.target.closest?.(".movie-continue-menu-button");
         const tile = event.target.closest?.(".movie-resume-card");

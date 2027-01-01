@@ -1,8 +1,9 @@
 import { text as t } from "./strings.js";
 import { createServiceStatus } from "./service-status.js";
-import { ASSUMED_MBPS, audioMarkers, cleanResultTitle, displayTitle, downloadSeconds, number, ratingBadge, releaseKind,
+import { ASSUMED_MBPS, cleanResultTitle, displayTitle, downloadSeconds, number, ratingBadge, releaseEpisodes, releaseKind,
     releaseQuality, releaseSeasons, releaseSound, resolution, videoQualityTier } from "./movie-releases-metadata.js";
 import { createReleaseFilters } from "./movie-releases-filters.js";
+import { releaseLanguages } from "./movie-releases-languages.js";
 import { createReleaseRows } from "./movie-releases-rows.js";
 
 export { appendSoundChip, ASSUMED_MBPS, availability, cleanResultTitle, displayTitle, downloadTime, formatMinutes,
@@ -101,6 +102,8 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             tmdb_id: details.tmdb_id ?? match?.id, poster: details.poster || match?.poster,
             backdrop: details.backdrop || match?.backdrop};
         const posterUrl = identity.poster;
+        if (identity.backdrop) results.style.setProperty("--release-backdrop", `url(${JSON.stringify(identity.backdrop)})`);
+        else results.style.removeProperty("--release-backdrop");
         poster.dataset.initial = [...title][0]?.toUpperCase() ?? "";
         poster.style.setProperty("--art-hue", titleHue(title));
         if (posterUrl !== usedPoster) {
@@ -174,11 +177,14 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             const length = isSeriesPack ? details.series_minutes || (details.season == null ? details.runtime_minutes : null)
                 : details.runtime_minutes;
             const lengthEstimated = isSeriesPack ? details.series_estimated ?? details.runtime_estimated : details.runtime_estimated;
-            const oneEpisode = kind.startsWith("One episode");
+            const oneEpisode = Boolean(kind) && !episodes && Boolean(releaseEpisodes(tags));
             const comparisonLength = oneEpisode && details.episode_count > 0 ? length / details.episode_count : length;
             const mismatch = !lengthEstimated && !oneEpisode && height === 1080 && comparisonLength > 0
                 && size > 0 && size / comparisonLength < 3e6;
-            const audio = Object.keys(audioMarkers).filter(language => (episodes || [item]).every(video => audioMarkers[language].test(video?.title)));
+            const named = (episodes || [item]).map(video => releaseLanguages(video?.title));
+            const inEvery = part => named[0][part].filter(language => named.every(one => one[part].includes(language)));
+            const audio = inEvery("audio");
+            const languages = {audio, subtitles: inEvery("subtitles"), hasSubtitles: named.every(one => one.hasSubtitles)};
             const quality = releaseQuality(youtube || episodes ? "" : tags, height, size, comparisonLength);
             const tier = ["4k-remux", "poor", "tv"].includes(quality.tier) ? quality.tier : videoQualityTier(height);
             const source = quality.tier === "poor" || youtube ? "" : quality.source || (item.site ? t("Web") : "");
@@ -190,7 +196,7 @@ export function buildReleaseSearch(search, signal, download, {term, screen, icon
             const indexer = !item.site && typeof item.source === "string" ? item.source.trim() : "";
             const row = { title, fileName: item.title, name, artTitle, artKey,
                 season: item.number, seasons: kind ? releaseSeasons(tags) : null,
-                height: episodes ? number(item.max_height) || height : height, size, mismatch, kind, audio, episodes, quality,
+                height: episodes ? number(item.max_height) || height : height, size, mismatch, kind, audio, languages, episodes, quality,
                 minutes: comparisonLength > 0 ? comparisonLength : 0,
                 upscaled: quality.upscaled,
                 tier, picture, source, indexer, sound, video: youtube ? item : null,

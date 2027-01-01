@@ -116,12 +116,15 @@ const appDialogsFocus = {
         // Arrow keys in a grid of buttons (the Apps screen, the app switcher) move to the nearest sibling in that direction
         // as the tiles are laid out, so rows of different lengths work: the closest one along the arrow, then the most aligned.
         window.familyhub.moveGridFocus = (from, key) => {
+            // The Games cards stand in several rows of their own, so the arrows look at all of them.
+            const games = typeof from === 'string';
+            if (games) from = document.getElementById(from);
             const grid = from?.parentElement;
             if (!grid) return;
             const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
             const horizontal = key === 'ArrowLeft' || key === 'ArrowRight', sign = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
             let best, bestScore = Infinity;
-            for (const node of grid.children) {
+            for (const node of games ? grid.parentElement.querySelectorAll('.games-card') : grid.children) {
                 if (node === from || node.tagName !== 'BUTTON' || node.hidden) continue;
                 const b = node.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
                 const along = (horizontal ? bx - ax : by - ay) * sign;

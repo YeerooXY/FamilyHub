@@ -96,6 +96,8 @@ export function createReleaseFilters({panel, list, guide, guideButton, legendWra
             row.pickDetail.textContent = time ? t(pickText[row.pick], time) : "";
         }
         const slots = ["best", "middle", "budget"];
+        const largest = Math.max(1, ...rows.filter(row => row.pick).map(row => row.size ?? 0));
+        for (const row of rows) row.item.style.setProperty("--size-share", `${Math.max(4, Math.round((row.size ?? 0) / largest * 100))}%`);
         for (const row of rows) row.item.dataset.rank = row.pick ? String(slots.indexOf(row.pick) + 1) : "";
         // Collapsed: the picks lead. Expanded: the normal ranking, with the picks still labelled in place.
         const lead = row => showAll || !collapsed || !row.pick ? 9 : slots.indexOf(row.pick);

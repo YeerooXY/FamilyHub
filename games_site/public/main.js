@@ -1,6 +1,6 @@
 // The page: which window is open, what is pressed, and the picture. The game itself is in device.js, the room in room.js.
 (() => {
-    const {text, fill, keep} = TEXTS, {U, NAMES, start} = RULES, find = id => document.getElementById(id), canvas = find('room'), draw = drawMap(canvas, covered), online = location.protocol.startsWith('http');
+    const {text, fill, keep} = TEXTS, {U, NAMES, start} = RULES, find = id => document.getElementById(id), canvas = find('room'), draw = drawMap(canvas, covered), online = !globalThis.INSIDE && location.protocol.startsWith('http');
     const WINDOWS = ['welcome', 'lobby', 'menu', 'done'], EMPTY = {size: 3, heroes: [1], people: [{n: 1, name: ''}], host: 1}; // What the bar shows before there is a room.
     let line = null, device = null, solo = false, code = '', busy = false, broken = false, patience = 0; // The room and the way to it
     let shown = null, opened = false, finished = 0, noted = 0; // shown: the open window. opened: the menu, while the game goes on for the others. finished: the game whose result may be shown
@@ -35,7 +35,7 @@
 
     /** The room says how things are now. Tells in words what somebody would otherwise miss. */
     function changed(now, old) {
-        if (busy) { busy = false; clearTimeout(patience); session('inside', code); history[history.state?.inside ? 'replaceState' : 'pushState']({inside: true}, '', code ? '#' + code : plain()); }
+        if (busy) { busy = false; clearTimeout(patience); session('inside', code); history[history.state?.inside || globalThis.INSIDE ? 'replaceState' : 'pushState']({inside: true}, '', code ? '#' + code : plain()); }
         if (old && !solo) {
             const news = ['lobby', 'menu'].includes(shown) ? say : note; // These windows show who is here, so it is only read out.
             for (const one of now.people) if (one.n !== device.me && one.on && !person(old, one.n)?.on) sounds.play('join'), news(text('came', called(one)));

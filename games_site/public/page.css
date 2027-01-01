@@ -111,3 +111,10 @@ legend { float:left; width:64px; color:var(--muted); }
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; } .tool:focus-visible, .ends .main:focus-visible, .main:focus-visible, .card:focus-visible, .choice:has(:focus-visible), .pad span.on { scale:1; } .spin { animation-duration:3s; } }
 a.tool { text-decoration:none; }
+
+/* Inside the FamilyHub app (inside.js): the app has the switches for sound and language, and nobody can join. */
+.inside :is([data-sound], [data-language], #sound, #language, #friend, #other, [data-do="share"]) { display:none; }
+@media (max-width:720px) { /* The app's Back arrow stands in the top left corner. */
+    .inside.arrow .game > .bar { padding-inline-start:38px; }
+    .inside.arrow dialog[open] { margin-top:50px; } .inside.arrow dialog .sheet { max-height:calc(100dvh - 62px); }
+}

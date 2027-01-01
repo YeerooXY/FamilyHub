@@ -1,0 +1,54 @@
+/* Games (owner's pick C, 1 Jan 2027): rows of cards in one size on plain black, the name under each picture, like the rows in Movies.
+   Every row has the same columns, so a row with two games keeps the size of a row with five. */
+.workspace:is([data-app-view="Games"], [data-app-view="ThreeHeroes"], [data-app-view="BricksAway"]) { margin:0; border-radius:0; background:var(--fh-bg); }
+.workspace:is([data-app-view="Games"], [data-app-view="ThreeHeroes"], [data-app-view="BricksAway"]) > main { padding:0; border-radius:0; }
+body:has(.workspace:is([data-app-view="ThreeHeroes"], [data-app-view="BricksAway"])) { padding-inline:0; gap:0; }
+/* The theme's picture behind the app showed at the round corners and the edges of the window. */
+body:has(.workspace:is([data-app-view="Games"], [data-app-view="ThreeHeroes"], [data-app-view="BricksAway"])) { background:var(--fh-bg); }
+body:has(.workspace:is([data-app-view="Games"], [data-app-view="ThreeHeroes"], [data-app-view="BricksAway"])) #paddock-background { visibility:hidden; }
+.games-apps { --games-gap:clamp(12px,1.4vw,28px); box-sizing:border-box; width:100%; padding:clamp(14px,2vw,40px); padding-top:var(--fh-space-3); }
+.games-apps .games-title { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.games-apps h2 { margin:0 0 var(--fh-space-3); color:var(--fh-ink); font-size:var(--fh-text-xl); font-weight:700; line-height:1.2; }
+.games-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--games-gap); }
+.games-row + h2 { margin-top:clamp(20px,3vw,56px); }
+.games-card { display:grid; gap:var(--fh-space-2); align-content:start; min-width:0; min-height:0; padding:0; border:0; border-radius:var(--fh-radius-md); background:none; box-shadow:none; color:var(--fh-ink); font:inherit; text-align:start; transition:scale .18s ease; }
+.games-picture { position:relative; display:block; overflow:hidden; aspect-ratio:16 / 9; border-radius:var(--fh-radius-md); transition:box-shadow .18s ease;
+    background:radial-gradient(120% 90% at 85% 12%,var(--card-lit, transparent),transparent 62%),linear-gradient(150deg,var(--card-glow, var(--fh-raised)),var(--fh-surface) 88%); }
+.games-picture > img { display:block; width:100%; height:100%; object-fit:cover; }
+.games-picture > .ga { inset:0; height:84%; margin:auto; }
+.games-name { padding-inline:2px; font-size:var(--fh-text-lead); font-weight:650; line-height:1.25; }
+/* The card's own light: the shared hover fill and focus glow would box the name in as well. */
+html .games-apps .games-card:is(:hover, :focus-visible, :active) { background:none; box-shadow:none; filter:none; transform:none; }
+.games-card:focus-visible { outline:none; scale:1.04; }
+.games-card:focus-visible .games-picture { box-shadow:0 0 28px color-mix(in srgb, var(--fh-accent) 70%, transparent); }
+@media (hover:hover) { .games-card:hover { scale:1.03; } .games-card:hover .games-picture { box-shadow:0 0 22px color-mix(in srgb, var(--fh-accent) 40%, transparent); } }
+@media (min-width:1600px) { .games-apps h2 { font-size:var(--fh-text-2xl); } .games-name { font-size:var(--fh-text-xl); } }
+@media (max-width:650px) {
+    .games-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .games-apps h2 { font-size:var(--fh-text-lg); margin-bottom:var(--fh-space-2); }
+    .games-row + h2 { margin-top:var(--fh-space-4); }
+    .games-name { font-size:var(--fh-text-sm); }
+}
+/* On phones the Back arrow stands beside the first heading. */
+@media (max-width:720px) {
+    body:not(.native-titlebar) .games-apps { padding-top:var(--fh-space-2); }
+    body:not(.native-titlebar) .games-title + h2 { min-height:44px; margin-bottom:0; padding-inline-start:calc(var(--fh-space-4) * 2); line-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) { .games-card, .games-picture { transition:none; } .games-card:is(:hover, :focus-visible) { scale:none; } }
+
+/* An action game fills the window; its page comes up when it is ready. */
+.arcade { position:relative; display:grid; place-items:center; width:100%; height:100%; box-sizing:border-box; background:var(--fh-bg); padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.arcade > * { grid-area:1 / 1; }
+.arcade > iframe { width:100%; height:100%; border:0; opacity:0; transition:opacity .2s ease; }
+.arcade[data-ready] > iframe { opacity:1; }
+.arcade[data-ready] > .fh-spinner { visibility:hidden; }
+@media (prefers-reduced-motion:reduce) { .arcade > iframe { transition:none; } }
+
+/* A phone on its side: both rows stay on the screen. */
+@media (max-height:480px) and (min-width:651px) {
+    .games-apps { padding-block:var(--fh-space-2); padding-inline:calc(var(--fh-space-4) * 2.75); --games-gap:var(--fh-space-3); }
+    .games-apps h2 { margin-bottom:var(--fh-space-1); font-size:var(--fh-text-lead); }
+    .games-row + h2 { margin-top:var(--fh-space-2); }
+    .games-name { font-size:var(--fh-text-sm); }
+    .games-card { gap:var(--fh-space-1); }
+}

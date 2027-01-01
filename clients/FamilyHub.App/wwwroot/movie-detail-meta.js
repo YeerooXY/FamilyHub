@@ -174,9 +174,28 @@ export function createDetailMeta(ctx) {
         heading.append(logo);
     }
 
+    /** A series lists an actor once for every voice. One entry per person, with the most frequent roles first. */
+    function onePerPerson(people) {
+        const entries = new Map();
+        for (const person of people) {
+            const key = person.Id ?? searchTitle(person.Name);
+            entries.set(key, [...(entries.get(key) ?? []), person]);
+        }
+        return [...entries.values()].map(same => {
+            if (same.length === 1) return same[0];
+            const roles = new Map();
+            for (const role of same.flatMap(person => (person.Role ?? "").split(" / "))) {
+                const name = role.replace(/\s*\(voice\)/i, "").trim();
+                if (name) roles.set(name, (roles.get(name) ?? 0) + 1);
+            }
+            return {...(same.find(person => person.PrimaryImageTag || person.TmdbPortrait) ?? same[0]),
+                Role: [...roles].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name).join(", ")};
+        });
+    }
+
     function renderCast(item, target) {
         const isSeries = item.Type === "Series";
-        const actors = (item.People ?? []).filter(person => person.Type === "Actor" && person.Name?.trim());
+        const actors = onePerPerson((item.People ?? []).filter(person => person.Type === "Actor" && person.Name?.trim()));
         if (!isSeries) actors.length = Math.min(actors.length, 6);
         target.classList.toggle("movie-cast", Boolean(actors.length));
         if (!actors.length) {
