@@ -10,6 +10,7 @@ import re
 import sqlite3
 import threading
 import time
+import zlib
 from urllib.request import Request, urlopen
 
 from .groceries_aisles import fold
@@ -19,7 +20,7 @@ from .grocery_price_store import day_of
 from .grocery_prices import RETRY, is_loose, last_night, tidy, until_night
 from .grocery_shelves import KINDS, SHELVES
 
-PAUSE, LIMIT, PAGES = 10, 8 * 1024 * 1024, 4
+PAUSE, LIMIT, PAGES = 10, 32 * 1024 * 1024, 4  # Auchan's list of products passed 9 MB on 29 Dec 2026
 LIDL, PENNY = "https://www.lidl.hu/h/", "https://www.penny.hu/category/"
 PHOTOS = ("https://www.lidl.hu/assets/", "https://images.cdn.europe-west1.gcp.commercetools.com/", AUCHAN)
 log = logging.getLogger(__name__)
@@ -61,9 +62,17 @@ MAKERS = re.compile(r"^(?:penny to go|penny|sissy|karat|dardas|pick|mecom|kometa
 
 
 def fetch_page(url):
-    request = Request(url, headers={"User-Agent": "price-list-reader/1.0", "Accept": "text/html", "Accept-Language": "hu"})
+    request = Request(url, headers={"User-Agent": "price-list-reader/1.0", "Accept": "text/html", "Accept-Language": "hu", "Accept-Encoding": "gzip"})
     with urlopen(request, timeout=30) as answer:
         data = answer.read(LIMIT + 1)
+        if answer.headers.get("Content-Encoding", "").lower() == "gzip" and len(data) <= LIMIT:
+            unpack = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            try:
+                data = unpack.decompress(data, LIMIT + 1)
+            except zlib.error as error:
+                raise ValueError("The page could not be unpacked") from error
+            if len(data) <= LIMIT and not unpack.eof:
+                raise ValueError("The page is incomplete")
     if len(data) > LIMIT:
         raise ValueError("The page is too large")
     return data.decode("utf-8", "replace")

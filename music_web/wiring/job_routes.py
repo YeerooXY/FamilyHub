@@ -66,7 +66,7 @@ def register(app, ctx):
                 if job["state"] in ("queued", "running") and not job.get("preview_failed"):
                     return preparing()
                 if asset == "index.m3u8" and job["preview_state"] != "ready":
-                    return jsonify(error="Preview unavailable."), 503
+                    return preparing_guard.unavailable(job)
                 raise ApiError(HTTP_TEXT[404], 404)
             text = job.get("preview_manifest") if asset == "index.m3u8" else None
             root = os.path.join(ws, ".preview-" + job_id)

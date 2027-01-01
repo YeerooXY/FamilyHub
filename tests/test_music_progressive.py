@@ -799,6 +799,7 @@ class Coordinator(WebBase):
         self.assertEqual(self.post(other, other_token, path + "/cancel", json={}).status_code, 404)
         self.assertEqual(self.go(c, "POST", path + "/cancel", json={}).status_code, 400)
         self.assertEqual(self.go(c, "HEAD", path + "/media/index.m3u8").status_code, 503)
+        self.assertEqual([self.go(c, "GET", path + "/media/index.m3u8").status_code for _ in range(6)], [503] * 4 + [410] * 2)
         self.assertEqual(self.go(other, "HEAD", path + "/media/index.m3u8").status_code, 404)
 
     def test_media_range_expiry_and_foreign_playlist_refusal(self):

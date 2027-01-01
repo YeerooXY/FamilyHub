@@ -197,15 +197,17 @@ def register(app, ctx):
             return cached_search(('releases', ids, term), 300 if prefetch else 60, fetch)
 
         def lookup(indexer):
+            # Only a source with an allowance answers from the cache here: a repeated search asks the open ones again.
+            find = release_page if indexer in limits.rules else search_indexer
             if season is None:
-                return release_page((indexer,), query)
-            rows = release_page((indexer,), f'{title} S{season:02d}')
+                return find((indexer,), query)
+            rows = find((indexer,), f'{title} S{season:02d}')
             if rows is None:
                 return None
             matches = [row for row in rows if season_pack(row['title'], wanted_words, season)]
             if matches:
                 return matches
-            rows = release_page((indexer,), title)
+            rows = find((indexer,), title)
             if rows is None:
                 return None
             return [row for row in rows if season_pack(row['title'], wanted_words, season)]
